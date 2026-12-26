@@ -3,27 +3,27 @@ export const ROLES = {
   wolf: {
     naam: 'Weerwolf', kant: 'wolven', kleur: '#c8452f',
     kort: 'Je hoort bij de roedel.',
-    uitleg: 'Elke nacht kiest de roedel samen één slachtoffer. Eén van jullie sluipt erheen en kan gezien worden, dus zorg voor een alibi. Jullie winnen zodra er evenveel wolven als andere dorpelingen over zijn.',
+    uitleg: 'Elke nacht kiest de roedel samen een huis, of de sterrentoren. Iedereen die daar is, sterft. Wie van jullie thuisblijft, heeft een alibi. Jullie winnen zodra er evenveel wolven als andere dorpelingen over zijn.',
   },
   dorpeling: {
     naam: 'Dorpeling', kant: 'dorp', kleur: '#d9a441',
     kort: 'Je hebt alleen je gezond verstand.',
-    uitleg: '’s Nachts doe je geheime klusjes of ga je bij iemand langs. Zo zie je wie er op pad is. Vergelijk overdag de verhalen.',
+    uitleg: 'Weet je ’s nachts het antwoord op de vraag, dan mag je in een huis gaan kijken wie er is. Maar komen de wolven daar ook, dan ben je er geweest.',
   },
   sterrenkijker: {
     naam: 'Sterrenkijker', kant: 'dorp', kleur: '#7fa8ff',
     kort: 'De sterren vertellen je wie een wolf is.',
-    uitleg: '’s Nachts loop je naar de toren en richt je de kijker op één huis. Zo weet je of daar een weerwolf woont. Maar wie jou ziet lopen, gaat vragen stellen.',
+    uitleg: '’s Nachts kun je naar de sterrentoren gaan en zien of iemand een weerwolf is. Pas op: komen de wolven die nacht naar de toren, dan sterf je.',
   },
   kruidenmenger: {
     naam: 'Kruidenmenger', kant: 'dorp', kleur: '#6fcf8a',
     kort: 'Je hebt één redmiddel en één gif.',
-    uitleg: 'Je hoort elke nacht wie de wolven te pakken kregen. Eén keer per spel kun je iemand redden, en één keer kun je iemand vergiftigen. In jouw huis staan altijd flesjes.',
+    uitleg: 'Je hoort elke nacht wie de wolven te pakken kregen. Eén keer per spel kun je één van hen redden, en één keer kun je iemand vergiftigen.',
   },
   lantaarnwachter: {
     naam: 'Lantaarnwachter', kant: 'dorp', kleur: '#ffb65c',
     kort: 'Waar jouw licht brandt, komt geen wolf.',
-    uitleg: 'Elke nacht bewaak je één huis, dat mag ook je eigen huis zijn. De wolven kunnen daar niet naar binnen, maar je laat wel kaarsvet achter. Je mag niet twee nachten achter elkaar hetzelfde huis kiezen.',
+    uitleg: 'Elke nacht bewaak je één huis, dat mag ook je eigen huis zijn. Iedereen die daar is, ook jijzelf, is veilig voor de wolven. Je mag niet twee nachten achter elkaar hetzelfde huis kiezen.',
   },
   valkenier: {
     naam: 'Valkenier', kant: 'dorp', kleur: '#c98f5e',
@@ -33,7 +33,7 @@ export const ROLES = {
   speelman: {
     naam: 'Speelman', kant: 'dorp', kleur: '#ef7fa3',
     kort: 'Jouw lied maakt twee mensen verliefd.',
-    uitleg: 'In de eerste nacht kies je twee geliefden. Ze slapen samen en kiezen in welk huis. Gaat de één, dan gaat de ander ook. Zitten ze in verschillende kampen, dan winnen ze samen als laatste twee.',
+    uitleg: 'In de eerste nacht kies je twee geliefden. Ze slapen samen en kiezen in welk huis, als ze niet op pad gaan. Gaat de één, dan gaat de ander ook. Zitten ze in verschillende kampen, dan winnen ze samen als laatste twee.',
   },
   nar: {
     naam: 'Nar', kant: 'nar', kleur: '#b98cf0',
@@ -47,7 +47,7 @@ export const MIN_SPELERS = 4;
 export const MAX_SPELERS = 16;
 
 export function wolvenVoor(n) {
-  return n <= 6 ? 1 : n <= 10 ? 2 : n <= 14 ? 3 : 4;
+  return n <= 6 ? 1 : n <= 9 ? 2 : n <= 13 ? 3 : 4;
 }
 const VANAF = { sterrenkijker: 4, kruidenmenger: 6, lantaarnwachter: 7, valkenier: 8, speelman: 9, nar: 10 };
 export function standaardRollen(n) {
@@ -59,3 +59,6 @@ export const KLEUREN = [
   '#e2483d', '#3f8fe0', '#f2b632', '#3fae6a', '#a765d8', '#f07f2e', '#38b9b3', '#ec6fa6',
   '#8fbf3a', '#5a63d6', '#c98a55', '#d93b7c', '#6fc7f2', '#b7a7f2', '#e9e2cf', '#7d8794',
 ];
+// Hoe die kleuren heten, en welke te veel op elkaar lijken om samen in een vraag te staan.
+export const KLEURNAAM = ['Rood', 'Blauw', 'Geel', 'Groen', 'Paars', 'Oranje', 'Turquoise', 'Roze', 'Lichtgroen', 'Donkerblauw', 'Bruin', 'Framboos', 'Lichtblauw', 'Lila', 'Wit', 'Grijs'];
+export const LIJKT_OP = [[11, 5], [9, 12], [5, 10], [8, 6], [13, 9, 11], [0, 10, 2], [3, 12], [11, 13], [3], [1, 4, 13], [5, 2], [0, 7, 4], [1, 6], [4, 7, 9], [15], [14]];

@@ -2,7 +2,7 @@
 // lengte, zonder geluid en met even lichte platen, zodat een buur er niets aan ziet.
 import PLEK from './platen.json';
 
-const B = 640, H = 760, DUUR = 4.4, WISSEL = 0.5;
+const B = 640, H = 760, DUUR = 3.8, REK = 4.4 / DUUR, WISSEL = 0.5; // scènes zijn geschreven voor 4,4 seconden en lopen iets sneller
 const klem = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), glad = (a, b, x) => { const t = klem((x - a) / (b - a)); return t * t * (3 - 2 * t); }, meng = (a, b, t) => a + (b - a) * t;
 // Hoe groot elke losse figuur in zijn plaatje staat: hoogte in meters en waar de voeten zijn.
 const MAAT = { fig: [2.8, 0.971], schim: [2.6, 0.954], wolfje: [2.9, 0.914], uil: [1.9, 0.9], flesjes: [0.95, 0.9], kaars: [0.85, 0.88] };
@@ -11,25 +11,23 @@ function plaatje(naam) { let i = voorraad.get(naam); if (!i) { i = new Image(); 
 
 // Maakt van de notities van één nacht precies drie scènes.
 export function scenes({ notities: N, ster, ik, speler }) {
-  const heb = (k) => N.find((n) => n.k === k), alle = (...k) => N.filter((n) => k.includes(n.k)), fig = (id) => 'fig' + (speler(id)?.plek ?? 0), huis = (id, donker) => 'huis' + (speler(id)?.plek ?? 0) + (donker ? 'd' : ''), mij = 'fig' + ik.plek, drie = (n) => n.wie.map((id) => speler(id)).filter(Boolean), S = [];
-  const thuis = heb('thuis'), plek = heb('plek'), langs = heb('bezoek'), licht = heb('licht'), gast = alle('klop', 'gemist');
+  const heb = (k) => N.find((n) => n.k === k), alle = (...k) => N.filter((n) => k.includes(n.k)), fig = (id) => 'fig' + (speler(id)?.plek ?? 0), huis = (id, donker) => (id === 'toren' ? 'toren' : 'huis' + (speler(id)?.plek ?? 0) + (donker ? 'd' : '')), mij = 'fig' + ik.plek, mensen = (l) => l.map((id) => speler(id)).filter(Boolean), S = [];
+  const thuis = heb('thuis'), op = heb('bezoek') || heb('licht'), jacht = heb('jacht'), toren = heb('toren'), kaars = (d) => ['kaars', -0.5, d];
+  const roedel = [0, 1, 2].map((i) => ({ f: 'wolfje', van: [-0.3 - i * 0.02, i], naar: [1.3, i], groot: 1.25, t: [0.3 + i * 0.55, 3.1 + i * 0.5], sluip: 1 }));
   // 1. de nacht begint
-  S.push(thuis ? { plaat: 'straat', raam: mij, regels: [thuis] } : { plaat: 'huis' + ik.plek, wie: [{ f: mij, van: [0.45, 1], naar: [1.12, 2], t: [0.8, 4.6], lamp: 1 }], regels: [] });
-  // 2. waar je was
-  if (plek) S.push({ plaat: plek.plek, wie: [{ f: mij, van: [-0.25, 0], naar: [0, 0], t: [0.2, 2], lamp: 1 }, ...alle('samen').slice(0, 3).map((n, i) => ({ f: fig(n.wie), van: [1.25, 2], naar: [0, 2 - (i % 2)], schuif: i > 1 ? 0.14 : 0, t: [0.7 + i * 0.35, 2.6 + i * 0.3], lamp: 1 }))], regels: [plek, ...alle('samen', 'alleen')] });
-  else if (langs || licht) {
-    const n = langs || licht, id = n.wie || ik.id, dicht = !!heb('dicht');
-    S.push({ plaat: huis(id, dicht), wie: [{ f: mij, van: [-0.25, 0], naar: [0, 0], t: [0.2, 1.8], lamp: 1 }, heb('open') && { f: fig(id), van: [0, 1], naar: [0, 1], op: 2.5, links: 1 }].filter(Boolean), klop: langs ? 1.9 : 0, praat: heb('stemmen') ? 2.6 : 0, spul: [heb('flesjes') && ['flesjes', 0.62, 2.7], (heb('vet') || (licht && !langs)) && ['kaars', -0.5, licht ? 2 : 2.7]].filter(Boolean), regels: [n, ...alle('open', 'dicht', 'stemmen', 'flesjes', 'vet')] });
-  } else S.push({ plaat: 'straat', raam: mij, wie: gast.slice(0, 2).map((n, i) => ({ f: fig(n.wie), van: [i ? 1.2 : -0.2, 1], naar: [0, 1], schuif: i ? 0.16 : -0.06, groot: 1.7, t: [0.4 + i * 0.7, 2.6 + i * 0.6], lamp: 1, links: i })), klop: gast.length ? 2.7 : 0, regels: gast });
-  // 3. het belangrijkste wat je nog meemaakte
-  const jacht = heb('jacht'), schim = heb('schim'), tip = heb('tip') || heb('smoes'), weg = heb('onderweg'), rest = gast.filter(() => !thuis);
-  if (jacht) S.push({ plaat: huis(jacht.wie, jacht.hoe !== 'licht'), wie: [{ f: 'schim', van: [-0.25, 0], naar: [0, 1], t: [0.3, 3], sluip: 1 }], spul: jacht.hoe === 'licht' ? [['kaars', -0.5, 0]] : [], regels: [jacht, ...alle('betrapt')] });
-  else if (schim) S.push({ plaat: huis(schim.bij, true), wie: [{ f: 'schim', van: [0.42, 1], naar: [1.3, 2], t: [0.7, 3.2], sluip: 1 }], koppen: drie(schim), regels: [schim] });
-  else if (ster) S.push({ plaat: 'hemel', oog: 1, koppen: [speler(ster.wie)].filter(Boolean), regels: [] });
-  else if (tip) S.push({ plaat: 'hemel', uil: 1, koppen: drie(tip), regels: [tip] });
-  else if (weg) S.push({ plaat: 'straat', wie: [{ f: fig(weg.wie), van: [-0.25, 1], naar: [1.25, 1], groot: 1.5, t: [0.5, 4], lamp: 1 }], regels: [weg] });
-  else if (rest.length) S.push({ plaat: 'huis' + ik.plek + 'd', wie: rest.slice(0, 2).map((n, i) => ({ f: fig(n.wie), van: [i ? 1.25 : -0.25, i ? 2 : 0], naar: [0, i ? 2 : 0], t: [0.3 + i * 0.5, 2 + i * 0.5], lamp: 1 })), klop: 2.2, regels: rest });
-  else S.push(thuis ? { plaat: 'hemel', raam: mij, regels: [] } : { plaat: 'huis' + ik.plek, wie: [{ f: mij, van: [1.2, 2], naar: [0, 1], t: [0.3, 3.4], lamp: 1 }], spul: heb('eigenvet') ? [['kaars', -0.5, 0]] : [], regels: alle('eigenvet') });
+  S.push(thuis ? { plaat: 'straat', raam: mij, regels: [thuis] } : { plaat: 'huis' + ik.plek, wie: [{ f: mij, van: [0.45, 1], naar: [1.12, 2], t: [0.8, 4.6], lamp: !jacht }], regels: [] });
+  // 2. waar je heen ging, of wie er bij jou binnenkwam
+  if (toren) S.push({ plaat: 'toren', wie: [{ f: mij, van: [-0.25, 0], naar: [0, 0], t: [0.2, 2], lamp: 1 }], regels: [toren] });
+  else if (jacht) S.push({ plaat: 'straat', wie: roedel, regels: [] });
+  else if (op) { const id = op.wie, weg = heb('weg'); S.push({ plaat: huis(id, !!weg), wie: [{ f: mij, van: [-0.25, 0], naar: [0, 0], t: [0.2, 1.8], lamp: 1 }, !weg && id !== ik.id && { f: fig(id), van: [0, 1], naar: [0, 1], op: 2.5, links: 1 }].filter(Boolean), klop: id !== ik.id ? 1.9 : 0, spul: op.k === 'licht' ? [kaars(2)] : [], regels: [op, ...alle('weg')] }); }
+  else { const gast = heb('langs')?.wie || []; S.push({ plaat: 'straat', raam: mij, wie: gast.slice(0, 2).map((id, i) => ({ f: fig(id), van: [i ? 1.2 : -0.2, 1], naar: [0, 1], schuif: i ? 0.16 : -0.06, groot: 1.7, t: [0.4 + i * 0.7, 2.6 + i * 0.6], lamp: 1, links: i })), klop: gast.length ? 2.7 : 0, regels: alle('langs', 'stil') }); }
+  // 3. wat je daar zag
+  const erbij = heb('erbij'), gast = heb('langs'), rest = alle('schild', 'kras', 'alibi');
+  if (jacht) S.push({ plaat: huis(jacht.plek, jacht.hoe === 'leeg'), wie: [{ f: 'wolfje', van: [-0.3, 0], naar: [0, 0], t: [0.3, 2.2], sluip: 1 }], spul: jacht.hoe === 'licht' ? [kaars(0)] : [], koppen: mensen(jacht.raak), regels: [jacht] });
+  else if (toren) S.push({ plaat: 'hemel', oog: 1, koppen: ster ? mensen([ster.wie]) : [], regels: rest });
+  else if (erbij) S.push({ plaat: huis(erbij.plek), spul: op?.k === 'licht' ? [kaars(0)] : [], koppen: mensen(erbij.wie), regels: [erbij, ...rest] });
+  else if (op) S.push({ plaat: huis(op.wie, op.wie !== ik.id), wie: [{ f: mij, van: [0.3, 0], naar: [-0.25, 0], t: [1, 3.6], lamp: 1 }], spul: op.k === 'licht' ? [kaars(0)] : [], regels: [...alle('leeg'), ...rest] });
+  else S.push({ plaat: 'hemel', raam: mij, koppen: gast ? mensen(gast.wie) : [], regels: rest });
   return S;
 }
 
@@ -61,11 +59,11 @@ export class Nachtfilm {
   // Een plek is [x, i]: x = 0 betekent 'op standplaats i', anders is x een deel van de beeldbreedte op die diepte.
   plekVan([x, i], s, schuif = 0) { const p = PLEK[s.plaat][i]; return [(x || p[0]) + schuif, p[1], p[2]]; }
   teken() {
-    const c = this.x, i = Math.min(2, Math.floor(this.t / DUUR)), s = this.S[i], t = this.t - i * DUUR, T = this.t, einde = this.t >= DUUR * 3; if (einde) { this.klaar = true; }
+    const c = this.x, i = Math.min(2, Math.floor(this.t / DUUR)), s = this.S[i], t = (this.t - i * DUUR) * REK, T = this.t, einde = this.t >= DUUR * 3; if (einde) { this.klaar = true; }
     this.schrijf(einde || this.t > DUUR * 3 - 0.9 ? 4 : i + (t > 1.6 ? 1 : 0));
     c.fillStyle = '#0b1233'; c.fillRect(0, 0, B, H); const pl = plaatje(s.plaat); c.save();
     // rustige camerabeweging: iets naar voren en opzij
-    const k = t / DUUR, z = 1.05 + 0.07 * (i % 2 ? 1 - k : k), ox = (i % 2 ? 1 : -1) * (k - 0.5) * 16; c.translate(B / 2 + ox, H * 0.62); c.scale(z, z); c.translate(-B / 2, -H * 0.62);
+    const k = t / DUUR / REK, z = 1.05 + 0.07 * (i % 2 ? 1 - k : k), ox = (i % 2 ? 1 : -1) * (k - 0.5) * 16; c.translate(B / 2 + ox, H * 0.62); c.scale(z, z); c.translate(-B / 2, -H * 0.62);
     if (pl.complete && pl.naturalWidth) c.drawImage(pl, 0, 0, B, H);
     // sterren flonkeren en vuurvliegjes zweven
     for (let j = 0; j < 12; j++) { const a = Math.max(0, Math.sin(T * (1.1 + j * 0.13) + j * 2.1)); this.gloed(((j * 211) % 640), 20 + ((j * 97) % 190), 5 + (j % 3) * 2, 'rgba(210,225,255,1)', a * 0.7); }
@@ -80,7 +78,7 @@ export class Nachtfilm {
     if (s.uil) { const a = glad(0.3, 1.1, t); this.zet('uil', B * 0.5, H * 0.5 + (1 - a) * -60, 330, { a, kantel: Math.sin(T * 1.3) * 0.03, knijp: Math.sin(T * 2) * 0.4 }); }
     if (s.koppen) this.koppen(s.koppen, t);
     // dezelfde ronde overgang als op de tv
-    const d = Math.max(t < WISSEL ? 1 - t / WISSEL : 0, i < 2 && t > DUUR - WISSEL ? (t - DUUR + WISSEL) / WISSEL : 0), e = d * d * (3 - 2 * d); if (e > 0.001) { const R = meng(620, -170, e), g = c.createRadialGradient(B / 2, H / 2, Math.max(0, R), B / 2, H / 2, Math.max(1, R + 170)); g.addColorStop(0, R < 0 ? `rgba(11,18,51,${klem(-R / 170)})` : 'rgba(11,18,51,0)'); g.addColorStop(1, 'rgba(11,18,51,1)'); c.fillStyle = g; c.fillRect(0, 0, B, H); }
+    const d = Math.max(t < WISSEL ? 1 - t / WISSEL : 0, i < 2 && t > DUUR * REK - WISSEL ? (t - DUUR * REK + WISSEL) / WISSEL : 0), e = d * d * (3 - 2 * d); if (e > 0.001) { const R = meng(620, -170, e), g = c.createRadialGradient(B / 2, H / 2, Math.max(0, R), B / 2, H / 2, Math.max(1, R + 170)); g.addColorStop(0, R < 0 ? `rgba(11,18,51,${klem(-R / 170)})` : 'rgba(11,18,51,0)'); g.addColorStop(1, 'rgba(11,18,51,1)'); c.fillStyle = g; c.fillRect(0, 0, B, H); }
   }
   figuur(w, s, t) {
     const [t0, t1] = w.t || [0, 0], a = this.plekVan(w.van, s), b = this.plekVan(w.naar, s, w.schuif || 0), k = w.t ? klem((t - t0) / (t1 - t0)) : 1, u = k * k * (3 - 2 * k) * 0.35 + k * 0.65, loopt = k > 0 && k < 1, x = meng(a[0], b[0], u) * B, y = meng(a[1], b[1], u) * H, h = meng(a[2], b[2], u) * H * (w.groot || 1), p = t * (w.sluip ? 6.5 : 8.5), op = w.op != null ? glad(w.op, w.op + 0.35, t) : 1; if (!op || (w.t && t < t0 && !(a[0] < -0.1 || a[0] > 1.1) && w.f === 'schim')) return;
@@ -96,6 +94,6 @@ export class Nachtfilm {
     const c = this.x, P = [[-6, 0], [-3.6, 2.2], [0, 3.1], [3.6, 2.2], [6, 0], [3.4, -1.9], [0, -2.6], [-3.4, -1.9], [-6, 0]], k = glad(0.4, 2.4, t) * 8, X = (p) => [B / 2 + p[0] * 33, H * 0.27 - p[1] * 33]; c.save(); c.strokeStyle = 'rgba(190,215,255,.85)'; c.lineWidth = 3; c.beginPath(); for (let j = 0; j < 8 && j < k; j++) { const a = X(P[j]), b = X(P[j + 1]), f = klem(k - j); c.moveTo(...a); c.lineTo(meng(a[0], b[0], f), meng(a[1], b[1], f)); } c.stroke(); c.restore(); P.slice(0, 8).forEach((p, j) => j <= k && this.gloed(...X(p), 22, 'rgba(220,235,255,1)', 0.95)); this.gloed(B / 2, H * 0.27, 90, 'rgba(160,195,255,1)', 0.45 * glad(2, 3, t));
   }
   koppen(l, t) {
-    const c = this.x, n = l.length, st = 176; l.forEach((p, j) => { const a = glad(1.3 + j * 0.25, 1.8 + j * 0.25, t); if (!a) return; const x = B / 2 + (j - (n - 1) / 2) * st, y = H * 0.855 + (1 - a) * 40, r = 62, im = plaatje('pop-' + p.plek); c.save(); c.globalAlpha = a; c.beginPath(); c.arc(x, y - 10, r + 6, 0, 7); c.fillStyle = '#f4e4bf'; c.fill(); c.beginPath(); c.arc(x, y - 10, r, 0, 7); c.save(); c.clip(); if (im.complete && im.naturalWidth) c.drawImage(im, x - r, y - 10 - r, r * 2, r * 2); c.restore(); c.font = '700 27px Lees, sans-serif'; c.textAlign = 'center'; c.lineWidth = 7; c.strokeStyle = '#0b1233'; c.strokeText(p.naam, x, y + 84); c.fillStyle = '#f8ebcb'; c.fillText(p.naam, x, y + 84); c.restore(); });
+    const c = this.x, n = l.length, st = Math.min(176, 590 / n), m = Math.min(1, st / 150); l.forEach((p, j) => { const a = glad(1.3 + j * 0.25, 1.8 + j * 0.25, t); if (!a) return; const x = B / 2 + (j - (n - 1) / 2) * st, y = H * 0.855 + (1 - a) * 40, r = 62 * m, im = plaatje('pop-' + p.plek); c.save(); c.globalAlpha = a; c.beginPath(); c.arc(x, y - 10, r + 6 * m, 0, 7); c.fillStyle = '#f4e4bf'; c.fill(); c.beginPath(); c.arc(x, y - 10, r, 0, 7); c.save(); c.clip(); if (im.complete && im.naturalWidth) c.drawImage(im, x - r, y - 10 - r, r * 2, r * 2); c.restore(); c.font = `700 ${Math.round(27 * m)}px Lees, sans-serif`; c.textAlign = 'center'; c.lineWidth = 7; c.strokeStyle = '#0b1233'; c.strokeText(p.naam, x, y + 84 * m); c.fillStyle = '#f8ebcb'; c.fillText(p.naam, x, y + 84 * m); c.restore(); });
   }
 }

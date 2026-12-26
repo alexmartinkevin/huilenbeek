@@ -110,6 +110,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #8fb8ff;outline-offse
 .geheim{border-radius:18px;background:#212c62;padding:16px;text-align:center;min-height:118px;display:grid;place-items:center;touch-action:none;border:2px dashed #4a59a0;width:100%}
 .geheim.open{background:#f4e4bf;color:#2a1a24;border-style:solid;border-color:#f4e4bf}
 .geheim b{font-size:20px}
+.quiz{background:#f4e4bf;color:#2a1a24;border-radius:18px;padding:22px 20px;font-size:23px;font-weight:700;line-height:1.25;text-align:center;text-wrap:balance}
 .keuzes{display:grid;gap:12px}
 .keuzes button{border:3px solid transparent;border-radius:16px;background:#212c62;padding:14px 16px;text-align:left;font-size:19px;font-weight:700;min-height:62px}
 .keuzes .gekozen{border-color:var(--vuur);background:#3b3f6e}

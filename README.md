@@ -12,7 +12,12 @@ Niemand hoeft zijn ogen dicht te doen. 's Nachts krijgt iedereen een vraag op zi
 
 ### De nacht
 
-Iedereen kiest elke nacht waar hij heen gaat: een geheim klusje, bij iemand langs, of thuisblijven. De sterrenkijker loopt naar de toren en de lantaarnwachter naar het huis dat hij bewaakt. Van de wolven sluipt er één naar de prooi. Wie elkaar tegenkomt, leest dat in zijn notities. Bij een huis zie je hooguit een schim: een van drie namen. Na elke twee klusjes krijg je een tip, en een wolf een smoes. Geliefden kiezen samen in welk huis ze slapen; het andere huis staat dan leeg.
+1. Iedereen krijgt eerst een vraag over wat er al gebeurd is: een voordeur, een stemming, wie er weg is. Je hebt één kans.
+2. Goed? Dan mag je in een huis gaan kijken. Je ziet bij naam wie er is, maar niet welke rol iemand heeft. Fout? Dan blijf je thuis en zie je alleen wie er bij je binnenkomt.
+3. De sterrenkijker kan naar de sterrentoren en de lantaarnwachter kan een huis bewaken, ook na een fout antwoord.
+4. De wolven gaan samen naar één huis en doden iedereen die daar is, of naar de sterrentoren, waar alleen de sterrenkijker gevaar loopt. Een wolf mag ook thuisblijven als alibi. Is er niemand, dan sterft er niemand.
+5. Waar de lantaarnwachter is, is iedereen veilig. De kruidenmenger kan één van de slachtoffers redden. Geliefden die niet op pad gaan, slapen samen in één huis.
+6. 's Ochtends hoort iedereen wie er dood is en waar diegene gevonden is.
 
 Computerspelers vertellen overdag op de tv wat ze zagen. Wolven liegen daarbij.
 
@@ -37,7 +42,8 @@ De kant-en-klare site staat in `docs/`. Zet in GitHub bij **Settings > Pages** d
 | Bestand | Wat |
 |---|---|
 | `src/engine.js` | spelregels, zonder scherm |
-| `src/notities.js` | klusjes, plekken en wat je 's nachts ziet |
+| `src/vragen.js` | de vraag van elke nacht |
+| `src/notities.js` | wat je 's nachts ziet, als zin |
 | `src/net.js` | versleutelde verbinding tussen tv en telefoons via openbare MQTT-servers |
 | `src/telefoon.js`, `src/tv.js` | de twee schermen |
 | `src/geluid.js` | muziek en geluiden, live gemaakt |

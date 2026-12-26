@@ -9,6 +9,8 @@ import { hardop } from './notities.js';
 import { el } from './telefoon.js';
 
 const KANT = { dorp: 'Het dorp is veilig', wolven: 'De wolven winnen', geliefden: 'De liefde wint', nar: 'De nar lacht het laatst', niemand: 'Huilenbeek is leeg' };
+// Filmpjes lopen iets sneller dan ze geschreven zijn, met alles erin mee.
+const VLOT = 1.13, FILMS = ['nacht', 'lied', 'kies', 'brouw', 'ochtend', 'uitslag', 'valkuit'];
 const V = new THREE.Vector3();
 
 export class Tv {
@@ -32,7 +34,7 @@ export class Tv {
   maat() { const r = this.wortel.getBoundingClientRect(); if (r.width > 10) this.wereld.maat(Math.round(r.width), Math.round(r.height)); }
 
   beeld(vast) {
-    const nu = performance.now(), dt = vast ?? Math.min(window.__maxdt || 0.06, ((nu - this.t) / 1000) * (window.__snel || 1)), echt = nu - this.t; this.t = nu; this.wereld.stap(dt); if (!window.__blind) this.wereld.teken(); this.zetLabels(); this.zetBallon(); this.zetKlok();
+    const nu = performance.now(), dt = vast ?? Math.min(window.__maxdt || 0.06, ((nu - this.t) / 1000) * (window.__snel || 1)), echt = nu - this.t; this.t = nu; this.tempo = (this.tempo || 1) + ((FILMS.includes(this.st.fase.naam) ? VLOT : 1) - (this.tempo || 1)) * Math.min(1, dt * 2); this.wereld.stap(dt * this.tempo); if (!window.__blind) this.wereld.teken(); this.zetLabels(); this.zetBallon(); this.zetKlok();
     // Trage tv of laptop: automatisch een stapje minder mooi.
     if (!vast && !document.hidden) { this.beelden++; if (echt > 40) this.lage++; if (this.beelden === 150) { if (this.lage > 75 && this.wereld.kw > 0) { this.wereld.zetKwaliteit(this.wereld.kw - 1); try { localStorage.setItem('hb-beeld', this.wereld.kw); } catch {} } this.beelden = this.lage = 0; } }
   }

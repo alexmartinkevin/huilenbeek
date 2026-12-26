@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { Wereld, SHOTS, hoogte, beekZ, PAD_X, TOREN, HUT, ROTS, KERK, MOLEN } from './wereld.js';
 import { lerp, klem, uit } from './util.js';
 import { ROLES } from '../roles.js';
+import { waar } from '../notities.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const POORT_Z = beekZ(PAD_X) + 8.5;
@@ -64,7 +65,7 @@ export class Regie {
 
   // ---------- nacht ----------
   async s_nacht(s) {
-    const W = this.w, r = this.st.ronde; this.g.muziek('nacht'); s.shot({ p: [0, 8.5, 34], l: [0, 4, -8], f: 38 }, 3.5); W.naarTijd('nacht', 6); this.levend().forEach((q) => { if (!q.buiten) return; W.wacht(Math.random() * 1.6).then(() => W.naarHuis(q, 6.2)); }); this.g.speel('klok');
+    const W = this.w, r = this.st.ronde; this.g.muziek('nacht'); s.shot({ p: [0, 8.5, 34], l: [0, 4, -8], f: 38 }, 3.5); W.naarTijd('nacht', 6); this.levend().forEach((q) => { q.huis.breek(false); if (!q.buiten) return; W.wacht(Math.random() * 1.6).then(() => W.naarHuis(q, 6.2)); }); this.g.speel('klok');
     this.tween = W.tween(6, (k) => { W.kerk.klok.rotation.z = Math.sin(k * 26) * 0.5 * (1 - k); });
     await s.wacht(1.6); this.ui.titel(`Nacht ${r}`, r === 1 ? 'Iedereen gaat naar huis. Pak je telefoon.' : 'De deuren gaan op slot. Pak je telefoon.', 5.2);
     await s.wacht(2.6); s.shot('dorp', 5); await s.wacht(4.2); W.allesBinnen(); this.ramen(0.5); await s.wacht(0.8); this.gezien();
@@ -94,8 +95,8 @@ export class Regie {
     await s.knip({ p: [-3.5, 6.4, 25], l: [0.5, 1.8, 0], f: 37 }, () => { this.schoon2(); W.zetLampen(0.6); W.vuurdoel = 0.55; gaan(0, [[-13, 9.5], [-6, 9], [1, 10.5], [PAD_X, 17], [PAD_X, 24]], 3.4); gaan(1, [[13, -1], [9.5, 3], [6.5, 8.5], [-1, 12], [-9, 13]], 3.2); gaan(2, [[-9.5, -6], [-9.4, 0], [-7.5, 6.5], [-11, 11]], 2.5); gaan(3, [[3, -9.5], [9, -5], [12, 1], [16, 5]], 2.9); gaan(4, [[PAD_X + 0.4, 23], [PAD_X - 0.2, 16.5], [6.5, 11.5], [13, 9]], 2.7); });
     licht(1, 11); this.ui.onder('Overal gaan stille lichtjes de straat op.'); this.g.speel('lantaarn'); await s.shot({ p: [2.5, 5.2, 22.5], l: [0, 1.7, 1], f: 37 }, 6, (k) => k);
     const tref = async (cam, naar, tekst, [x, z]) => { const c = 1, q = 0; await s.knip(cam, () => { this.schoon2(); gaan(0, [[x - c * 6, z - q * 6], [x - c * 3.4, z - q * 3.4 + 0.3], [x - c * 0.95, z - q * 0.95]], 2.3); gaan(3, [[x + c * 6.4, z + q * 6.4], [x + c * 3.5, z + q * 3.5 - 0.3], [x + c * 0.95, z + q * 0.95]], 2.3); }); licht(0); this.ui.onder(tekst); s.shot(naar, 6, (k) => k); await s.wacht(2.9); this.g.speel('zucht'); await s.wacht(2.8); };
-    const M = this.trefpunten()[(this.st.ronde - 1) % 3]; await tref(...M);
-    // iemand kijkt achterom
+    // Om en om een ontmoeting of iemand die achteromkijkt. Zo blijft de nacht kort.
+    if (this.st.ronde % 2) { await tref(...this.trefpunten()[((this.st.ronde - 1) / 2) % 3]); W.extra.intensity = 0; return; }
     const bz = beekZ(PAD_X), y = W.grond(PAD_X, bz);
     await s.knip({ p: [PAD_X - 1.6, y + 1.5, bz + 7.4], l: [PAD_X + 0.1, y + 1.35, bz - 0.5], f: 32 }, () => { this.schoon2(); W.zetLampen(0.25); W.lampen = 0.25; W.vuurdoel = 0.5; gaan(2, [[PAD_X + 0.1, bz + 2.6], [PAD_X, bz + 0.6], [PAD_X, bz - 1.6]], 1.7); }); licht(2, 3); this.ui.onder('Heeft iemand jou gezien?'); s.shot({ p: [PAD_X - 1.2, y + 1.6, bz + 5.2], l: [PAD_X, y + 1.35, bz - 1.4], f: 30 }, 4.6, (k) => k); await s.wacht(2.4); W.draai(S[2], -0.12, 0.7); await s.wacht(2.4); W.extra.intensity = 0;
   }
@@ -169,16 +170,29 @@ export class Regie {
   async s_ochtend(s, d) {
     const W = this.w, l = d.weg; W.allesBinnen(); this.g.muziek('stil'); W.shot({ p: [-4, 10, 46], l: [0, 6.6, -8], f: 36 }, 0); s.shot('dorp', 7); W.naarTijd('dageraad', 6); this.ramen(1); await s.wacht(1.6); this.g.speel('haan'); this.ui.titel('De zon komt op', `Dag ${this.st.ronde}`, 3.6); await s.wacht(4.4);
     if (!l.length) { this.ui.titel('Iedereen is er nog', 'Vannacht is er niemand verdwenen.', 5); this.g.speel('goed'); this.g.muziek('dag'); for (const q of this.levend()) W.fx.knal(q.huis.groep.position.x, 7, q.huis.groep.position.z, ['#ffd27a', q.kleur], 16, 4); s.shot('plein', 6); await this.verzamel(s); this.levend().forEach((q, i) => W.wacht(i * 0.07).then(() => s.nu() && W.gebaar(q.id, 'juich', 2.2))); await s.wacht(2.4); return this.gezien(); }
-    this.g.muziek('droef'); for (const x of l) await this.verlies(s, x);
-    await s.knip('plein', () => {}); W.naarTijd('dag', 5); this.verzamel(s); await s.wacht(4.5); this.gezien();
+    this.g.muziek('droef');
+    // Wie op dezelfde plek door de wolven gevonden is, krijgt samen één scène.
+    const plekken = new Map(); for (const x of l) if (x.oorzaak === 'wolf') plekken.set(x.plek, [...(plekken.get(x.plek) || []), x]);
+    for (const [plek, wie] of plekken) await this.gevonden(s, plek ?? wie[0].id, wie); for (const x of l) if (x.oorzaak !== 'wolf') await this.verlies(s, x);
+    const n = l.length, naam = (id) => this.naam(id); await s.knip('plein', () => {}); this.ui.titel(n === 1 ? `${this.naam(l[0].id)} is dood` : `${n} mensen zijn dood`, [...plekken].map(([plek, wie]) => `${lijst(wie.map((x) => naam(x.id)))}: vermoord ${waar(plek ?? wie[0].id, naam, wie.length === 1 ? wie[0].id : null)}`).concat(l.filter((x) => x.oorzaak !== 'wolf').map((x) => `${naam(x.id)}: ${x.oorzaak === 'gif' ? 'vergiftigd' : 'gebroken hart'}`)).join('. ') + '.', 4.6); W.naarTijd('dag', 5); this.verzamel(s); await s.wacht(4.5); this.gezien();
+  }
+  // De plek waar de wolven toesloegen, met iedereen die er gevonden is.
+  async gevonden(s, plek, wie) {
+    const W = this.w, toren = plek === 'toren', ty = hoogte(TOREN.x, TOREN.z), h = toren ? null : this.q(plek).huis, g = h?.groep, F = (dx, y, dz) => { if (toren) return [TOREN.x - 3.4 + dx, ty + y, TOREN.z + 6 + dz]; const v = V(dx, y, dz).applyAxisAngle(V(0, 1, 0), g.rotation.y).add(g.position); return [v.x, v.y, v.z]; };
+    const A = toren ? { p: [16, ty + 3.4, -1], l: [TOREN.x + 2.4, ty + 5.4, TOREN.z], f: 42 } : { p: F(5.5, 4.8, 18.5), l: F(2.2, 3.6, 0), f: 36 }, B = toren ? { p: [18.5, ty + 2.6, -3.5], l: [TOREN.x + 2.2, ty + 5, TOREN.z], f: 40 } : { p: F(3.2, 3.5, 15.5), l: F(2.3, 3.6, 0), f: 35 };
+    await s.knip(A, () => { h?.zetLicht(0, true); h?.breek(true); }); s.shot(B, 7, uit); this.g.speel('kraak'); this.g.speel('kraai');
+    for (let i = 0; i < 22; i++) { const [a, b, c] = F((Math.random() - 0.5) * 4.5, 0.4 + Math.random(), 2.6 + Math.random() * 1.4); W.fx.rook({ x: a, y: b, z: c, vy: 0.35, wieg: 0.4, kleur: '#b9b3c9', maat: 1.4, maat2: 3.4, leven: 5, a: 0.13, vorm: 1, draai: i }); }
+    if (toren || wie.length > 1 || wie[0].id !== plek) { this.ui.titel(toren ? 'In de sterrentoren' : `In het huis van ${this.naam(plek)}`, wie.length > 1 ? `De wolven vonden hier ${wie.length} mensen.` : 'De wolven zijn hier geweest.', 2.4); await s.wacht(2.4); } else await s.wacht(1.5);
+    for (const [i, x] of wie.entries()) { const q = this.q(x.id); this.ui.kaart({ naam: this.naam(x.id), kleur: q.kleur, rol: x.rol, tekst: `Vermoord door de wolven. Gevonden ${waar(plek, (id) => this.naam(id), x.id)}.` }); this.g.speel('weg'); this.ziel(q, F((i % 3 - 1) * 0.9, 3.4, 2.4)); await s.wacht(i ? 3.8 : 5); W.zetWeg(x.id); }
+    this.ui.kaart(null); if (h && !wie.some((x) => x.id === plek)) h.zetLicht(1); await s.wacht(0.4);
   }
   // Eén huis waar iemand niet meer opendoet.
   async verlies(s, x) {
     const W = this.w, q = this.q(x.id), h = q.huis, g = h.groep, r = g.rotation.y, F = (dx, y, dz) => { const v = V(dx, y, dz).applyAxisAngle(V(0, 1, 0), r).add(g.position); return [v.x, v.y, v.z]; };
-    await s.knip({ p: F(5.5, 4.8, 18.5), l: F(2.2, 3.6, 0), f: 36 }, () => { h.zetLicht(0, true); if (x.oorzaak === 'wolf') h.breek(true); }); s.shot({ p: F(3.2, 3.5, 15.5), l: F(2.3, 3.6, 0), f: 35 }, 7, uit); this.g.speel(x.oorzaak === 'wolf' ? 'kraak' : x.oorzaak === 'gif' ? 'borrel' : 'zucht'); this.g.speel('kraai');
+    await s.knip({ p: F(5.5, 4.8, 18.5), l: F(2.2, 3.6, 0), f: 36 }, () => { h.zetLicht(0, true); }); s.shot({ p: F(3.2, 3.5, 15.5), l: F(2.3, 3.6, 0), f: 35 }, 7, uit); this.g.speel(x.oorzaak === 'gif' ? 'borrel' : 'zucht'); this.g.speel('kraai');
     const mist = x.oorzaak === 'gif' ? '#7fd65a' : x.oorzaak === 'liefde' ? '#e88aac' : '#b9b3c9';
-    for (let i = 0; i < 22; i++) { const [a, b, c] = F((Math.random() - 0.5) * 4.5, 0.4 + Math.random(), 2.6 + Math.random() * 1.4); W.fx.rook({ x: a, y: b, z: c, vy: 0.35, wieg: 0.4, kleur: mist, maat: 1.4, maat2: 3.4, leven: 5, a: x.oorzaak === 'wolf' ? 0.13 : 0.3, vorm: 1, draai: i }); if (x.oorzaak === 'liefde') W.fx.licht({ x: a, y: b + 3, z: c, vy: -0.5, wieg: 0.5, kleur: '#ff7aa5', maat: 0.55, leven: 4, vorm: 3, helder: 1.1 }); }
-    await s.wacht(1.5); const oms = { wolf: 'De deur ligt uit zijn hengsels. De wolven zijn hier geweest.', gif: 'Er hangt een groene damp om het huis.', liefde: 'Een gebroken hart kan niet alleen verder.', valk: 'De valk nam iemand mee.' }[x.oorzaak];
+    for (let i = 0; i < 22; i++) { const [a, b, c] = F((Math.random() - 0.5) * 4.5, 0.4 + Math.random(), 2.6 + Math.random() * 1.4); W.fx.rook({ x: a, y: b, z: c, vy: 0.35, wieg: 0.4, kleur: mist, maat: 1.4, maat2: 3.4, leven: 5, a: 0.3, vorm: 1, draai: i }); if (x.oorzaak === 'liefde') W.fx.licht({ x: a, y: b + 3, z: c, vy: -0.5, wieg: 0.5, kleur: '#ff7aa5', maat: 0.55, leven: 4, vorm: 3, helder: 1.1 }); }
+    await s.wacht(1.5); const oms = { gif: 'Er hangt een groene damp.' + (x.plek ? ` Gevonden ${waar(x.plek, (id) => this.naam(id), x.id)}.` : ''), liefde: 'Een gebroken hart kan niet alleen verder.', valk: 'De valk nam iemand mee.' }[x.oorzaak];
     this.ui.kaart({ naam: this.naam(x.id), kleur: q.kleur, rol: x.rol, tekst: oms }); this.g.speel('weg'); this.ziel(q, F(0, 3.4, 2.4)); await s.wacht(5.6); this.ui.kaart(null); W.zetWeg(x.id); await s.wacht(0.4);
   }
   ziel(q, [x, y, z]) { const W = this.w; W.fx.knal(x, y, z, [q.kleur, '#dfe8ff'], 34, 2.2, { zw: -0.9, leven: 3 }); W.tween(3, (k) => { for (let i = 0; i < 2; i++) W.fx.licht({ x: x + Math.sin(k * 14 + i * 3.1) * 0.8, y: y + k * 9, z: z + Math.cos(k * 14 + i * 3.1) * 0.8, kleur: i ? '#dfe8ff' : q.kleur, maat: 0.6, maat2: 0.1, leven: 1.3, helder: 1.5 }); }, (t) => t); }
