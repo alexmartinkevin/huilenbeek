@@ -3,27 +3,27 @@ export const ROLES = {
   wolf: {
     naam: 'Weerwolf', kant: 'wolven', kleur: '#c8452f',
     kort: 'Je hoort bij de roedel.',
-    uitleg: 'Elke nacht kiest de roedel samen één slachtoffer. Overdag doe je alsof je van niets weet. Jullie winnen zodra er evenveel wolven als andere dorpelingen over zijn.',
+    uitleg: 'Elke nacht kiest de roedel samen één slachtoffer. Eén van jullie sluipt erheen en kan gezien worden, dus zorg voor een alibi. Jullie winnen zodra er evenveel wolven als andere dorpelingen over zijn.',
   },
   dorpeling: {
     naam: 'Dorpeling', kant: 'dorp', kleur: '#d9a441',
     kort: 'Je hebt alleen je gezond verstand.',
-    uitleg: 'Je hebt geen bijzondere gave, maar je stem telt net zo zwaar. Let op wie zich verspreekt en help het dorp de wolven te verjagen.',
+    uitleg: '’s Nachts doe je geheime klusjes of ga je bij iemand langs. Zo zie je wie er op pad is. Vergelijk overdag de verhalen.',
   },
   sterrenkijker: {
     naam: 'Sterrenkijker', kant: 'dorp', kleur: '#7fa8ff',
     kort: 'De sterren vertellen je wie een wolf is.',
-    uitleg: 'Elke nacht richt je de kijker op één huis. Daarna lees je op je telefoon of daar een weerwolf woont. Wees voorzichtig met wat je overdag vertelt.',
+    uitleg: '’s Nachts loop je naar de toren en richt je de kijker op één huis. Zo weet je of daar een weerwolf woont. Maar wie jou ziet lopen, gaat vragen stellen.',
   },
   kruidenmenger: {
     naam: 'Kruidenmenger', kant: 'dorp', kleur: '#6fcf8a',
     kort: 'Je hebt één redmiddel en één gif.',
-    uitleg: 'Je hoort elke nacht wie de wolven te pakken kregen. Eén keer per spel kun je iemand redden, en één keer per spel kun je iemand vergiftigen.',
+    uitleg: 'Je hoort elke nacht wie de wolven te pakken kregen. Eén keer per spel kun je iemand redden, en één keer kun je iemand vergiftigen. In jouw huis staan altijd flesjes.',
   },
   lantaarnwachter: {
     naam: 'Lantaarnwachter', kant: 'dorp', kleur: '#ffb65c',
     kort: 'Waar jouw licht brandt, komt geen wolf.',
-    uitleg: 'Elke nacht bewaak je één huis, dat mag ook je eigen huis zijn. De wolven kunnen daar niet naar binnen. Je mag niet twee nachten achter elkaar hetzelfde huis kiezen.',
+    uitleg: 'Elke nacht bewaak je één huis, dat mag ook je eigen huis zijn. De wolven kunnen daar niet naar binnen, maar je laat wel kaarsvet achter. Je mag niet twee nachten achter elkaar hetzelfde huis kiezen.',
   },
   valkenier: {
     naam: 'Valkenier', kant: 'dorp', kleur: '#c98f5e',
@@ -33,7 +33,7 @@ export const ROLES = {
   speelman: {
     naam: 'Speelman', kant: 'dorp', kleur: '#ef7fa3',
     kort: 'Jouw lied maakt twee mensen verliefd.',
-    uitleg: 'In de eerste nacht kies je twee geliefden. Gaat de één, dan gaat de ander ook. Zitten ze in verschillende kampen, dan winnen ze samen als laatste twee.',
+    uitleg: 'In de eerste nacht kies je twee geliefden. Ze slapen samen en kiezen in welk huis. Gaat de één, dan gaat de ander ook. Zitten ze in verschillende kampen, dan winnen ze samen als laatste twee.',
   },
   nar: {
     naam: 'Nar', kant: 'nar', kleur: '#b98cf0',

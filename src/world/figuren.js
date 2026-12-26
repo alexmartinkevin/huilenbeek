@@ -22,8 +22,8 @@ export function maakPop(kleur, nr = 0, o = {}) {
   // hoofd
   b.voeg(new THREE.SphereGeometry(0.33, 18, 14), huid, { p: [0, 1.6, 0], s: [1, 1.02, 0.96], v: 0.01 });
   b.voeg(new THREE.SphereGeometry(0.052, 8, 6), new THREE.Color(huid).multiplyScalar(0.86), { p: [0, 1.57, 0.33] });
-  for (const k of [-1, 1]) { b.voeg(new THREE.SphereGeometry(0.042, 8, 6), '#201a1c', { p: [k * 0.115, 1.64, 0.297], s: [1, 1.25, 0.6], v: 0 }); b.bol(0.014, '#ffffff', { p: [k * 0.115 + 0.012, 1.665, 0.325], d: 0, g: 0.5 }); b.voeg(new THREE.SphereGeometry(0.06, 8, 6), '#e0725e', { p: [k * 0.195, 1.535, 0.252], s: [1, 0.7, 0.4], v: 0 }); b.balk([k * 0.07, 1.725, 0.3], [k * 0.165, 1.73 + (o.boos ? 0.03 : -0.005), 0.28], 0.026, haar); }
-  b.voeg(new THREE.TorusGeometry(0.06, 0.013, 4, 8, Math.PI), '#7a3328', { p: [0, 1.5, 0.3], r: [0.1, 0, Math.PI] });
+  for (const k of [-1, 1]) { b.voeg(new THREE.SphereGeometry(0.042, 8, 6), '#201a1c', { p: [k * 0.115, 1.64, 0.297], s: [1, 1.25, 0.6], v: 0 }); b.bol(0.014, '#ffffff', { p: [k * 0.115 + 0.012, 1.665, 0.325], d: 0, g: 0.5 }); if (!o.schim) b.voeg(new THREE.SphereGeometry(0.06, 8, 6), '#e0725e', { p: [k * 0.195, 1.535, 0.252], s: [1, 0.7, 0.4], v: 0 }); b.balk([k * 0.07, 1.725, 0.3], [k * 0.165, 1.73 + (o.boos ? 0.03 : -0.005), 0.28], 0.026, haar); }
+  if (!o.schim) b.voeg(new THREE.TorusGeometry(0.06, 0.013, 4, 8, Math.PI), '#7a3328', { p: [0, 1.5, 0.3], r: [0.1, 0, Math.PI] });
   // haar
   const hs = nr % 4;
   if (!o.kap) {
@@ -59,6 +59,14 @@ export function maakPop(kleur, nr = 0, o = {}) {
 export const maakWachter = () => maakPop('#5b4a3a', 5, { hoed: 'kap', kap: true, zoom: '#c79a4a', armen: [[-0.4, 0.66, 0.24], [0.42, 1.0, 0.52]], extra(b) {
   b.balk([0.42, 0.1, 0.52], [0.42, 2.1, 0.52], 0.06, '#6b4a30', { rond: true }); b.balk([0.42, 2.05, 0.52], [0.42, 2.12, 0.95], 0.05, '#2b2a33'); b.voeg(new THREE.ConeGeometry(0.17, 0.16, 6), '#2b2a33', { p: [0.42, 1.98, 0.95] }); b.buis(0.11, 0.08, 0.26, '#ffc163', { p: [0.42, 1.78, 0.95], z: 6, g: 2.6 }); b.buis(0.12, 0.12, 0.04, '#2b2a33', { p: [0.42, 1.63, 0.95], z: 6 });
 } });
+// Naamloze wandelaars met een diepe kap en een lantaarntje: zo kan iedereen het zijn.
+export function maakSchim(nr) {
+  const kl = ['#3d4a80', '#5a3f6e', '#3f5f66', '#6a4a4a', '#4c4a78'][nr % 5];
+  const f = maakPop(kl, 5 + nr * 6, { hoed: 'kap', kap: true, schim: true, huid: '#12152b', haar: '#12152b', zoom: '#8a7f9c', armen: [[-0.36, 0.7, 0.26], [0.46, 0.92, 0.42]], extra(b) {
+    b.balk([0.46, 0.94, 0.42], [0.46, 0.78, 0.46], 0.03, '#2b2a33'); b.voeg(new THREE.ConeGeometry(0.15, 0.13, 6), '#2b2a33', { p: [0.46, 0.76, 0.46] }); b.buis(0.1, 0.08, 0.22, '#ffc163', { p: [0.46, 0.59, 0.46], z: 6, g: 2.6 }); b.buis(0.11, 0.11, 0.04, '#2b2a33', { p: [0.46, 0.46, 0.46], z: 6 });
+  } });
+  const gl = gloedSprite('#ffb04a', 2.1, 0.55); gl.position.set(0.46, 0.6, 0.55); f.lijf.add(gl); f.g.scale.setScalar(1 + (nr % 3) * 0.06); return f;
+}
 export const vedel = (b, p = [-0.12, 1.12, 0.42]) => {
   const [x, y, z] = p; b.voeg(new THREE.SphereGeometry(0.17, 10, 7), '#a5502a', { p: [x, y, z], s: [1, 1.15, 0.4] }); b.voeg(new THREE.SphereGeometry(0.13, 10, 7), '#b55c30', { p: [x - 0.12, y + 0.17, z], s: [1, 1.1, 0.4] }); b.balk([x - 0.18, y + 0.25, z + 0.03], [x - 0.42, y + 0.6, z + 0.03], 0.055, '#2e1d18'); b.bol(0.05, '#2e1d18', { p: [x - 0.44, y + 0.62, z + 0.03] }); b.balk([x - 0.45, y - 0.1, z + 0.12], [x + 0.55, y + 0.22, z + 0.12], 0.025, '#e6d7b0');
 };

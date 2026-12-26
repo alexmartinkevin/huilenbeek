@@ -9,7 +9,7 @@ import { LICHT, gloedTex, maakRng, lerp, klem, inUit, glad } from './util.js';
 import { maakGrond, maakPlein, maakRots, maakNatuur, hoogte, beekZ, PAD_X, TOREN, MOLEN, KERK, HUT, HOF, ROTS } from './land.js';
 import { maakHuis, PLEKKEN } from './huis.js';
 import * as G from './gebouwen.js';
-import { maakPop, maakWolf, maakWachter, maakSpeelman, maakKruidenvrouw, maakValk, maakGraf, maakGeest } from './figuren.js';
+import { maakPop, maakWolf, maakWachter, maakSpeelman, maakKruidenvrouw, maakSchim, maakValk, maakGraf, maakGeest } from './figuren.js';
 import { maakLucht, MAAN } from './lucht.js';
 import { maakAankleding, AANKLEED_PLEK } from './aankleding.js';
 import { maakFx } from './fx.js';
@@ -59,6 +59,7 @@ export class Wereld {
     // vaste nachtfiguranten
     this.wolven = [1.2, 1.12, 1.05, 1.1].map((k) => maakWolf(k)); this.wolven.forEach((w) => { w.g.visible = false; s.add(w.g); });
     this.wachter = maakWachter(); this.speelman = maakSpeelman(); this.kruiden = maakKruidenvrouw(); this.valk = maakValk(); [this.wachter, this.speelman, this.kruiden, this.valk].forEach((q) => { q.g.visible = false; s.add(q.g); });
+    this.schimmen = [0, 1, 2, 3, 4].map((i) => { const f = maakSchim(i); f.g.visible = false; s.add(f.g); return f; });
     const hk = this.hut.ketel.localToWorld ? (this.hut.groep.updateMatrixWorld(true), this.hut.ketel.localToWorld(new THREE.Vector3(0, 0, 0))) : null; this.ketelPlek = hk;
     this.beeld = maakSterrenbeeld(); s.add(this.beeld.g);
     this.geesten = [];
@@ -148,7 +149,7 @@ export class Wereld {
     this.lantaarns.forEach((l, i) => { const q = this.lampen * n * (1 + 0.06 * Math.sin(t * 6 + i * 2)); l.mat.userData.licht.value = 0.1 + q; l.gloed.material.opacity = q * 0.75; l.plas.material.opacity = q * 0.5; });
     // figuren
     for (const q of this.poppen.values()) { if (q.pop.g.visible) q.pop.tik(t, q.loop); if (q.geest) { const f = q.geest.userData; q.geest.position.y = 0.55 + Math.sin(t * 0.9 + f.f) * 0.22; q.geest.rotation.y = Math.sin(t * 0.5 + f.f) * 0.6; f.a.value = (f.zicht || 0) * lerp(0.1, 0.75, n) * (0.8 + 0.2 * Math.sin(t * 1.3 + f.f)); } }
-    for (const f of [this.wachter, this.speelman, this.kruiden]) if (f.g.visible) f.tik(t, f.loop);
+    for (const f of [this.wachter, this.speelman, this.kruiden, ...this.schimmen]) if (f.g.visible) f.tik(t, f.loop);
     this.wolven.forEach((w, i) => { if (w.g.visible) w.tik(dt, t + i * 0.37, w.loop || 0); }); if (this.valk.g.visible) this.valk.tik(t);
     this.beeld.tik(t); this.kleed.tik(t, n);
     this.fx.H(this.h * this.renderer.getPixelRatio() / (2 * Math.tan((this.cam.fov * Math.PI) / 360))); this.fx.tik(dt, t, n, this.wind, this.cam.position);

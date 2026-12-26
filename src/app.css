@@ -40,6 +40,10 @@ button:focus-visible,input:focus-visible{outline:3px solid #8fb8ff;outline-offse
 .label.klaar{background:var(--room);color:#1a1636}
 .label em{font:600 1.5em/0.8 Gotisch,serif;color:var(--vuur)}
 .label.weg{filter:grayscale(.6)}
+.ballon{position:absolute;left:0;top:0;max-width:calc(var(--u)*27);background:#f8ebcb;color:#2a1a24;font-weight:700;font-size:calc(var(--u)*1.75);line-height:1.22;padding:.55em .85em .6em;border-radius:calc(var(--u)*1.1);opacity:0;transition:opacity .3s;box-shadow:0 calc(var(--u)*.5) calc(var(--u)*1.6) #05081f99;z-index:2000;will-change:transform}
+.ballon.aan{opacity:1}
+.ballon em{display:block;font-style:normal;font-size:.8em;color:#8a3a26}
+.ballon::after{content:"";position:absolute;left:calc(50% + var(--px,0px));bottom:calc(var(--u)*-.8);border:calc(var(--u)*.85) solid transparent;border-top-color:#f8ebcb;border-bottom:0;transform:translateX(-50%)}
 .klok{position:absolute;right:3%;top:5%;text-align:right;opacity:0;transition:opacity .5s}
 .klok.aan{opacity:1}
 .klok b{display:block;font:600 calc(var(--u)*5.4)/.9 Gotisch,serif;font-variant-numeric:tabular-nums;text-shadow:0 0 calc(var(--u)*1.5) #060a22,0 2px calc(var(--u)*.5) #060a22}
@@ -109,6 +113,21 @@ button:focus-visible,input:focus-visible{outline:3px solid #8fb8ff;outline-offse
 .keuzes{display:grid;gap:12px}
 .keuzes button{border:3px solid transparent;border-radius:16px;background:#212c62;padding:14px 16px;text-align:left;font-size:19px;font-weight:700;min-height:62px}
 .keuzes .gekozen{border-color:var(--vuur);background:#3b3f6e}
+.keuzes small{display:block;font-weight:400;font-size:15px;line-height:1.3;color:var(--zacht);margin-top:3px}
+.geheim.laag{min-height:64px;padding:12px}
+.gelezen{text-align:left;width:100%}
+.gelezen p,.boek .nacht p{font-size:18px;line-height:1.35;margin:0 0 8px}
+.sterk{font-weight:700}
+.boek .nacht{background:#f4e4bf;color:#2a1a24;border-radius:16px;padding:14px 16px 8px}
+.boek .nacht h3{font-size:28px;margin-bottom:8px}
+.strook{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;border-radius:14px;background:#4a2336;padding:10px 16px;min-height:50px;font-size:18px;text-align:left}
+.strook em{font-style:normal;color:var(--vuur);font-weight:700}
+.nest{border-radius:16px;background:#46274f;padding:14px}
+.nest p{margin-bottom:10px;font-size:17px;line-height:1.3}
+.nest>div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.nest button{border:3px solid transparent;border-radius:12px;background:#63396c;min-height:50px;font-size:17px;font-weight:700;overflow:hidden;text-overflow:ellipsis}
+.nest .gekozen{border-color:#ffb4cf}
+.staat{text-align:center;color:var(--zacht)}
 .rolkaart{width:min(100%,330px);aspect-ratio:.66;margin:0 auto;perspective:1200px;touch-action:none;background:none;border:0;padding:0;display:block}
 .rolkaart>div{position:relative;width:100%;height:100%;transition:transform .5s cubic-bezier(.3,.9,.3,1);transform-style:preserve-3d}
 .rolkaart.open>div{transform:rotateY(180deg)}

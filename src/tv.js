@@ -5,6 +5,7 @@ import { Regie } from './world/regie.js';
 import { Geluid } from './geluid.js';
 import { Spel, botZet } from './engine.js';
 import { ROLES } from './roles.js';
+import { hardop } from './notities.js';
 import { el } from './telefoon.js';
 
 const KANT = { dorp: 'Het dorp is veilig', wolven: 'De wolven winnen', geliefden: 'De liefde wint', nar: 'De nar lacht het laatst', niemand: 'Huilenbeek is leeg' };
@@ -15,7 +16,7 @@ export class Tv {
     this.spel = spel; this.code = code; this.botTempo = botTempo; const w = (this.wortel = wortel); w.classList.add('tv');
     const cv = el('canvas'); this.laag = el('div', { class: 'laag' }); w.append(cv, this.laag);
     const mk = (c, ...k) => { const e = el('div', { class: c }, ...k); this.laag.append(e); return e; };
-    this.labels = mk('labels'); this.titelEl = mk('titel', el('b'), el('span')); this.onderEl = mk('onder'); this.klokEl = mk('klok', el('b'), el('span')); this.kaartEl = mk('kaart'); this.lobbyEl = mk('lobby'); this.eindEl = mk('eind'); this.verbEl = mk('verbinding');
+    this.labels = mk('labels'); this.ballon = mk('ballon'); this.titelEl = mk('titel', el('b'), el('span')); this.onderEl = mk('onder'); this.klokEl = mk('klok', el('b'), el('span')); this.kaartEl = mk('kaart'); this.lobbyEl = mk('lobby'); this.eindEl = mk('eind'); this.verbEl = mk('verbinding');
     this.geluid = new Geluid(); this.wereld = new Wereld(cv, { kwaliteit: this.keuzeKwaliteit() }); this.regie = new Regie(this.wereld, this, this.geluid);
     this.knopGeluid = el('button', { onclick: () => { this.geluid.zetAan(!this.geluid.aan); this.knopGeluid.textContent = this.geluid.aan ? 'Geluid uit' : 'Geluid aan'; } }, 'Geluid uit');
     w.append(el('div', { class: 'tvknoppen' }, this.knopGeluid, el('button', { onclick: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()?.catch(() => {})) }, 'Volledig scherm')));
@@ -31,7 +32,7 @@ export class Tv {
   maat() { const r = this.wortel.getBoundingClientRect(); if (r.width > 10) this.wereld.maat(Math.round(r.width), Math.round(r.height)); }
 
   beeld(vast) {
-    const nu = performance.now(), dt = vast ?? Math.min(window.__maxdt || 0.06, ((nu - this.t) / 1000) * (window.__snel || 1)), echt = nu - this.t; this.t = nu; this.wereld.stap(dt); if (!window.__blind) this.wereld.teken(); this.zetLabels(); this.zetKlok();
+    const nu = performance.now(), dt = vast ?? Math.min(window.__maxdt || 0.06, ((nu - this.t) / 1000) * (window.__snel || 1)), echt = nu - this.t; this.t = nu; this.wereld.stap(dt); if (!window.__blind) this.wereld.teken(); this.zetLabels(); this.zetBallon(); this.zetKlok();
     // Trage tv of laptop: automatisch een stapje minder mooi.
     if (!vast && !document.hidden) { this.beelden++; if (echt > 40) this.lage++; if (this.beelden === 150) { if (this.lage > 75 && this.wereld.kw > 0) { this.wereld.zetKwaliteit(this.wereld.kw - 1); try { localStorage.setItem('hb-beeld', this.wereld.kw); } catch {} } this.beelden = this.lage = 0; } }
   }
@@ -78,6 +79,17 @@ export class Tv {
   }
   zetKlok() { const e = this.st.fase.eind; if (!e) return; const s = Math.max(0, Math.ceil((e - this.spel.now()) / 1000)), t = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; if (t !== this.kt) { this.kt = t; this.klokEl.children[0].textContent = t; const h = s <= 10; this.klokEl.classList.toggle('haast', h); if (h && s > 0 && this.klokEl.classList.contains('aan')) this.geluid.speel('tik'); } }
   verbinding(n) { this.verbEl.textContent = n ? '' : 'Geen verbinding met internet. Telefoons kunnen nu niet meedoen.'; }
-  bots() { const s = this.spel, f = s.s.fase; for (const p of s.s.spelers) { if (!p.bot || f.klaar?.[p.id]) continue; const w = (f.naam === 'dag' ? 9 + Math.random() * 25 : 2 + Math.random() * 7) * this.botTempo; this.bt ||= {}; const k = p.id + f.id; this.bt[k] ??= Date.now() + w * 1000; if (Date.now() < this.bt[k]) continue; const z = botZet(s, p.id); if (z) { s.invoer(p.id, z); return; } } }
+  // Computerspelers vertellen om de beurt wat ze zagen. Pas daarna willen ze stemmen.
+  botsPraten() {
+    const s = this.spel, f = s.s.fase, nr = f.data.praat?.nr || 0; if (nr >= 9) return false; const l = s.levend.filter((p) => p.bot && p.zeg?.length); if (!l.length) return false;
+    if (this.pf !== f.id) { this.pf = f.id; this.pt = Date.now() + 5000 * this.botTempo; } if (Date.now() < this.pt) return true;
+    this.pt = Date.now() + 5200 * this.botTempo; const vers = l.filter((p) => p.id !== f.data.praat?.van), k = vers.length ? vers : l; s.zegIets(k[Math.floor(Math.random() * k.length)].id); return true;
+  }
+  zetBallon() {
+    const st = this.st, d = st.fase.naam === 'dag' && st.fase.data.praat, k = d && st.fase.id + '-' + d.nr, W = this.wereld; if (k !== this.bk) { this.bk = k; this.bn = performance.now(); if (d) { const naam = (id) => st.spelers.find((p) => p.id === id)?.naam; this.ballon.replaceChildren(el('em', {}, naam(d.van)), hardop(d.n, naam)); this.geluid.speel('stem'); } }
+    const q = d ? W.poppen.get(d.van) : null, v = q?.pop.g.visible && V.copy(q.pop.g.position).setY(q.pop.g.position.y + 2.95), s = v && W.naarScherm(v), aan = !!s && s.z < 1 && s.x > -20 && s.x < W.w + 20 && performance.now() - this.bn < 5000; this.ballon.classList.toggle('aan', aan); if (!aan) return;
+    const b = this.ballon.offsetWidth / 2, x = Math.max(b + 12, Math.min(W.w - b - 12, s.x)), e = this.lm?.get(d.van), y = Math.max(this.ballon.offsetHeight + 20, (e?.hy ?? s.y) - (e?.offsetHeight || 20) * 1.4 - 10); this.ballon.style.setProperty('--px', `${Math.max(-b + 24, Math.min(b - 24, s.x - x)).toFixed(0)}px`); this.ballon.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
+  }
+  bots() { const s = this.spel, f = s.s.fase; if (f.naam === 'dag' && this.botsPraten()) return; for (const p of s.s.spelers) { if (!p.bot || f.klaar?.[p.id]) continue; const w = (f.naam === 'dag' ? 9 + Math.random() * 25 : 2 + Math.random() * 7) * this.botTempo; this.bt ||= {}; const k = p.id + f.id; this.bt[k] ??= Date.now() + w * 1000; if (Date.now() < this.bt[k]) continue; const z = botZet(s, p.id); if (z) { s.invoer(p.id, z); return; } } }
 }
 export { Spel };
