@@ -354,19 +354,18 @@ export class Spel {
       if (doel === h && licht === h) schrijf('schild', { plek: h });
       if (doel === id && h !== id && !l.some((q) => waar[q.id] === id && !jagers.includes(q.id))) schrijf('kras');
     }
-    for (const p of this.geesten) this.geestNotities(p, { doel, licht, jagers });
+    for (const p of this.geesten) this.geestNotities(p);
     for (const p of l) this.bedenkPraat(p, jagers.includes(p.id));
   }
-  // Een geest ziet de levenden in een huis, net als een dorpeling. Vallen de wolven
-  // daar binnen, dan ziet hij alleen schimmen: hij weet nooit wie het waren.
-  geestNotities(p, { doel, licht, jagers }) {
+  // Een geest ziet iedereen die in een huis is, bij naam en zonder rol. Zijn de wolven
+  // daar, dan staan ze gewoon tussen de rest: niets wijst aan wie de wolven zijn.
+  geestNotities(p) {
     const s = this.s, k = s.fase.keus[p.id] || {}, schrijf = (k, o = {}) => p.notities.push({ k, ronde: s.ronde, ...o });
     if (k.wat !== 'bezoek') return schrijf('hof');
-    const h = k.wie, bij = this.levend.filter((q) => s.waar[q.id] === h && !jagers.includes(q.id)).map((q) => q.id);
+    const h = k.wie, bij = this.levend.filter((q) => s.waar[q.id] === h).map((q) => q.id);
     schrijf('zweef', { wie: h });
     if (!bij.includes(h)) schrijf('weg', { wie: h });
     if (bij.length) schrijf('erbij', { wie: this.schud(bij), plek: h }); else schrijf('leeg');
-    if (doel === h) schrijf(licht === h ? 'schild' : 'inval', { plek: h });
   }
   // Wat een computerspeler hierover bij het vuur zou zeggen. Wolven liegen.
   bedenkPraat(p, jaagt) {

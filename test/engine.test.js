@@ -205,8 +205,9 @@ test('een geest krijgt dezelfde vraag, bekijkt een huis en herkent de wolven nie
   assert.ok(s.invoer('p6', { fase: f.id, wat: 'bezoek', wie: 'p5' }));
   assert.ok(s.invoer('p0', { fase: f.id, wat: 'jacht', prooi: 'p5' })); assert.ok(s.invoer('p1', { fase: f.id, wat: 'thuis' }));
   klok.t += 90000; s.tik();
-  assert.deepEqual(nota(s, 'p2', 'erbij').wie.sort(), ['p5', 'p6']); assert.ok(nota(s, 'p2', 'inval'));
-  assert.ok(!JSON.stringify(s.speler('p2').notities).includes('"p0"'), 'de geest weet niet wie de wolf was');
+  assert.deepEqual(nota(s, 'p2', 'erbij').wie.sort(), ['p0', 'p5', 'p6'], 'de wolf staat gewoon tussen de rest');
+  assert.deepEqual(soorten(s, 'p2'), ['zweef', 'erbij'], 'niets wijst op wolven'); assert.ok(!JSON.stringify(s.voorSpeler('p2')).includes('"wolf":true'));
+  for (const x of ['p5', 'p6']) assert.ok(!JSON.stringify(s.speler(x).notities).includes('"p0"'), 'een slachtoffer weet niet wie de moordenaar is');
   assert.deepEqual(soorten(s, 'p3'), ['hof']); assert.ok(nota(s, 'p4', 'weg'));
   assert.ok(!soorten(s, 'p5').includes('langs') || !nota(s, 'p5', 'langs').wie.includes('p2'), 'levenden zien geen geest');
   const v = s.voorSpeler('p2'); assert.ok(!('alles' in v.ik) && !('roedel' in v.ik));

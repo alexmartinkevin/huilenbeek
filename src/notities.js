@@ -12,7 +12,6 @@ export function zin(n, naam) {
   switch (n.k) {
     case 'zweef': return `Je zweefde door de muur van het huis van ${w}.`;
     case 'hof': return 'Je bleef op het kerkhof.';
-    case 'inval': return 'Toen stormden er schimmen naar binnen. Je kon niet zien wie het waren.';
     case 'thuis': return n.nest ? `Je sliep in het huis van ${w}.` : 'Je bleef thuis.';
     case 'bezoek': return `Je ging kijken in het huis van ${w}.`;
     case 'licht': return n.zelf ? 'Je bewaakte je eigen huis.' : `Je bewaakte het huis van ${w}.`;
@@ -51,13 +50,18 @@ export function verdenk(spel, id) {
   const s = spel.s, ik = spel.speler(id), andere = spel.levend.filter((p) => p.id !== id).map((p) => p.id), V = Object.fromEntries(s.spelers.map((p) => [p.id, 0]));
   // Waar sloegen de wolven toe? Wie toen ergens anders was, ging in elk geval niet mee.
   const raak = (r) => (s.kroniek || []).find((k) => k.ronde === r)?.nacht?.find((d) => d.oorzaak === 'wolf')?.plek, eenling = spel.telling().wolven === 1;
+  const geest = (r) => (ik.notities || []).some((n) => n.k === 'zweef' && n.ronde === r);
   const weeg = (n, g) => {
     const plus = (x, v) => { if (x in V) V[x] += v * g; }, plek = raak(n.ronde);
     if (n.k === 'erbij' || n.k === 'langs') n.wie.forEach((x) => plus(x, plek && plek !== n.plek ? (eenling ? -2.5 : -0.9) : -0.3));
     if (n.k === 'weg') plus(n.wie, plek ? 0.6 : 0.25);
     if (n.k === 'ster') plus(n.wie, n.wolf ? 5 : -3);
   };
-  for (const n of ik.notities || []) weeg(n, 1);
+  for (const n of ik.notities || []) {
+    weeg(n, 1);
+    // Een geest zag ook de wolven staan. Wie een aanval in dat huis overleefde, is dus zeer verdacht.
+    if (n.k === 'erbij' && geest(n.ronde) && raak(n.ronde) === n.plek) for (const x of n.wie) V[x] += 4;
+  }
   for (const g of ik.gezien || []) V[g.wie] += g.wolf ? 9 : -9;
   // Een raaf is een aanwijzing, maar dode wolven sturen er ook.
   const doden = s.spelers.filter((p) => !p.leeft), eerlijk = doden.length ? doden.filter((p) => p.rol !== 'wolf').length / doden.length : 0;

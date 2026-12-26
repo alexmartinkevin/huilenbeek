@@ -21,7 +21,7 @@ Niemand hoeft zijn ogen dicht te doen. 's Nachts krijgt iedereen een vraag op zi
 
 ### Geesten en raven
 
-Wie dood is, speelt verder als geest. Een geest krijgt elke nacht dezelfde vraag als een dorpeling en mag na een goed antwoord een huis in zweven. Vallen de wolven daar binnen, dan ziet de geest alleen schimmen. Een geest heeft geen gave meer en hoort niet door wie hij is gedood.
+Wie dood is, speelt verder als geest. Een geest krijgt elke nacht dezelfde vraag als een dorpeling en mag na een goed antwoord een huis in zweven. De geest ziet bij naam wie er is, ook de wolven, maar niet dat het wolven zijn. Een geest heeft geen gave meer en hoort niet door wie hij is gedood.
 
 Elke nacht mag een geest een raaf sturen naar wie hij verdenkt. 's Ochtends zit die raaf op het dak, zonder afzender. Raven tellen niet mee bij de stemming. Dode wolven sturen ook raven en mogen misleiden, dus een raaf is nooit zeker bewijs. Overdag zwijgen geesten en stemmen ze niet. De nacht wacht hooguit 40 seconden op geesten.
 
