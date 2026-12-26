@@ -47,6 +47,7 @@ export function maakVraag(spel, id) {
       if (kon.length > 2) erbij(() => { const x = kies(kon.filter((y) => y !== id)); return x && getal(`tel${k.ronde}${x}`, `Hoeveel stemmen kreeg ${naam(x)} ${dag}?`, k.stem.tel[x] || 0, Math.max(4, k.stem.stemmen.length)); });
       erbij(() => namen(`dag${k.ronde}`, `Wie stuurde het dorp weg op dag ${k.ronde}?`, k.stem.weg || '-', [...anderen.filter((x) => !k.stem.gingen.includes(x) && !valk(k.ronde).includes(x)), '-']));
     }
+    if (k.raven) erbij(() => { const x = kies(Object.keys(k.raven)); return getal(`raaf${k.ronde}${x}`, `Hoeveel raven zaten er na nacht ${k.ronde} op het dak van ${naam(x)}?`, k.raven[x], 4); });
     if (k.nacht) {
       const doden = k.nacht, dood = doden.map((d) => d.id);
       erbij(() => namen(`nacht${k.ronde}`, `Wie ging eruit na nacht ${k.ronde}?`, dood.length ? kies(dood) : '-', [...anderen.filter((x) => !dood.includes(x) && !valk(k.ronde).includes(x)), ...(dood.length ? ['-'] : [])]));

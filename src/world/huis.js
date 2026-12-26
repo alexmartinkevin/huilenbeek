@@ -204,7 +204,7 @@ export function maakHuis(nr, kleur) {
   const voor = g.localToWorld(new THREE.Vector3(dx, 0, front + 1.7)), drempel = g.localToWorld(new THREE.Vector3(dx, 0, front + 0.3)), binnen = g.localToWorld(new THREE.Vector3(dx, 0, front - 1));
   let doel = 1, nu = 0, groei = 0, dd = 0, dn = 0, stuk = false;
   return {
-    nr, groep: g, hoog: H, voor, drempel, binnen, deur,
+    nr, groep: g, hoog: H, front, voor, drempel, binnen, deur,
     rook: () => g.localToWorld(rook.clone()),
     zetLicht(v, nuMeteen) { doel = v; if (nuMeteen) nu = v; }, get licht() { return nu; },
     zetDeur(open) { dd = open ? 1 : 0; },

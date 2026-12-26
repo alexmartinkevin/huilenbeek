@@ -5,14 +5,24 @@ import PLEK from './platen.json';
 const B = 640, H = 760, DUUR = 3.8, REK = 4.4 / DUUR, WISSEL = 0.5; // scènes zijn geschreven voor 4,4 seconden en lopen iets sneller
 const klem = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), glad = (a, b, x) => { const t = klem((x - a) / (b - a)); return t * t * (3 - 2 * t); }, meng = (a, b, t) => a + (b - a) * t;
 // Hoe groot elke losse figuur in zijn plaatje staat: hoogte in meters en waar de voeten zijn.
-const MAAT = { fig: [2.8, 0.971], schim: [2.6, 0.954], wolfje: [2.9, 0.914], uil: [1.9, 0.9], flesjes: [0.95, 0.9], kaars: [0.85, 0.88] };
-const voorraad = new Map();
+const MAAT = { geest: [2.8, 0.971], fig: [2.8, 0.971], schim: [2.6, 0.954], wolfje: [2.9, 0.914], uil: [1.9, 0.9], flesjes: [0.95, 0.9], kaars: [0.85, 0.88] };
+const voorraad = new Map(), spoken = new Map();
+// Doorschijnende, blauwige versie van een bewoner die naar onderen vervaagt.
+function spook(naam) {
+  const im = plaatje(naam.replace('geest', 'fig')); if (!im.naturalWidth) return im; let c = spoken.get(naam); if (c) return c; c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(180,210,255,.38)'; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = 'destination-out'; const g = x.createLinearGradient(0, c.height * 0.5, 0, c.height * 0.97); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.95)'); x.fillStyle = g; x.fillRect(0, 0, c.width, c.height); c.naturalWidth = c.width; c.naturalHeight = c.height; c.complete = true; spoken.set(naam, c); return c;
+}
 function plaatje(naam) { let i = voorraad.get(naam); if (!i) { i = new Image(); i.decoding = 'async'; i.src = naam.startsWith('pop-') ? `img/${naam}.webp` : `img/nacht/${naam}.webp`; voorraad.set(naam, i); } return i; }
 
 // Maakt van de notities van één nacht precies drie scènes.
-export function scenes({ notities: N, ster, ik, speler }) {
+export function scenes({ notities: N, ster, ik, speler, geest }) {
   const heb = (k) => N.find((n) => n.k === k), alle = (...k) => N.filter((n) => k.includes(n.k)), fig = (id) => 'fig' + (speler(id)?.plek ?? 0), huis = (id, donker) => (id === 'toren' ? 'toren' : 'huis' + (speler(id)?.plek ?? 0) + (donker ? 'd' : '')), mij = 'fig' + ik.plek, mensen = (l) => l.map((id) => speler(id)).filter(Boolean), S = [];
   const thuis = heb('thuis'), op = heb('bezoek') || heb('licht'), jacht = heb('jacht'), toren = heb('toren'), kaars = (d) => ['kaars', -0.5, d];
+  if (geest) {
+    // Een geest: van het kerkhof door de muur van een huis, en daar kijken wie er is.
+    const g = 'geest' + ik.plek, z = heb('zweef'), bij = heb('erbij'), inval = heb('inval'), rest = alle('leeg', 'schild', 'inval'), h = z && huis(z.wie, !bij);
+    if (!z) return [{ plaat: 'kerk', wie: [{ f: g, van: [0, 1], naar: [0, 0], t: [0.6, 4], op: 0.2 }], regels: alle('hof') }, { plaat: 'straat', wie: [{ f: g, van: [-0.2, 1], naar: [1.2, 2], t: [0.2, 4.2], groot: 1.4 }], regels: [] }, { plaat: 'hemel', wie: [{ f: g, van: [1.2, 2], naar: [0, 1], t: [0.2, 3], groot: 1.5 }], regels: [] }];
+    return [{ plaat: 'kerk', wie: [{ f: g, van: [0, 1], naar: [1.2, 2], t: [1, 4.4], op: 0.2 }], regels: [] }, { plaat: h, wie: [{ f: g, van: [-0.2, 0], naar: [0, 1], t: [0.2, 3.1], weg: 3.1 }], regels: [z, ...alle('weg')] }, { plaat: h, wie: inval ? [0, 1, 2].map((i) => ({ f: 'schim', van: [-0.25, i], naar: [0, 1], schuif: (i - 1) * 0.09, t: [1.9 + i * 0.3, 3.3 + i * 0.25], sluip: 1 })) : [], spul: heb('schild') ? [kaars(0)] : [], koppen: bij ? mensen(bij.wie) : [], regels: [...(bij ? [bij] : []), ...rest] }];
+  }
   const roedel = [0, 1, 2].map((i) => ({ f: 'wolfje', van: [-0.3 - i * 0.02, i], naar: [1.3, i], groot: 1.25, t: [0.3 + i * 0.55, 3.1 + i * 0.5], sluip: 1 }));
   // 1. de nacht begint
   S.push(thuis ? { plaat: 'straat', raam: mij, regels: [thuis] } : { plaat: 'huis' + ik.plek, wie: [{ f: mij, van: [0.45, 1], naar: [1.12, 2], t: [0.8, 4.6], lamp: !jacht }], regels: [] });
@@ -35,7 +45,7 @@ export class Nachtfilm {
   constructor(o) {
     this.o = o; this.t = 0; this.klaar = false; this.S = scenes(o); const c = (this.c = document.createElement('canvas')); c.width = B; c.height = H; this.x = c.getContext('2d');
     // Alles vast laden, zodat elke telefoon meteen kan beginnen.
-    for (const s of this.S) { plaatje(s.plaat); if (s.raam) { plaatje('raam'); plaatje(s.raam); } (s.wie || []).forEach((w) => plaatje(w.f)); (s.spul || []).forEach((q) => plaatje(q[0])); (s.koppen || []).forEach((p) => plaatje('pop-' + p.plek)); if (s.uil) plaatje('uil'); }
+    for (const s of this.S) { plaatje(s.plaat); if (s.raam) { plaatje('raam'); plaatje(s.raam); } (s.wie || []).forEach((w) => plaatje(w.f.replace('geest', 'fig'))); (s.spul || []).forEach((q) => plaatje(q[0])); (s.koppen || []).forEach((p) => plaatje('pop-' + p.plek)); if (s.uil) plaatje('uil'); }
     this.regels = document.createElement('div'); this.regels.className = 'regels'; this.gezet = 0;
   }
   begin() {
@@ -50,8 +60,8 @@ export class Nachtfilm {
   gloed(x, y, r, kleur, a) { const c = this.x, g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, kleur); g.addColorStop(1, 'rgba(0,0,0,0)'); c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = a; c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); c.restore(); }
   // Zet een figuur neer op zijn voeten, met hopje, spiegeling en schaduw.
   zet(f, x, y, h, { hop = 0, kantel = 0, links = false, a = 1, lamp = 0, knijp = 0 } = {}) {
-    const im = plaatje(f); if (!im.complete || !im.naturalWidth) return; const [m, v] = MAAT[f.replace(/\d+$/, '')], hh = (h * m) / 2.3, bb = (hh * im.naturalWidth) / im.naturalHeight, c = this.x;
-    c.save(); c.globalAlpha = a * 0.38; c.fillStyle = '#050818'; c.beginPath(); c.ellipse(x, y + 1, h * 0.27 * (1 - hop * 0.5), h * 0.06, 0, 0, 7); c.fill(); c.restore();
+    const zweeft = f.startsWith('geest'), im = zweeft ? spook(f) : plaatje(f); if (zweeft) { hop = 0.5 + 0.35 * Math.sin(this.t * 2.2);  kantel = Math.sin(this.t * 1.6) * 0.06; this.gloed(x, y - h * 0.6, h * 1.05, 'rgba(140,180,255,1)', 0.55 * a); } if (!im.complete || !im.naturalWidth) return; const [m, v] = MAAT[f.replace(/\d+$/, '')], hh = (h * m) / 2.3, bb = (hh * im.naturalWidth) / im.naturalHeight, c = this.x;
+    c.save(); c.globalAlpha = zweeft ? 0 : a * 0.38; c.fillStyle = '#050818'; c.beginPath(); c.ellipse(x, y + 1, h * 0.27 * (1 - hop * 0.5), h * 0.06, 0, 0, 7); c.fill(); c.restore();
     if (lamp) this.gloed(x + (links ? -1 : 1) * h * 0.24, y - h * 0.34 - hop * h * 0.13, h * 0.95, 'rgba(255,170,80,1)', 0.34 * a * (0.93 + 0.07 * Math.sin(this.t * 11)));
     c.save(); c.globalAlpha = a; c.translate(x, y - hop * h * 0.13); c.rotate(kantel); c.scale((links ? -1 : 1) * (1 - knijp * 0.05), 1 + knijp * 0.06); c.drawImage(im, -bb / 2, -hh * v, bb, hh); c.restore();
     if (lamp) { const lx = x + (links ? -1 : 1) * h * 0.25, ly = y - h * 0.27 - hop * h * 0.13; c.save(); c.globalAlpha = a; c.fillStyle = '#1d1b26'; c.fillRect(lx - h * 0.034, ly - h * 0.075, h * 0.068, h * 0.02); c.fillRect(lx - h * 0.028, ly + h * 0.045, h * 0.056, h * 0.014); c.fillStyle = '#ffd890'; c.fillRect(lx - h * 0.025, ly - h * 0.055, h * 0.05, h * 0.1); c.restore(); this.gloed(lx, ly, h * 0.2, 'rgba(255,200,120,1)', 0.6 * a); }
@@ -81,7 +91,7 @@ export class Nachtfilm {
     const d = Math.max(t < WISSEL ? 1 - t / WISSEL : 0, i < 2 && t > DUUR * REK - WISSEL ? (t - DUUR * REK + WISSEL) / WISSEL : 0), e = d * d * (3 - 2 * d); if (e > 0.001) { const R = meng(620, -170, e), g = c.createRadialGradient(B / 2, H / 2, Math.max(0, R), B / 2, H / 2, Math.max(1, R + 170)); g.addColorStop(0, R < 0 ? `rgba(11,18,51,${klem(-R / 170)})` : 'rgba(11,18,51,0)'); g.addColorStop(1, 'rgba(11,18,51,1)'); c.fillStyle = g; c.fillRect(0, 0, B, H); }
   }
   figuur(w, s, t) {
-    const [t0, t1] = w.t || [0, 0], a = this.plekVan(w.van, s), b = this.plekVan(w.naar, s, w.schuif || 0), k = w.t ? klem((t - t0) / (t1 - t0)) : 1, u = k * k * (3 - 2 * k) * 0.35 + k * 0.65, loopt = k > 0 && k < 1, x = meng(a[0], b[0], u) * B, y = meng(a[1], b[1], u) * H, h = meng(a[2], b[2], u) * H * (w.groot || 1), p = t * (w.sluip ? 6.5 : 8.5), op = w.op != null ? glad(w.op, w.op + 0.35, t) : 1; if (!op || (w.t && t < t0 && !(a[0] < -0.1 || a[0] > 1.1) && w.f === 'schim')) return;
+    const [t0, t1] = w.t || [0, 0], a = this.plekVan(w.van, s), b = this.plekVan(w.naar, s, w.schuif || 0), k = w.t ? klem((t - t0) / (t1 - t0)) : 1, u = k * k * (3 - 2 * k) * 0.35 + k * 0.65, loopt = k > 0 && k < 1, x = meng(a[0], b[0], u) * B, y = meng(a[1], b[1], u) * H, h = meng(a[2], b[2], u) * H * (w.groot || 1), p = t * (w.sluip ? 6.5 : 8.5), op = (w.op != null ? glad(w.op, w.op + (w.f.startsWith('geest') ? 0.9 : 0.35), t) : 1) * (w.weg ? 1 - glad(w.weg, w.weg + 0.5, t) : 1); if (!op || (w.t && t < t0 && !(a[0] < -0.1 || a[0] > 1.1) && w.f === 'schim')) return;
     const hop = loopt ? Math.pow(Math.abs(Math.sin(p)), 0.85) * (w.sluip ? 0.35 : 1) : w.op != null && t < w.op + 0.7 ? Math.sin(klem((t - w.op) / 0.7) * Math.PI) * 0.8 : 0, links = w.links ?? b[0] < a[0];
     this.zet(w.f, x, y, h, { hop, kantel: loopt ? Math.sin(p) * 0.06 : Math.sin(t * 1.6 + x) * 0.012, knijp: loopt ? hop : Math.sin(t * 2.1 + x) * 0.25, links: !!links, a: op, lamp: w.lamp });
   }

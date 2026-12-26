@@ -19,6 +19,12 @@ Niemand hoeft zijn ogen dicht te doen. 's Nachts krijgt iedereen een vraag op zi
 5. Waar de lantaarnwachter is, is iedereen veilig. De kruidenmenger kan één van de slachtoffers redden. Geliefden die niet op pad gaan, slapen samen in één huis.
 6. 's Ochtends hoort iedereen wie er dood is en waar diegene gevonden is.
 
+### Geesten en raven
+
+Wie dood is, speelt verder als geest. Een geest krijgt elke nacht dezelfde vraag als een dorpeling en mag na een goed antwoord een huis in zweven. Vallen de wolven daar binnen, dan ziet de geest alleen schimmen. Een geest heeft geen gave meer en hoort niet door wie hij is gedood.
+
+Elke nacht mag een geest een raaf sturen naar wie hij verdenkt. 's Ochtends zit die raaf op het dak, zonder afzender. Raven tellen niet mee bij de stemming. Dode wolven sturen ook raven en mogen misleiden, dus een raaf is nooit zeker bewijs. Overdag zwijgen geesten en stemmen ze niet. De nacht wacht hooguit 40 seconden op geesten.
+
 Computerspelers vertellen overdag op de tv wat ze zagen. Wolven liegen daarbij.
 
 Loopt het beeld niet soepel? Het spel verlaagt de kwaliteit zelf. Je kunt het ook forceren met `?beeld=laag`, `?beeld=midden` of `?beeld=hoog` achter het adres.

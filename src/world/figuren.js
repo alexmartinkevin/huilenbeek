@@ -163,6 +163,32 @@ export function maakValk(schaal = 1.5) {
   return { g, tik(t, slag = 1) { vl[0].rotation.z = Math.sin(t * 9) * 0.6 * slag - 0.1; vl[1].rotation.z = -Math.sin(t * 9) * 0.6 * slag + 0.1; } };
 }
 
+// Een bewoner als doorschijnende geest: zelfde hoed en kleur, met een lichtrand en zonder voeten.
+export function maakSpook(kleur, nr) {
+  const f = maakPop(kleur, nr), u = { k: { value: new THREE.Color('#a9c8ff') }, a: { value: 1 }, voet: { value: 0 }, maat: { value: 1 } }, oud = new Map();
+  const M = new THREE.ShaderMaterial({ transparent: true, uniforms: u, vertexColors: true,
+    vertexShader: 'varying vec3 n,v,c; varying float y; void main(){ n=normalMatrix*normal; vec4 w=modelMatrix*vec4(position,1.); vec4 q=viewMatrix*w; v=-q.xyz; y=w.y; c=color; gl_Position=projectionMatrix*q; }',
+    fragmentShader: 'uniform vec3 k; uniform float a,voet,maat; varying vec3 n,v,c; varying float y; void main(){ float r=pow(1.-abs(dot(normalize(n),normalize(v))),1.7), h=smoothstep(.15,1.15,(y-voet)/maat); vec3 l=mix(c,k*.55,.38)*(.55+.3*normalize(n).y)+k*r*.95; gl_FragColor=vec4(l,(.5+r*.45)*h*a); if(gl_FragColor.a<.01) discard; }' });
+  f.g.traverse((m) => { if (m.isMesh) { if (m.geometry.attributes.color) m.material = M; else oud.set(m, 0); m.castShadow = m.receiveShadow = false; } if (m.isSprite) m.visible = false; }); const gl = gloedSprite('#8fb6ff', 4.2, 0.5); gl.position.y = 1.2; f.g.add(gl);
+  return { ...f, zet(a, voet, maat) { u.a.value = a; u.voet.value = voet; u.maat.value = maat; gl.material.opacity = 0.32 * a; } };
+}
+// Raaf die een geest stuurt: groot genoeg om op een dak te herkennen. `open` = 1 vliegt, 0 zit.
+export function maakRaaf(schaal = 1.9, nr = 0) {
+  const g = new THREE.Group(), lijf = new THREE.Group(), kop = new THREE.Group(), b = new Bouwer(maakRng(40 + nr)), h = new Bouwer(maakRng(50 + nr)), Z = '#2c3458', Z2 = '#465594', Z3 = '#1f2540', bol = (w, kl, p, m) => w.voeg(new THREE.SphereGeometry(1, 11, 8), kl, { p, s: m, v: 0.06 });
+  bol(b, Z, [0, 0, 0], [0.21, 0.22, 0.4]); bol(b, Z2, [0, -0.05, 0.17], [0.17, 0.18, 0.22]); for (let i = -2; i <= 2; i++) b.doos(0.1, 0.03, 0.46, i % 2 ? Z2 : Z3, { p: [i * 0.06, 0.02, -0.52 + Math.abs(i) * 0.05], r: [0.1, i * 0.12, 0] });
+  for (let i = 0; i < 5; i++) b.voeg(new THREE.ConeGeometry(0.05, 0.17, 4), Z3, { p: [(i - 2) * 0.06, -0.02 - (i % 2) * 0.05, 0.33], r: [2.7, 0, (i - 2) * 0.15] });
+  bol(h, Z, [0, 0.06, 0.05], [0.16, 0.16, 0.18]); h.voeg(new THREE.ConeGeometry(0.06, 0.26, 6), '#4a4654', { p: [0, 0.04, 0.31], r: [1.68, 0, 0], v: 0.03 }); [-1, 1].forEach((k) => { h.bol(0.026, '#ffe08a', { p: [k * 0.115, 0.1, 0.14], g: 0.7 }); h.voeg(new THREE.ConeGeometry(0.04, 0.13, 4), Z2, { p: [k * 0.05, 0.2, -0.05], r: [-0.9, 0, 0] }); });
+  const poot = new Bouwer(maakRng(60)); [-1, 1].forEach((k) => { poot.balk([k * 0.08, -0.17, 0.02], [k * 0.08, -0.4, 0.06], 0.035, '#5b5560'); poot.doos(0.07, 0.03, 0.17, '#5b5560', { p: [k * 0.08, -0.4, 0.11] }); }); const poten = poot.mesh();
+  kop.add(h.mesh()); kop.position.set(0, 0.2, 0.3); lijf.add(b.mesh(), kop); g.add(lijf, poten);
+  const vl = [-1, 1].map((k) => { const a = new THREE.Group(), w = new Bouwer(maakRng(9)); for (let i = 0; i < 9; i++) w.doos(0.17, 0.03, 0.56 - i * 0.025, i < 5 ? Z2 : Z3, { p: [k * (0.08 + i * 0.13), 0, -0.1 - i * 0.035], r: [0, k * i * 0.08, 0], vh: 0.15 }); a.add(w.mesh()); a.position.set(k * 0.12, 0.08, 0.1); lijf.add(a); return a; });
+  g.scale.setScalar(schaal); let open = 1;
+  return { g, nr, zet(v) { open = v; }, tik(t) {
+    const sl = Math.sin(t * 13 + nr) * 0.75, o = open, kras = Math.max(0, Math.sin(t * 0.55 + nr * 2.3) - 0.93) * 14;
+    vl.forEach((v, i) => { const k = i ? 1 : -1; v.rotation.z = k * (o * sl - (1 - o) * 1.25); v.rotation.y = k * (1 - o) * 1.1; v.scale.x = 0.42 + 0.58 * o; });
+    lijf.rotation.x = -(1 - o) * 0.5 + Math.sin(t * 1.4 + nr) * 0.03 * (1 - o); poten.visible = o < 0.6; kop.rotation.set((1 - o) * 0.45 + kras * 0.25, (1 - o) * Math.round(Math.sin(t * 0.7 + nr * 1.7) * 2) * 0.35 + Math.sin(t * 5 + nr) * 0.03, 0);
+  } };
+}
+
 export function maakGraf(kleur, nr) {
   const rng = maakRng(700 + nr), g = new THREE.Group(), b = new Bouwer(rng);
   const s = new THREE.Shape(); s.moveTo(-0.36, 0); s.lineTo(0.36, 0); s.lineTo(0.36, 0.7); s.quadraticCurveTo(0.36, 1.1, 0, 1.1); s.quadraticCurveTo(-0.36, 1.1, -0.36, 0.7);
@@ -171,16 +197,4 @@ export function maakGraf(kleur, nr) {
   b.voeg(new THREE.SphereGeometry(0.5, 10, 5, 0, 6.3, 0, 1.57), '#5a4a38', { p: [0, 0, 0.75], s: [0.85, 0.35, 1.35] });
   b.buis(0.06, 0.07, 0.2, '#f1e7cf', { p: [0.42, 0.1, 0.35] }); b.voeg(new THREE.ConeGeometry(0.035, 0.12, 5), '#ffb03a', { p: [0.42, 0.27, 0.35], g: 3 });
   g.add(b.mesh()); const gl = gloedSprite('#ff9a3c', 1.6, 0.9); gl.position.set(0.42, 0.3, 0.4); g.add(gl); return g;
-}
-// Geest van iemand die weg is, in de kleur van de speler.
-export function maakGeest(kleur) {
-  const g = new THREE.Group(), geo = lathe([[0.001, 0.02], [0.3, 0], [0.33, 0.3], [0.31, 0.75], [0.24, 1.05], [0.12, 1.22], [0.001, 1.26]], 16), p = geo.attributes.position;
-  for (let i = 0; i < p.count; i++) if (p.getY(i) < 0.1) { const a = Math.atan2(p.getX(i), p.getZ(i)); p.setY(i, p.getY(i) + 0.13 * Math.sin(a * 5)); }
-  geo.computeVertexNormals();
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { k: { value: new THREE.Color(kleur).lerp(new THREE.Color('#bcd4ff'), 0.45) }, a: { value: 1 } },
-    vertexShader: 'varying vec3 n; varying vec3 v; varying float y; void main(){ n=normalMatrix*normal; vec4 q=modelViewMatrix*vec4(position,1.); v=-q.xyz; y=position.y; gl_Position=projectionMatrix*q; }',
-    fragmentShader: 'uniform vec3 k; uniform float a; varying vec3 n; varying vec3 v; varying float y; void main(){ float f=pow(1.-abs(dot(normalize(n),normalize(v))),1.6); gl_FragColor=vec4(k*(.18+f*1.3)*smoothstep(-.1,.7,y)*a,1.); }' });
-  g.add(new THREE.Mesh(geo, m));
-  const o = new THREE.MeshBasicMaterial({ color: '#0b1024', transparent: true, opacity: 0.8 }); [-1, 1].forEach((k) => { const q = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), o); q.position.set(k * 0.1, 0.9, 0.25); q.scale.set(1, 1.5, 0.5); g.add(q); });
-  g.userData.a = m.uniforms.a; return g;
 }

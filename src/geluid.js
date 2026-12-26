@@ -81,6 +81,7 @@ export class Geluid {
       lied: () => { const m = 'A4:2 C5:1 E5:2 D5:1 C5:2 B4:1 A4:3 C5:2 E5:1 A5:2 G5:1 E5:3 F5:2 E5:1 D5:2 C5:1 B4:2 G#4:1 A4:4'.split(' '); let a = 0.4; for (const x of m) { const [n2, l] = x.split(':'), d = l * 0.27, f = hz(n2); for (const [vm, v] of [['sawtooth', 0.055], ['triangle', 0.07]]) T(f, a, d * 1.25, { v, vorm: vm, a: 0.07, vib: f * 0.012, lp: 2300 }); a += d; } },
       goed: () => ['G4', 'B4', 'D5', 'G5', 'B5'].forEach((n2, i) => T(hz(n2), i * 0.11, 1.4, { v: 0.1, vorm: 'triangle' })),
       weg: () => ['A4', 'F4', 'D4', 'A3'].forEach((n2, i) => T(hz(n2), i * 0.33, 2.2, { v: 0.11, vorm: 'triangle' })),
+      spook: () => { this.geruis(t, 3.2, { v: 0.09, f: 500, naar: 1300, a: 1.4 }); [[392, 0], [466, 0.5], [349, 1.3]].forEach(([f, a]) => T(f, a, 2.6, { v: 0.045, naar: f * 1.12, a: 0.9 })); },
       zucht: () => { this.geruis(t, 1.8, { v: 0.12, f: 900, naar: 300, a: 0.6 }); T(330, 0, 1.6, { v: 0.05, naar: 220, a: 0.3 }); },
       trom: () => { for (let i = 0; i < 30; i++) { T(140, i * 0.06, 0.09, { v: 0.05 + i * 0.006, naar: 90 }); this.geruis(t + i * 0.06, 0.04, { v: 0.02 + i * 0.002, f: 1800 }); } },
       stem: () => { const f = r(600, 760); T(f, 0, 0.7, { v: 0.07, naar: f * 1.5 }); T(f * 2, 0.75, 0.5, { v: 0.05 }); },

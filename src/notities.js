@@ -10,6 +10,9 @@ export const waar = (plek, naam, zelf) => (plek === 'toren' ? 'in de sterrentore
 export function zin(n, naam) {
   const w = Array.isArray(n.wie) ? rij(n.wie.map(naam)) : n.wie ? naam(n.wie) : '', mv = Array.isArray(n.wie) && n.wie.length > 1;
   switch (n.k) {
+    case 'zweef': return `Je zweefde door de muur van het huis van ${w}.`;
+    case 'hof': return 'Je bleef op het kerkhof.';
+    case 'inval': return 'Toen stormden er schimmen naar binnen. Je kon niet zien wie het waren.';
     case 'thuis': return n.nest ? `Je sliep in het huis van ${w}.` : 'Je bleef thuis.';
     case 'bezoek': return `Je ging kijken in het huis van ${w}.`;
     case 'licht': return n.zelf ? 'Je bewaakte je eigen huis.' : `Je bewaakte het huis van ${w}.`;
@@ -56,6 +59,9 @@ export function verdenk(spel, id) {
   };
   for (const n of ik.notities || []) weeg(n, 1);
   for (const g of ik.gezien || []) V[g.wie] += g.wolf ? 9 : -9;
+  // Een raaf is een aanwijzing, maar dode wolven sturen er ook.
+  const doden = s.spelers.filter((p) => !p.leeft), eerlijk = doden.length ? doden.filter((p) => p.rol !== 'wolf').length / doden.length : 0;
+  for (const k of s.kroniek || []) for (const [x, n] of Object.entries(k.raven || {})) if (x in V) V[x] += 0.45 * n * (s.opties.toonRol ? eerlijk : 0.6);
   const eigen = { ...V };
   for (const z of s.gezegd || []) {
     if (z.van === id) continue;

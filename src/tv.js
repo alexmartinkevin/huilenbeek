@@ -55,6 +55,8 @@ export class Tv {
     this.kaartEl.replaceChildren(b, el('h2', {}, k.naam), el('h3', {}, R ? R.naam : 'Rol blijft geheim'), el('p', {}, k.tekst)); this.kaartEl.classList.add('aan'); this.titelEl.classList.remove('aan'); this.zeg(`${k.naam}. ${R ? R.naam : ''}. ${k.tekst}`);
   }
   tellers(t) { this.tel = t; }
+  // Tijdens het neerstrijken van de raven hangen de namen boven de huizen in plaats van de poppen.
+  daken(r) { this.dak = r; }
 
   // ---------- lagen ----------
   lobby(st) {
@@ -68,11 +70,11 @@ export class Tv {
     this.zeg(KANT[d.kant]); setTimeout(() => this.ea && this.eindEl.classList.add('aan'), 1800); const r = st.log.map((l) => `Dag en nacht ${l.ronde}: ${l.tekst}`); if (d.speurneus) r.push(`Beste speurneus: ${st.spelers.find((p) => p.id === d.speurneus.id).naam} verdacht ${d.speurneus.raak} keer een echte wolf.`); let i = 0; const toon = () => { log.textContent = r[i++ % r.length] || ''; }; toon(); this.li = setInterval(toon, 4200);
   }
   zetLabels() {
-    const st = this.st, W = this.wereld, f = st.fase.naam, wijze = f === 'lobby' ? 'huis' : ['rollen', 'dag', 'stem', 'uitslag', 'valk', 'valkuit', 'ochtend'].includes(f) ? 'pop' : null, gebruikt = new Set(), vast = [], dichtbij = (d) => Math.max(0.8, Math.min(1.4, 25 / d));
+    const st = this.st, W = this.wereld, f = st.fase.naam, wijze = f === 'lobby' || this.dak ? 'huis' : ['rollen', 'dag', 'stem', 'uitslag', 'valk', 'valkuit', 'ochtend'].includes(f) ? 'pop' : null, gebruikt = new Set(), vast = [], dichtbij = (d) => Math.max(0.8, Math.min(1.4, 25 / d));
     for (const p of st.spelers) {
-      const q = W.poppen.get(p.id); let v = null; if (!q || !wijze || (f === 'uitslag' && W.cam.position.z > 33)) continue; if (wijze === 'huis' && q.huis.groei > 0.6) v = V.copy(q.huis.groep.position).setY(q.huis.groep.position.y + q.huis.hoog + 0.9); if (wijze === 'pop' && q.pop.g.visible) v = V.copy(q.pop.g.position).setY(q.pop.g.position.y + 2.95); if (!v) continue;
+      const q = W.poppen.get(p.id); let v = null; if (!q || !wijze || (this.dak && !this.dak[p.id]) || (f === 'uitslag' && W.cam.position.z > 33)) continue; if (wijze === 'huis' && q.huis.groei > 0.6) v = V.copy(q.huis.groep.position).setY(q.huis.groep.position.y + q.huis.hoog + (this.dak ? 2.3 : 0.9)); if (wijze === 'pop' && q.pop.g.visible) v = V.copy(q.pop.g.position).setY(q.pop.g.position.y + 2.95); if (!v) continue;
       const s = W.naarScherm(v); if (s.z > 1 || s.x < (f === 'lobby' ? W.w * 0.35 : -50) || s.x > W.w + 50) continue; gebruikt.add(p.id); let e = this.lm?.get(p.id); if (!e) { (this.lm ||= new Map()).set(p.id, (e = el('div', { class: 'label', k: p.kleur }, el('i'), el('span'), el('em')))); this.labels.append(e); }
-      if (e.children[1].textContent !== p.naam) e.children[1].textContent = p.naam; const n = this.tel?.[p.id]; const nt = n ? String(n) : ''; if (e.children[2].textContent !== nt) e.children[2].textContent = nt; e.children[2].style.display = n ? '' : 'none'; e.classList.toggle('klaar', ['rollen', 'dag', 'stem'].includes(f) && st.klaar.includes(p.id));
+      if (e.children[1].textContent !== p.naam) e.children[1].textContent = p.naam; const n = (this.dak || this.tel)?.[p.id]; const nt = n ? String(n) : ''; if (e.children[2].textContent !== nt) e.children[2].textContent = nt; e.children[2].style.display = n ? '' : 'none'; e.classList.toggle('klaar', ['rollen', 'dag', 'stem'].includes(f) && st.klaar.includes(p.id));
       const sc = dichtbij(s.d), br = (e.b && e.bn === e.textContent ? e.b : ((e.bn = e.textContent), (e.b = e.offsetWidth))) * sc + 6, ho = e.offsetHeight * sc + 4; let hy = s.y;
       for (let r = 0; r < 4; r++) { const bots = vast.find((o) => Math.abs(o.x - s.x) < (o.b + br) / 2 && Math.abs(o.y - hy) < ho); if (!bots) break; hy = bots.y - ho; } vast.push({ x: s.x, y: hy, b: br }); e.hy = e.hy == null || Math.abs(e.hy - hy) > 200 ? hy : e.hy + (hy - e.hy) * 0.2; s.y = e.hy;
       e.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) translate(-50%,-100%) scale(${dichtbij(s.d).toFixed(3)})`; e.style.zIndex = Math.round(1000 - s.d * 5); e.style.opacity = W.scherm.dicht > 0.3 || (this.kaartEl.classList.contains('aan') && s.x > W.w * 0.6) ? 0 : 1;
