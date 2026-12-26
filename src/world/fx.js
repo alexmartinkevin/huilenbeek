@@ -54,9 +54,9 @@ export function maakFx(scene) {
   return {
     licht: (q) => licht.uit(q), rook: (q) => rook.uit(q), H(h) { licht.m.uniforms.H.value = rook.m.uniforms.H.value = h; },
     knal(x, y, z, kleur, n = 40, k = 4, q = {}) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, b = Math.acos(2 * Math.random() - 1), v = k * (0.5 + Math.random() * 0.5); licht.uit({ x, y, z, vx: Math.sin(b) * Math.cos(a) * v, vy: Math.cos(b) * v, vz: Math.sin(b) * Math.sin(a) * v, kleur: Array.isArray(kleur) ? kleur[i % kleur.length] : kleur, maat: 0.45, maat2: 0.1, leven: 1 + Math.random(), rem: 1.6, zw: 1.2, helder: 1.6, ...q }); } },
-    tik(dt, t, nacht, wind = 1) {
+    tik(dt, t, nacht, wind = 1, oog = { x: 0, y: 0, z: 99 }) {
       licht.tik(dt, t); rook.tik(dt, t);
-      bl.forEach((b, i) => { const h = 13 - ((t * b.v * 1.1 + b.f) % 13.5); o.position.set(((b.x + t * 0.8 * wind + Math.sin(t * 0.9 + b.f) * 1.4 + 40) % 80 + 80) % 80 - 40, Math.max(0.1, h) + (b.z < -16 ? 2 : 0), b.z + Math.cos(t * 0.7 + b.f) * 1.2); o.rotation.set(t * 1.7 * b.v + b.f, t * 1.1 + b.f, t * 0.8 * b.v); o.scale.setScalar(b.s); o.updateMatrix(); blad.setMatrixAt(i, o.matrix); }); blad.instanceMatrix.needsUpdate = true;
+      bl.forEach((b, i) => { const h = 13 - ((t * b.v * 1.1 + b.f) % 13.5); o.position.set(((b.x + t * 0.8 * wind + Math.sin(t * 0.9 + b.f) * 1.4 + 40) % 80 + 80) % 80 - 40, Math.max(0.1, h) + (b.z < -16 ? 2 : 0), b.z + Math.cos(t * 0.7 + b.f) * 1.2); o.rotation.set(t * 1.7 * b.v + b.f, t * 1.1 + b.f, t * 0.8 * b.v); o.scale.setScalar(b.s * Math.min(1, Math.max(0, (o.position.distanceTo(oog) - 9) / 8))); o.updateMatrix(); blad.setMatrixAt(i, o.matrix); }); blad.instanceMatrix.needsUpdate = true;
       vv.forEach((q, i) => { vp[i * 3] = q.x + Math.sin(t * 0.4 + q.f) * 2.5; vp[i * 3 + 1] = q.y + Math.sin(t * 0.9 + q.f * 2) * 0.6; vp[i * 3 + 2] = q.z + Math.cos(t * 0.33 + q.f) * 2; const a = nacht * Math.max(0, Math.sin(t * 1.4 + q.f * 3)); vk.set([1.4, 1.5, 0.45, a], i * 4); vo.set([0.42, 0, 0], i * 3); }); for (const a of ['position', 'kl', 'vorm']) vg.attributes[a].needsUpdate = true;
     },
   };

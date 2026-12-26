@@ -38,7 +38,9 @@ export class Telefoon {
     if (b.fase.naam !== 'lobby') return el('main', {}, el('div', { class: 'midden' }, el('h2', {}, 'Het spel is al bezig'), el('p', {}, 'Bij het volgende potje kun je meedoen. Laat deze pagina open.')));
     let oud = ''; try { oud = localStorage.getItem('hb-naam') || ''; } catch {}
     const i = el('input', { class: 'naam', maxlength: 14, placeholder: 'Je naam', value: oud, autocomplete: 'given-name', 'aria-label': 'Je naam' });
-    return el('main', {}, el('form', { class: 'midden', onsubmit: (e) => { e.preventDefault(); const n = i.value.trim(); if (!n) return i.focus(); try { localStorage.setItem('hb-naam', n); } catch {} i.blur(); this.bijNaam?.(n); this.stuur({ soort: 'meedoen', naam: n }); } }, el('h2', {}, 'Welkom in Huilenbeek'), el('p', {}, 'Onder welke naam kom je hier wonen?'), i, el('button', { class: 'knop', style: 'width:100%' }, 'Ga het dorp in')));
+    const doe = () => { const n = i.value.trim(); if (!n) return i.focus(); try { localStorage.setItem('hb-naam', n); } catch {} i.blur(); this.bijNaam?.(n); this.stuur({ soort: 'meedoen', naam: n }); };
+    i.addEventListener('keydown', (e) => e.key === 'Enter' && doe());
+    return el('main', {}, el('div', { class: 'midden' }, el('h2', {}, 'Welkom in Huilenbeek'), el('p', {}, 'Onder welke naam kom je hier wonen?'), i, el('button', { type: 'button', class: 'knop', style: 'width:100%', onclick: doe }, 'Ga het dorp in')));
   }
   kop(b) {
     const p = this.p(b.ik.id); if (!p) return el('div');

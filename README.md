@@ -1,0 +1,33 @@
+# Nacht over Huilenbeek
+
+Een weerwolvenspel voor 4 tot 16 spelers. Iedereen speelt op zijn eigen telefoon en de tv toont een levend 3D-dorp waarin alles gebeurt.
+
+## Spelen
+
+1. Open de pagina op de tv, of op een laptop die aan de tv hangt, en kies **Dit is de tv**.
+2. Iedereen scant de QR-code met zijn telefoon.
+3. De eerste speler is spelleider: die kiest de rollen en start het spel.
+
+Niemand hoeft zijn ogen dicht te doen. 's Nachts krijgt iedereen een vraag op zijn telefoon, ook spelers zonder gave. Zo valt niemand op. De tv laat 's nachts alleen vaste plekken in het dorp zien, nooit het huis van een speler.
+
+Loopt het beeld niet soepel? Het spel verlaagt de kwaliteit zelf. Je kunt het ook forceren met `?beeld=laag`, `?beeld=midden` of `?beeld=hoog` achter het adres.
+
+## Online zetten
+
+De kant-en-klare site staat in `docs/`. Zet in GitHub bij **Settings > Pages** de bron op `main` en de map op `/docs`.
+
+## Ontwikkelen
+
+- `npm install` en daarna `npm run dev` start het spel op http://localhost:8123
+- `npm test` test de spelregels
+- `node tools/speeltest.mjs` speelt een heel potje met een tv en vijf telefoons via een lokale berichtenserver
+- `node tools/tvkijk.mjs` maakt foto's van het tv-scherm
+- `node tools/portretten.mjs` maakt de afbeeldingen op de kaarten opnieuw
+
+| Bestand | Wat |
+|---|---|
+| `src/engine.js` | spelregels, zonder scherm |
+| `src/net.js` | versleutelde verbinding tussen tv en telefoons via openbare MQTT-servers |
+| `src/telefoon.js`, `src/tv.js` | de twee schermen |
+| `src/geluid.js` | muziek en geluiden, live gemaakt |
+| `src/world/` | het dorp; `regie.js` bevat alle scènes |

@@ -1,0 +1,15 @@
+// Foto's van het echte tv-scherm, met tekst erbij. Gebruik: node tools/tvkijk.mjs [deel]
+import { chromium } from 'playwright'; import http from 'http'; import fs from 'fs'; import path from 'path';
+const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.woff2': 'font/woff2' };
+const srv = http.createServer((q, r) => { const f = 'docs' + q.url.split('?')[0].replace(/\/$/, '/index.html'); if (!fs.existsSync(f)) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', T[path.extname(f)] || ''); r.end(fs.readFileSync(f)); }).listen(0);
+const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const DEEL = {
+  a: async (p, foto, st) => { await foto('T1lobby', 5); await p.evaluate('hb.spel.start(); hb.spel.s.spelers.forEach((q,i)=>q.rol=["wolf","kruidenmenger","sterrenkijker","dorpeling","wolf","lantaarnwachter","speelman","valkenier","dorpeling","nar","dorpeling","dorpeling"][i])'); await foto('T2rollen', 9); await st('hb.spel.nieuweNacht()'); await foto('T3nacht', 3.2); },
+  b: async (p, foto, st) => { await st('hb.spel.start();hb.spel.s.ronde=1;hb.spel.s.spelers[2].rol="sterrenkijker";hb.spel.ga("ochtend",{weg:hb.spel.laatGaan([{id:hb.spel.s.spelers[2].id,oorzaak:"wolf"}])})'); await foto('T4verlies', 9.5); await st('hb.spel.s.valkWacht=[];hb.spel.ga("dag",{},180)'); await foto('T5dag', 8); await st('hb.spel.naarStemmen()'); await foto('T6stem', 3); },
+  c: async (p, foto, st) => { await st('hb.spel.start();{const s=hb.spel,q=s.s.spelers;q.forEach((x,i)=>x.rol=i===3||i===8?"wolf":i===5?"speelman":"dorpeling");s.s.ronde=1;s.ga("stem",{},45);q.forEach((x,i)=>s.s.fase.keus[x.id]=[q[i%3?3:5].id]);s.eindeStem()}'); await foto('T7tel', 8); await foto('T8wolf', 13.2); await st('hb.spel.eind("dorp",hb.spel.s.spelers.filter(p=>p.rol!=="wolf").map(p=>p.id))'); await foto('T9einde', 9, 2200); },
+};
+await Promise.all(Object.entries(DEEL).filter(([k]) => !process.argv[2] || process.argv[2].includes(k)).map(async ([k, fn]) => {
+  const p = await (await b.newContext({ viewport: { width: 1280, height: 720 } })).newPage(); p.on('pageerror', (e) => console.log(k, e.stack.slice(0, 400))); await p.addInitScript('window.__stap=1'); await p.goto(`http://localhost:${srv.address().port}/?beeld=midden&broker=ws://localhost:1#tv`); await p.waitForFunction('window.hb'); await p.evaluate('document.querySelector(".gordijn").remove(); hb.t.bots=()=>{}; for(let i=0;i<12;i++)hb.spel.voegBot()');
+  const stap = (s) => p.evaluate(async (s) => { window.__blind = 1; for (let i = 0; i < s / 0.05; i++) { hb.t.beeld(0.05); await new Promise((r) => setTimeout(r, 0)); } window.__blind = 0; hb.t.beeld(0.01); }, s);
+  await fn(p, async (n, s, w = 900) => { await stap(s); await p.waitForTimeout(w); await p.evaluate('hb.t.beeld(0.01)'); await p.screenshot({ path: `.shots/${n}.jpg`, quality: 88, type: 'jpeg' }); }, (c) => p.evaluate(c + ';0'));
+})); await b.close(); srv.close();

@@ -32,7 +32,7 @@ const KLEURPAS = {
 
 export const SHOTS = {
   dorp: { p: [-1, 12.5, 47], l: [0, 6.4, -8], f: 35 },
-  lobby: { p: [-8, 10.5, 45], l: [-1, 6.6, -8], f: 37 },
+  lobby: { p: [-13, 11, 47], l: [-7.5, 6.4, -8], f: 38 },
   plein: { p: [0, 7.5, 25], l: [0, 2.8, -4], f: 36 },
   kring: { p: [1.5, 4.6, 17.5], l: [0, 2.2, -2], f: 38 },
 };
@@ -109,16 +109,16 @@ export class Wereld {
   pad(huis) { // van de voordeur om de binnenring heen naar het plein
     const P = PLEKKEN[huis.nr], v = huis.voor, w = [[v.x, v.z]]; if (P.ring) { const gaten = [162, 198, 127, 233, 92.5, 267.5, 58, 302], a = gaten.reduce((b, c) => (Math.abs(c - P.a) < Math.abs(b - P.a) ? c : b)) * Math.PI / 180; w.push([Math.sin(a) * 19, Math.cos(a) * 18], [Math.sin(a) * 11, Math.cos(a) * 10.4]); } return w;
   }
-  kringPlek(i, n) { const a = lerp(82, 278, n === 1 ? 0.5 : i / (n - 1)) * Math.PI / 180, r = 5.9; return [Math.sin(a) * r, Math.cos(a) * r - 0.2, Math.atan2(-Math.sin(a) * 0.7, 1.5 - Math.cos(a) * 0.5)]; }
+  kringPlek(i, n) { const b = Math.min(100, 30 + n * 7), a = (180 + lerp(-b, b, n === 1 ? 0.5 : i / (n - 1))) * Math.PI / 180, r = n > 9 ? 7.7 : 6.4; return [Math.sin(a) * r, Math.cos(a) * r * 0.86 + 0.4, Math.atan2(-Math.sin(a) * 0.7, 1.5 - Math.cos(a) * 0.5)]; }
   // Laat een figuur langs punten lopen.
   loop(f, punten, snel = 4.2, gang = 1, bij) {
     const pt = punten.map((p) => new THREE.Vector3(p[0], 0, p[1])), kr = pt.length > 2 ? new THREE.CatmullRomCurve3(pt, false, 'centripetal') : new THREE.LineCurve3(pt[0], pt[1]), L = kr.getLength() || 0.01; f.loop = gang; const g = f.pop ? f.pop.g : f.g; const id = (f.loopId = (f.loopId || 0) + 1);
     return this.tween(L / snel, (k) => { if (f.loopId !== id) return; const p = kr.getPointAt(klem(k)), d = kr.getTangentAt(klem(k)); g.position.set(p.x, this.grond(p.x, p.z), p.z); const doel = Math.atan2(d.x, d.z); let v = doel - g.rotation.y; v = Math.atan2(Math.sin(v), Math.cos(v)); g.rotation.y += v * 0.22; bij?.(k, g.position); }, (x) => x).then(() => { if (f.loopId === id) f.loop = 0; });
   }
   draai(f, naar, duur = 0.4) { const g = f.pop ? f.pop.g : f.g, a = g.rotation.y, v = Math.atan2(Math.sin(naar - a), Math.cos(naar - a)); return this.tween(duur, (k) => (g.rotation.y = a + v * k)); }
-  async naarBuiten(q, plek, snel = 4.6) { q.buiten = true; q.huis.zetDeur(true); await this.wacht(0.25); q.pop.g.visible = true; this.zetPop(q, q.huis.binnen.x, q.huis.binnen.z, q.huis.groep.rotation.y); const w = this.pad(q.huis); await this.loop(q, [[q.huis.binnen.x, q.huis.binnen.z], ...w, plek], snel); q.huis.zetDeur(false); this.draai(q, plek[2]); }
-  async naarHuis(q, snel = 5) { if (!q.pop.g.visible) return; const w = this.pad(q.huis).reverse(); await this.loop(q, [[q.pop.g.position.x, q.pop.g.position.z], ...w], snel); q.huis.zetDeur(true); await this.loop(q, [w[w.length - 1], [q.huis.binnen.x, q.huis.binnen.z]], snel); q.pop.g.visible = false; q.buiten = false; q.huis.zetDeur(false); }
-  allesBinnen() { for (const q of this.poppen.values()) { q.loopId = (q.loopId || 0) + 1; q.loop = 0; q.pop.g.visible = false; q.buiten = false; q.huis.zetDeur(false); } }
+  async naarBuiten(q, plek, snel = 4.6) { const mijn = this.beurt; q.buiten = true; q.huis.zetDeur(true); await this.wacht(0.25); if (this.beurt !== mijn || q.weg) return; q.pop.g.visible = true; this.zetPop(q, q.huis.binnen.x, q.huis.binnen.z, q.huis.groep.rotation.y); const w = this.pad(q.huis); await this.loop(q, [[q.huis.binnen.x, q.huis.binnen.z], ...w, plek], snel); if (this.beurt !== mijn) return; q.huis.zetDeur(false); this.draai(q, plek[2]); }
+  async naarHuis(q, snel = 5) { if (!q.pop.g.visible) return; const mijn = this.beurt, w = this.pad(q.huis).reverse(); await this.loop(q, [[q.pop.g.position.x, q.pop.g.position.z], ...w], snel); if (this.beurt !== mijn) return; q.huis.zetDeur(true); await this.loop(q, [w[w.length - 1], [q.huis.binnen.x, q.huis.binnen.z]], snel); if (this.beurt !== mijn) return; q.pop.g.visible = false; q.buiten = false; q.huis.zetDeur(false); }
+  allesBinnen() { this.beurt = (this.beurt || 0) + 1; for (const q of this.poppen.values()) { q.loopId = (q.loopId || 0) + 1; q.loop = 0; q.pop.g.visible = false; q.buiten = false; q.huis.zetDeur(false); } }
   // Graf en geest voor wie weg is.
   zetWeg(id, direct = false) {
     const q = this.poppen.get(id); if (!q || q.weg) return; q.weg = true; q.huis.zetLicht(0.0); q.pop.g.visible = false; const n = [...this.poppen.values()].filter((x) => x.graf).length, pl = this.hof.plek[n % this.hof.plek.length];
@@ -151,7 +151,7 @@ export class Wereld {
     for (const f of [this.wachter, this.speelman, this.kruiden]) if (f.g.visible) f.tik(t, f.loop);
     this.wolven.forEach((w, i) => { if (w.g.visible) w.tik(dt, t + i * 0.37, w.loop || 0); }); if (this.valk.g.visible) this.valk.tik(t);
     this.beeld.tik(t); this.kleed.tik(t, n);
-    this.fx.H(this.h * this.renderer.getPixelRatio() / (2 * Math.tan((this.cam.fov * Math.PI) / 360))); this.fx.tik(dt, t, n, this.wind);
+    this.fx.H(this.h * this.renderer.getPixelRatio() / (2 * Math.tan((this.cam.fov * Math.PI) / 360))); this.fx.tik(dt, t, n, this.wind, this.cam.position);
     L.pas(this.scene, t, this.renderer, LICHT.uRand.value); L.u.bloed.value = this.scherm.bloed;
     // camera met lichte ademhaling
     const c = this.camNu, d = this.drift, a = c.p.distanceTo(c.l) * 0.012 * d; this.cam.position.set(c.p.x + Math.sin(t * 0.21) * a * 2.2, c.p.y + Math.sin(t * 0.17 + 1) * a, c.p.z + Math.cos(t * 0.13) * a);
@@ -161,7 +161,7 @@ export class Wereld {
     this.cam.fov = this.cam.aspect < 1.6 ? 2 * Math.atan(Math.tan((c.f * Math.PI) / 360) * (1.6 / this.cam.aspect)) * 180 / Math.PI : c.f; this.cam.updateProjectionMatrix(); this.cam.lookAt(c.l); this.cam.updateMatrixWorld();
     const u = this.nab.uniforms; u.t.value = t % 10; u.dicht.value = this.scherm.dicht; u.bloed.value = this.scherm.bloed; u.nacht.value = n; u.scherp.value = glad(9, 42, c.p.distanceTo(c.l)); this.bloom.strength = lerp(0.1, 0.46, n); this.bloom.threshold = lerp(1.0, 0.92, n);
   }
-  teken() { this.comp.render(); }
+  teken() { const s = this.renderer.shadowMap; this.nr = (this.nr || 0) + 1; s.autoUpdate = this.kw === 2; if (this.kw < 2 && this.nr % 2) s.needsUpdate = true; this.comp.render(); }
 }
 
 // Sterrenbeeld in de vorm van een oog, dat zichzelf tekent.

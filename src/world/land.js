@@ -124,7 +124,7 @@ function sparGeo(rng, h = 7) {
   }
   return b.geometrie();
 }
-function loofGeo(rng, h = 6, dicht = 7) {
+function loofGeo(rng, h = 6, dicht = 7, fijn = 2) {
   const b = new Bouwer(rng);
   const top = h * 0.55;
   b.balk([0, -0.3, 0], [0.12, top * 0.6, 0.05], 0.62, '#5d4433', { rond: true, top: 0.2 });
@@ -134,7 +134,7 @@ function loofGeo(rng, h = 6, dicht = 7) {
   const mid = [0, h * 0.72, 0];
   for (let i = 0; i < dicht; i++) {
     const a = (i / dicht) * 6.28 * 1.6, rr = i === 0 ? 0 : h * 0.2 * (0.6 + rng() * 0.6), r = h * (i === 0 ? 0.25 : 0.14 + rng() * 0.07);
-    const g = new THREE.IcosahedronGeometry(r, 4), p = g.attributes.position, z = rng() * 50;
+    const g = new THREE.IcosahedronGeometry(r, fijn + (i === 0 ? 1 : 0)), p = g.attributes.position, z = rng() * 50;
     for (let j = 0; j < p.count; j++) {
       const x = p.getX(j), y = p.getY(j), zz = p.getZ(j), k = 1 + (fbm(x * 2.0 / r + z, (y + zz * 1.3) * 2.0 / r + z, 2) - 0.37) * 0.7 + (ruis(x * 7 / r + z, (y * 1.1 + zz * 0.9) * 7 / r) - 0.5) * 0.2;
       p.setXYZ(j, x * k, y * k * 0.86, zz * k);
@@ -237,7 +237,7 @@ export function maakNatuur(verboden) {
 }
 // Losse grote boom voor het plein.
 export function maakLinde() {
-  const g = loofGeo(maakRng(5), 8.5, 14), p = g.attributes.color, c = new THREE.Color('#e39a34'), d = new THREE.Color('#d1622b'), q = g.attributes.position;
+  const g = loofGeo(maakRng(5), 8.5, 14, 4), p = g.attributes.color, c = new THREE.Color('#e39a34'), d = new THREE.Color('#d1622b'), q = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const wit = p.getX(i) > 0 && Math.abs(p.getX(i) - p.getZ(i)) < 0.001; if (!wit) continue;
     const t = klem(ruis(q.getX(i) * 0.7, q.getY(i) * 0.7 + q.getZ(i)) * 1.2), e = c.clone().lerp(d, t);
