@@ -9,7 +9,7 @@ import { LICHT, gloedTex, maakRng, lerp, klem, inUit, glad } from './util.js';
 import { maakGrond, maakPlein, maakRots, maakNatuur, hoogte, beekZ, PAD_X, TOREN, MOLEN, KERK, HUT, HOF, ROTS } from './land.js';
 import { maakHuis, PLEKKEN } from './huis.js';
 import * as G from './gebouwen.js';
-import { maakPop, maakWolf, maakWachter, maakSpeelman, maakKruidenvrouw, maakSchim, maakValk, maakRaaf, maakSpook, maakGraf } from './figuren.js';
+import { maakPop, maakWolf, maakWachter, maakSpeelman, maakKruidenvrouw, maakSchim, maakValk, maakRaaf, maakSpook, maakPodium, maakGraf } from './figuren.js';
 import { maakLucht, MAAN } from './lucht.js';
 import { maakAankleding, AANKLEED_PLEK } from './aankleding.js';
 import { maakFx } from './fx.js';
@@ -40,6 +40,7 @@ export const SHOTS = {
   kring: { p: [1.5, 4.6, 17.5], l: [0, 2.2, -2], f: 38 },
 };
 
+export const PODIUM_Z = 5.6;
 export class Wereld {
   constructor(canvas, { kwaliteit = 2, vast = false } = {}) {
     this.vast = vast; this.t = 0; this.wachters = []; this.tweens = [];
@@ -65,6 +66,7 @@ export class Wereld {
     this.schimmen = [0, 1, 2, 3, 4].map((i) => { const f = maakSchim(i); f.g.visible = false; s.add(f.g); return f; });
     const hk = this.hut.ketel.localToWorld ? (this.hut.groep.updateMatrixWorld(true), this.hut.ketel.localToWorld(new THREE.Vector3(0, 0, 0))) : null; this.ketelPlek = hk;
     this.beeld = maakSterrenbeeld(); s.add(this.beeld.g);
+    this.podium = maakPodium(); this.podium.g.position.set(0, 0.14, PODIUM_Z); s.add(this.podium.g);
     this.geesten = []; this.raven = [];
     this.camNu = { p: new THREE.Vector3(...SHOTS.dorp.p), l: new THREE.Vector3(...SHOTS.dorp.l), f: 34 }; this.drift = 1; this.schud = 0;
     this.vuurkracht = 1; this.lampen = 1; this.wind = 1;
@@ -98,7 +100,11 @@ export class Wereld {
   async zwart(aan, duur = 0.6) { const a = this.scherm.dicht; await this.tween(duur, (k) => (this.scherm.dicht = lerp(a, aan ? 1 : 0, k))); }
 
   // ---------- dorpelingen ----------
-  grond(x, z) { return Math.max(hoogte(x, z), Math.abs(x - PAD_X) < 1.8 ? this.brug.hoogte(z) : -9, Math.hypot(x, z) < 9.8 ? 0.14 : -9); }
+  grond(x, z) { return Math.max(hoogte(x, z), Math.abs(x - PAD_X) < 1.8 ? this.brug.hoogte(z) : -9, Math.hypot(x, z) < 9.8 ? 0.14 : -9, this.podium.g.visible ? this.podiumHoogte(Math.hypot(x, z - PODIUM_Z)) : -9); }
+  podiumHoogte(d) { return d < 1.5 ? 0.71 : d < 2.05 ? 0.41 : -9; }
+  zetPodium(aan) { this.podium.g.visible = aan; }
+  // Alleen de burgemeester draagt de ketting.
+  zetKetting(id) { for (const q of this.poppen.values()) q.pop.keten.visible = q.id === id; }
   zetSpelers(lijst, direct = false) {
     const ids = new Set(lijst.map((p) => p.id));
     for (const [id, q] of this.poppen) if (!ids.has(id)) { this.scene.remove(q.pop.g); this.scene.remove(q.huis.groep); this.huizen[q.plek] = null; this.poppen.delete(id); if (q.graf) this.scene.remove(q.graf, q.geest); }
@@ -202,7 +208,7 @@ export class Wereld {
     this.wolven.forEach((w, i) => { if (!w.g.visible) return; w.tik(dt, t + i * 0.37, w.loop || 0); const P = w.g.position, r = w.g.rotation.y, s = w.g.scale.x;
       if (w.loop === 2 && Math.random() < dt * 26) this.fx.rook({ x: P.x + (Math.random() - 0.5), y: P.y + 0.1, z: P.z + (Math.random() - 0.5), vx: -Math.sin(r) * 1.5, vz: -Math.cos(r) * 1.5, vy: 0.7, rem: 1.6, kleur: '#7a5566', maat: 0.5, maat2: 1.9, leven: 0.9, a: 0.3, vorm: 1, draai: Math.random() * 6 });
       if (w.loop !== 2 && Math.sin(t * 2.6 + i * 2) > 0.55 && Math.random() < dt * 22) { const v = w.nek.getWorldPosition(this.tmp ||= new THREE.Vector3()); this.fx.rook({ x: v.x + Math.sin(r) * 0.8 * s, y: v.y - 0.1, z: v.z + Math.cos(r) * 0.8 * s, vx: Math.sin(r) * 0.9, vz: Math.cos(r) * 0.9, vy: 0.3, rem: 1.4, kleur: '#c9c3e6', maat: 0.16, maat2: 0.85, leven: 1.1, a: 0.1, vorm: 1, draai: Math.random() * 6 }); } }); if (this.valk.g.visible) this.valk.tik(t); this.raven.forEach((r) => r.tik(t)); this.vertrek?.forEach((r) => r.tik(t));
-    this.beeld.tik(t); this.kleed.tik(t, n);
+    this.beeld.tik(t); this.kleed.tik(t, n); if (this.podium.g.visible) this.podium.tik(t);
     this.fx.H(this.h * this.renderer.getPixelRatio() / (2 * Math.tan((this.cam.fov * Math.PI) / 360))); this.fx.tik(dt, t, n, this.wind, this.cam.position);
     L.pas(this.scene, t, this.renderer, LICHT.uRand.value); L.u.bloed.value = this.scherm.bloed;
     // camera met lichte ademhaling

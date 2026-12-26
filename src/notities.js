@@ -12,13 +12,15 @@ export function zin(n, naam) {
   switch (n.k) {
     case 'zweef': return `Je zweefde door de muur van het huis van ${w}.`;
     case 'hof': return 'Je bleef op het kerkhof.';
-    case 'thuis': return n.nest ? `Je sliep in het huis van ${w}.` : 'Je bleef thuis.';
+    case 'thuis': return n.nest ? `Je sliep in het huis van ${w} en merkte niets.` : 'Je sliep thuis en merkte niets.';
+    case 'wakker': return 'Je verstopte je in je eigen huis en bleef de hele nacht wakker. Overdag slaap je, dus je stem telt dan niet.';
+    case 'brief': return `Stembriefje van dag ${n.ronde}: ${w} ${n.op === null ? 'heeft niet gestemd. Dan bleef diegene die nacht wakker.' : n.op === '-' ? 'stemde op niemand.' : `stemde op ${naam(n.op)}.`}`;
     case 'bezoek': return `Je ging kijken in het huis van ${w}.`;
     case 'licht': return n.zelf ? 'Je bewaakte je eigen huis.' : `Je bewaakte het huis van ${w}.`;
     case 'toren': return 'Je was in de sterrentoren.';
-    case 'weg': return `${Kap(w)} was niet thuis.`;
+    case 'weg': return `${Kap(w)} was nergens te zien.`;
     case 'erbij': return `Je zag daar ${w}.`;
-    case 'leeg': return 'Er was helemaal niemand.';
+    case 'leeg': return 'Je zag helemaal niemand.';
     case 'langs': return `${Kap(w)} ${mv ? 'kwamen' : 'kwam'} binnen.`;
     case 'stil': return 'Er kwam niemand langs.';
     case 'schild': return 'Er krabde iets aan de deur, maar de lantaarn hield het buiten.';
@@ -33,10 +35,11 @@ export function zin(n, naam) {
 export function hardop(n, naam) {
   const w = Array.isArray(n.wie) ? rij(n.wie.map(naam)) : n.wie ? naam(n.wie) : '', mv = Array.isArray(n.wie) && n.wie.length > 1;
   switch (n.k) {
-    case 'weg': return `Ik was bij ${w}. ${w} was niet thuis!`;
+    case 'weg': return `Ik was bij ${w}. ${w} was nergens te zien!`;
     case 'erbij': return `Bij ${naam(n.plek)} zag ik ${n.wie.includes(n.plek) && !mv ? 'alleen ' : ''}${w}.`;
-    case 'langs': return `${w} ${mv ? 'waren' : 'was'} vannacht bij mij.`;
-    case 'stil': return 'Ik was thuis. Er kwam niemand langs.';
+    case 'langs': return `Ik bleef wakker. ${w} ${mv ? 'kwamen' : 'kwam'} bij mij binnen.`;
+    case 'stil': return 'Ik bleef wakker. Er kwam niemand binnen.';
+    case 'thuis': return 'Ik sliep. Ik heb niets gemerkt.';
     case 'schild': return 'Er krabde iets aan de deur, maar er brandde een lantaarn.';
     case 'kras': return 'Er staan krassen op mijn deur. Ik was gelukkig weg.';
     case 'ster': return n.wolf ? `De sterren zeggen: ${w} is een wolf!` : `Volgens de sterren is ${w} te vertrouwen.`;
@@ -55,6 +58,8 @@ export function verdenk(spel, id) {
     const plus = (x, v) => { if (x in V) V[x] += v * g; }, plek = raak(n.ronde);
     if (n.k === 'erbij' || n.k === 'langs') n.wie.forEach((x) => plus(x, plek && plek !== n.plek ? (eenling ? -2.5 : -0.9) : -0.3));
     if (n.k === 'weg') plus(n.wie, plek ? 0.6 : 0.25);
+    // Wie wakker bleef, ging die nacht niet mee op jacht.
+    if (n.k === 'brief' && n.op === null && plek) plus(n.wie, eenling ? -2.5 : -0.9);
     if (n.k === 'ster') plus(n.wie, n.wolf ? 5 : -3);
   };
   for (const n of ik.notities || []) {

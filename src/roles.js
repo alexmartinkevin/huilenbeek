@@ -8,7 +8,7 @@ export const ROLES = {
   dorpeling: {
     naam: 'Dorpeling', kant: 'dorp', kleur: '#d9a441',
     kort: 'Je hebt alleen je gezond verstand.',
-    uitleg: 'Weet je ’s nachts het antwoord op de vraag, dan mag je in een huis gaan kijken wie er is. Maar komen de wolven daar ook, dan ben je er geweest.',
+    uitleg: 'Weet je ’s nachts het antwoord op de vraag, dan mag je in een huis gaan kijken wie er is. Maar komen de wolven daar ook, dan ben je er geweest. Je kunt ook thuis wakker blijven en zien wie er binnenkomt, maar dan telt je stem de volgende dag niet.',
   },
   sterrenkijker: {
     naam: 'Sterrenkijker', kant: 'dorp', kleur: '#7fa8ff',

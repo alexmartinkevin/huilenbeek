@@ -10,10 +10,19 @@ Een weerwolvenspel voor 4 tot 16 spelers. Iedereen speelt op zijn eigen telefoon
 
 Niemand hoeft zijn ogen dicht te doen. 's Nachts krijgt iedereen een vraag op zijn telefoon, ook spelers zonder gave. Zo valt niemand op. De tv laat 's nachts alleen vaste plekken in het dorp zien, nooit het huis van een speler.
 
+### De burgemeester
+
+Aan het begin kiest het dorp op de telefoon een burgemeester. Bij een gelijke stand beslist het lot. Na elke stemming ziet de burgemeester op de eigen telefoon het briefje van één willekeurige andere speler. Is de burgemeester dood of weggestuurd, dan kiest het dorp de volgende ochtend een nieuwe.
+
+### Stemmen
+
+Stemmen is anoniem. De tv laat alleen zien hoeveel stemmen iemand kreeg. Wie de nacht ervoor wakker bleef, kan wel tikken, maar die stem telt niet. Dat hoort niemand, behalve de burgemeester als die net dat briefje krijgt. Wie te laat stemt, wordt nooit aan de burgemeester getoond. 'Heeft niet gestemd' betekent dus altijd dat iemand wakker is gebleven.
+
 ### De nacht
 
+0. Aan het begin van de nacht mag je kiezen om wakker te blijven. Je verstopt je dan in je eigen huis en ziet wie er binnenkomt. Niemand ziet jou, maar je doet die nacht niets anders, ook je gave niet. Komen de wolven, dan sterf je wel. De volgende dag telt je stem niet.
 1. Iedereen krijgt eerst een vraag over wat er al gebeurd is: een voordeur, een stemming, wie er weg is. Je hebt één kans.
-2. Goed? Dan mag je in een huis gaan kijken. Je ziet bij naam wie er is, maar niet welke rol iemand heeft. Fout? Dan blijf je thuis en zie je alleen wie er bij je binnenkomt.
+2. Goed? Dan mag je in een huis gaan kijken. Je ziet bij naam wie er is, maar niet welke rol iemand heeft. Fout? Dan slaap je thuis en merk je niets.
 3. De sterrenkijker kan naar de sterrentoren en de lantaarnwachter kan een huis bewaken, ook na een fout antwoord.
 4. De wolven gaan samen naar één huis en doden iedereen die daar is, of naar de sterrentoren, waar alleen de sterrenkijker gevaar loopt. Een wolf mag ook thuisblijven als alibi. Is er niemand, dan sterft er niemand.
 5. Waar de lantaarnwachter is, is iedereen veilig. De kruidenmenger kan één van de slachtoffers redden. Geliefden die niet op pad gaan, slapen samen in één huis.

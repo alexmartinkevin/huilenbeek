@@ -24,20 +24,28 @@ export function scenes({ notities: N, ster, ik, speler, geest }) {
     return [{ plaat: 'kerk', wie: [{ f: g, van: [0, 1], naar: [1.2, 2], t: [1, 4.4], op: 0.2 }], regels: [] }, { plaat: h, wie: [{ f: g, van: [-0.2, 0], naar: [0, 1], t: [0.2, 3.1], weg: 3.1 }], regels: [z, ...alle('weg')] }, { plaat: h, wie: [{ f: g, van: [0, 1], naar: [0, 0], t: [0.2, 4.2], op: 0.1 }], koppen: bij ? mensen(bij.wie) : [], regels: alle('erbij', 'leeg') }];
   }
   const roedel = [0, 1, 2].map((i) => ({ f: 'wolfje', van: [-0.3 - i * 0.02, i], naar: [1.3, i], groot: 1.25, t: [0.3 + i * 0.55, 3.1 + i * 0.5], sluip: 1 }));
+  const wakker = heb('wakker');
+  if (wakker) {
+    // Verstopt achter het raam: gluren, zien wie er naar je deur loopt, en weer wegduiken.
+    const gast = heb('langs')?.wie || [];
+    return [{ plaat: 'straat', raam: mij, duik: 1, regels: [wakker] },
+      { plaat: 'huis' + ik.plek + 'd', wie: gast.slice(0, 3).map((id, i) => ({ f: fig(id), van: [i % 2 ? 1.25 : -0.25, i % 2 ? 2 : 0], naar: [0, 1], schuif: (i - (Math.min(3, gast.length) - 1) / 2) * 0.17, t: [0.3 + i * 0.7, 2.2 + i * 0.6], lamp: 1, links: i % 2 })), klop: gast.length ? 2.4 : 0, regels: [] },
+      { plaat: 'straat', raam: mij, duik: 1, koppen: mensen(gast), regels: alle('langs', 'stil', 'schild') }];
+  }
   // 1. de nacht begint
   S.push(thuis ? { plaat: 'straat', raam: mij, regels: [thuis] } : { plaat: 'huis' + ik.plek, wie: [{ f: mij, van: [0.45, 1], naar: [1.12, 2], t: [0.8, 4.6], lamp: !jacht }], regels: [] });
-  // 2. waar je heen ging, of wie er bij jou binnenkwam
+  // 2. waar je heen ging, of hoe je lag te slapen
   if (toren) S.push({ plaat: 'toren', wie: [{ f: mij, van: [-0.25, 0], naar: [0, 0], t: [0.2, 2], lamp: 1 }], regels: [toren] });
   else if (jacht) S.push({ plaat: 'straat', wie: roedel, regels: [] });
   else if (op) { const id = op.wie, weg = heb('weg'); S.push({ plaat: huis(id, !!weg), wie: [{ f: mij, van: [-0.25, 0], naar: [0, 0], t: [0.2, 1.8], lamp: 1 }, !weg && id !== ik.id && { f: fig(id), van: [0, 1], naar: [0, 1], op: 2.5, links: 1 }].filter(Boolean), klop: id !== ik.id ? 1.9 : 0, spul: op.k === 'licht' ? [kaars(2)] : [], regels: [op, ...alle('weg')] }); }
-  else { const gast = heb('langs')?.wie || []; S.push({ plaat: 'straat', raam: mij, wie: gast.slice(0, 2).map((id, i) => ({ f: fig(id), van: [i ? 1.2 : -0.2, 1], naar: [0, 1], schuif: i ? 0.16 : -0.06, groot: 1.7, t: [0.4 + i * 0.7, 2.6 + i * 0.6], lamp: 1, links: i })), klop: gast.length ? 2.7 : 0, regels: alle('langs', 'stil') }); }
+  else S.push({ plaat: 'straat', raam: mij, slaap: 1, regels: [] });
   // 3. wat je daar zag
-  const erbij = heb('erbij'), gast = heb('langs'), rest = alle('schild', 'kras', 'alibi');
+  const erbij = heb('erbij'), rest = alle('schild', 'kras', 'alibi');
   if (jacht) S.push({ plaat: huis(jacht.plek, jacht.hoe === 'leeg'), wie: [{ f: 'wolfje', van: [-0.3, 0], naar: [0, 0], t: [0.3, 2.2], sluip: 1 }], spul: jacht.hoe === 'licht' ? [kaars(0)] : [], koppen: mensen(jacht.raak), regels: [jacht] });
   else if (toren) S.push({ plaat: 'hemel', oog: 1, koppen: ster ? mensen([ster.wie]) : [], regels: rest });
   else if (erbij) S.push({ plaat: huis(erbij.plek), spul: op?.k === 'licht' ? [kaars(0)] : [], koppen: mensen(erbij.wie), regels: [erbij, ...rest] });
   else if (op) S.push({ plaat: huis(op.wie, op.wie !== ik.id), wie: [{ f: mij, van: [0.3, 0], naar: [-0.25, 0], t: [1, 3.6], lamp: 1 }], spul: op.k === 'licht' ? [kaars(0)] : [], regels: [...alle('leeg'), ...rest] });
-  else S.push({ plaat: 'hemel', raam: mij, koppen: gast ? mensen(gast.wie) : [], regels: rest });
+  else S.push({ plaat: 'hemel', raam: mij, slaap: 1, regels: rest });
   return S;
 }
 
@@ -97,7 +105,8 @@ export class Nachtfilm {
   }
   // Binnen achter het raam: het kozijn, een flakkerend kaarsje en jij die naar buiten kijkt.
   binnen(s, T) {
-    const c = this.x, r = plaatje('raam'); if (r.complete && r.naturalWidth) c.drawImage(r, 0, 0, B, H); this.gloed(B * 0.763, H * 0.705, 170, 'rgba(255,170,80,1)', 0.42 + Math.sin(T * 9) * 0.04 + Math.sin(T * 23) * 0.02); this.zet(s.raam, B * 0.24, H * 1.03, 330, { knijp: Math.sin(T * 1.8) * 0.3, kantel: Math.sin(T * 0.8) * 0.02 });
+    const c = this.x, r = plaatje('raam'); if (r.complete && r.naturalWidth) c.drawImage(r, 0, 0, B, H); this.gloed(B * 0.763, H * 0.705, 170, 'rgba(255,170,80,1)', 0.42 + Math.sin(T * 9) * 0.04 + Math.sin(T * 23) * 0.02); const laag = s.duik ? 78 + 62 * Math.sin(T * 1.5) : s.slaap ? 26 : 0; this.zet(s.raam, B * (s.duik ? 0.27 : 0.24), H * 1.03 + laag, 330, { knijp: Math.sin(T * 1.8) * 0.3, kantel: s.slaap ? 0.16 + Math.sin(T * 1.1) * 0.03 : Math.sin(T * 0.8) * 0.02 });
+    if (s.slaap) for (let j = 0; j < 3; j++) { const u = (T * 0.38 + j / 3) % 1; c.save(); c.globalAlpha = Math.sin(u * Math.PI) * 0.9; c.fillStyle = '#f8ebcb'; c.font = `700 ${Math.round(30 + u * 34)}px Lees, sans-serif`; c.fillText('z', B * 0.33 + u * 60 + Math.sin(u * 7) * 12, H * 0.66 - u * 210); c.restore(); }
   }
   wolkje(x, y, a, q) { const c = this.x; c.save(); c.globalAlpha = 0.35 + a * 0.6; c.fillStyle = '#f8ebcb'; c.beginPath(); c.roundRect(x - 38, y - 24, 76, 44, 18); c.fill(); c.beginPath(); c.moveTo(x - 8 + q * 16, y + 18); c.lineTo(x + 8 + q * 16, y + 18); c.lineTo(x + (q ? 16 : -4), y + 34); c.fill(); c.fillStyle = '#3a2a44'; for (const j of [-1, 0, 1]) { c.beginPath(); c.arc(x + j * 18, y - 2 - Math.max(0, Math.sin(this.t * 7 - j)) * 5, 5, 0, 7); c.fill(); } c.restore(); }
   sterrenoog(t) {

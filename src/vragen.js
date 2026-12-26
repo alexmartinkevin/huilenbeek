@@ -1,5 +1,5 @@
 // De vraag die je goed moet hebben om 's nachts op onderzoek te mogen. Alles wat
-// gevraagd wordt, was op tv te zien: voordeuren, stemmen, wie er weg is en waar.
+// gevraagd wordt, was op tv te zien: voordeuren, hoeveel stemmen iemand kreeg, wie er weg is en waar.
 import { KLEURNAAM, LIJKT_OP, ROLES, SPECIALS } from './roles.js';
 
 const AANTAL = 4;
@@ -38,15 +38,15 @@ export function maakVraag(spel, id) {
   };
   // Wie door de valk werd meegenomen, hoort niet bij de nacht of de stemming.
   const valk = (r) => s.spelers.filter((p) => p.weg?.oorzaak === 'valk' && p.weg.ronde === r).map((p) => p.id);
-  const oud = [];
+  const oud = [], burgen = K.filter((k) => k.burg).length;
   K.forEach((k, i) => {
     const vers = i === K.length - 1 ? 2 : 1, erbij = (f) => { for (let j = 0; j < vers; j++) oud.push(f); };
     if (k.stem) {
-      const dag = i === K.length - 1 ? 'bij de laatste stemming' : `bij de laatste stemming van dag ${k.ronde}`, st = k.stem.stemmen.filter((v) => v.van !== id), kon = k.stem.konden;
-      if (st.length) erbij(() => { const v = kies(st); return namen(`stem${k.ronde}${v.van}`, `Op wie stemde ${naam(v.van)} ${dag}?`, v.op, [...kon.filter((x) => x !== v.van), '-']); });
-      if (kon.length > 2) erbij(() => { const x = kies(kon.filter((y) => y !== id)); return x && getal(`tel${k.ronde}${x}`, `Hoeveel stemmen kreeg ${naam(x)} ${dag}?`, k.stem.tel[x] || 0, Math.max(4, k.stem.stemmen.length)); });
+      const dag = i === K.length - 1 ? 'bij de laatste stemming' : `bij de laatste stemming van dag ${k.ronde}`, kon = k.stem.konden, som = Object.values(k.stem.tel).reduce((a, b) => a + b, 0);
+      if (kon.length > 2) erbij(() => { const x = kies(kon.filter((y) => y !== id)); return x && getal(`tel${k.ronde}${x}`, `Hoeveel stemmen kreeg ${naam(x)} ${dag}?`, k.stem.tel[x] || 0, Math.max(4, som)); });
       erbij(() => namen(`dag${k.ronde}`, `Wie stuurde het dorp weg op dag ${k.ronde}?`, k.stem.weg || '-', [...anderen.filter((x) => !k.stem.gingen.includes(x) && !valk(k.ronde).includes(x)), '-']));
     }
+    if (k.burg && burgen > 1) erbij(() => namen(`burg${k.ronde}`, k.ronde ? `Wie werd burgemeester op dag ${k.ronde}?` : 'Wie was de eerste burgemeester?', k.burg, allen));
     if (k.raven) erbij(() => { const x = kies(Object.keys(k.raven)); return getal(`raaf${k.ronde}${x}`, `Hoeveel raven zaten er na nacht ${k.ronde} op het dak van ${naam(x)}?`, k.raven[x], 4); });
     if (k.nacht) {
       const doden = k.nacht, dood = doden.map((d) => d.id);

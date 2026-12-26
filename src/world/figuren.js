@@ -52,7 +52,12 @@ export function maakPop(kleur, nr = 0, o = {}) {
   const mat = o.eigenMat ? verf({ mat: { transparent: true } }) : VERF;
   lijf.add(b.mesh(mat, { zacht: true })); hoofd.add(hb.mesh(mat, { zacht: true })); hoofd.position.y = NEK; lijf.add(hoofd);
   const lb = new Bouwer(rng); for (const k of [-1, 1]) lb.voeg(new THREE.SphereGeometry(0.056, 8, 6), new THREE.Color(huid).multiplyScalar(0.9), { p: [k * 0.115, 1.64 - NEK, 0.297], s: [1, 1.2, 0.8], v: 0 }); const leden = lb.mesh(VERF, { schaduw: false }); leden.visible = false; if (!o.schim) hoofd.add(leden);
-  const st = { g, lijf, hoofd, mat, fase: rng() * 6, x: 0, z: 0, blik: 0, knik: 0, gebaar: null, gt: 0, vorig: 0 }, nu = { b: 0, k: 0, kz: 0, l: 0, r: 0, lx: 0, rx: 0, buig: 0 };
+  // De ketting van de burgemeester: gouden schakels over de schouders, met een grote penning.
+  const kb = new Bouwer(rng), S = 15, schakel = (i) => { const a = (i / S) * Math.PI * 2, v = Math.max(0, Math.cos(a)); return [Math.sin(a) * (0.37 - v * 0.03), 1.13 - v * v * 0.2, Math.cos(a) * 0.35 + v * 0.05]; };
+  for (let i = 0; i < S; i++) { kb.balk(schakel(i), schakel(i + 1), 0.045, '#c98f2a', { rond: true, g: 0.2 }); kb.bol(0.058, '#ffd766', { p: schakel(i), g: 0.35 }); }
+  kb.buis(0.17, 0.17, 0.05, '#ffcf52', { p: [0, 0.79, 0.46], r: [Math.PI / 2 - 0.12, 0, 0], z: 16, g: 0.45 }); kb.buis(0.105, 0.105, 0.07, '#b3262e', { p: [0, 0.79, 0.465], r: [Math.PI / 2 - 0.12, 0, 0], z: 12, g: 0.25 });
+  const keten = kb.mesh(VERF); keten.visible = false; lijf.add(keten);
+  const st = { g, lijf, hoofd, keten, mat, fase: rng() * 6, x: 0, z: 0, blik: 0, knik: 0, gebaar: null, gt: 0, vorig: 0 }, nu = { b: 0, k: 0, kz: 0, l: 0, r: 0, lx: 0, rx: 0, buig: 0 };
   st.doe = (wat, t) => { st.gebaar = wat; st.gt = t; };
   // Hopje in de loop, wiebel in rust.
   st.tik = (t, loop) => {
@@ -163,6 +168,15 @@ export function maakValk(schaal = 1.5) {
   return { g, tik(t, slag = 1) { vl[0].rotation.z = Math.sin(t * 9) * 0.6 * slag - 0.1; vl[1].rotation.z = -Math.sin(t * 9) * 0.6 * slag + 0.1; } };
 }
 
+// Het verhoogje waarop het dorp zijn burgemeester kiest: ronde treden, een rode loper en twee vaandels.
+export function maakPodium() {
+  const g = new THREE.Group(), b = new Bouwer(maakRng(77)), doek = [];
+  b.buis(2.05, 2.15, 0.26, '#7a5236', { p: [0, 0.13, 0], z: 24, v: 0.06 }); b.buis(1.5, 1.6, 0.3, '#94653f', { p: [0, 0.4, 0], z: 24, v: 0.06 }); for (const [r, y] of [[2.08, 0.26], [1.53, 0.55]]) b.voeg(new THREE.TorusGeometry(r, 0.05, 5, 32), '#e0b04a', { p: [0, y, 0], r: [Math.PI / 2, 0, 0], g: 0.12 });
+  b.buis(1.12, 1.12, 0.03, '#b3262e', { p: [0, 0.565, 0], z: 24, v: 0.03 }); b.doos(0.95, 0.03, 0.62, '#b3262e', { p: [0, 0.565, 1.24] }); b.doos(0.95, 0.31, 0.03, '#a02028', { p: [0, 0.41, 1.6] }); b.doos(0.95, 0.03, 0.55, '#b3262e', { p: [0, 0.275, 1.86] }); b.doos(0.95, 0.27, 0.03, '#a02028', { p: [0, 0.13, 2.15] });
+  for (const k of [-1, 1]) { b.balk([k * 1.95, 0.1, -0.5], [k * 1.95, 3.2, -0.5], 0.09, '#5b3d29', { rond: true }); b.bol(0.14, '#ffd766', { p: [k * 1.95, 3.3, -0.5], d: 2, g: 0.5 }); b.balk([k * 1.95 - 0.36, 2.95, -0.42], [k * 1.95 + 0.36, 2.95, -0.42], 0.06, '#e0b04a', { rond: true });
+    const v = new Bouwer(maakRng(78)); v.voeg(new THREE.PlaneGeometry(0.86, 2, 4, 10), '#a3222b', { v: 0.03 }); v.voeg(new THREE.CircleGeometry(0.27, 20), '#ffd766', { p: [0, 0.3, 0.02], g: 0.35, v: 0 }); v.voeg(new THREE.CircleGeometry(0.21, 20), '#a3222b', { p: [0.1, 0.36, 0.03], v: 0 }); for (const x of [-0.4, 0.4]) v.doos(0.045, 2, 0.02, '#e0b04a', { p: [x, 0, 0.01], g: 0.15 }); v.voeg(new THREE.ConeGeometry(0.43, 0.42, 2), '#a3222b', { p: [0, -1.2, 0], r: [Math.PI, 0, 0], s: [1, 1, 0.03] }); const m = v.mesh(), a = new THREE.Group(); m.position.y = -1; a.add(m); a.scale.setScalar(0.72); a.position.set(k * 1.95, 2.94, -0.36); g.add(a); doek.push(a); }
+  g.add(b.mesh()); g.visible = false; return { g, tik(t) { doek.forEach((d, i) => { d.rotation.x = Math.sin(t * 1.3 + i) * 0.05 - 0.02; d.rotation.z = Math.sin(t * 0.9 + i * 2) * 0.025; }); } };
+}
 // Een bewoner als doorschijnende geest: zelfde hoed en kleur, met een lichtrand en zonder voeten.
 export function maakSpook(kleur, nr) {
   const f = maakPop(kleur, nr), u = { k: { value: new THREE.Color('#a9c8ff') }, a: { value: 1 }, voet: { value: 0 }, maat: { value: 1 } }, oud = new Map();
