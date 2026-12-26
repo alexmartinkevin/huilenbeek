@@ -86,7 +86,7 @@ export class Tv {
     this.pt = Date.now() + 5200 * this.botTempo; const vers = l.filter((p) => p.id !== f.data.praat?.van), k = vers.length ? vers : l; s.zegIets(k[Math.floor(Math.random() * k.length)].id); return true;
   }
   zetBallon() {
-    const st = this.st, d = st.fase.naam === 'dag' && st.fase.data.praat, k = d && st.fase.id + '-' + d.nr, W = this.wereld; if (k !== this.bk) { this.bk = k; this.bn = performance.now(); if (d) { const naam = (id) => st.spelers.find((p) => p.id === id)?.naam; this.ballon.replaceChildren(el('em', {}, naam(d.van)), hardop(d.n, naam)); this.geluid.speel('stem'); } }
+    const st = this.st, d = st.fase.naam === 'dag' && st.fase.data.praat, k = d && st.fase.id + '-' + d.nr, W = this.wereld; if (k !== this.bk) { this.bk = k; this.bn = performance.now(); if (d) { const naam = (id) => st.spelers.find((p) => p.id === id)?.naam; this.ballon.replaceChildren(el('em', {}, naam(d.van)), hardop(d.n, naam)); this.geluid.speel('stem'); W.spreekt(d.van, 4.6); } }
     const q = d ? W.poppen.get(d.van) : null, v = q?.pop.g.visible && V.copy(q.pop.g.position).setY(q.pop.g.position.y + 2.95), s = v && W.naarScherm(v), aan = !!s && s.z < 1 && s.x > -20 && s.x < W.w + 20 && performance.now() - this.bn < 5000; this.ballon.classList.toggle('aan', aan); if (!aan) return;
     const b = this.ballon.offsetWidth / 2, x = Math.max(b + 12, Math.min(W.w - b - 12, s.x)), e = this.lm?.get(d.van), y = Math.max(this.ballon.offsetHeight + 20, (e?.hy ?? s.y) - (e?.offsetHeight || 20) * 1.4 - 10); this.ballon.style.setProperty('--px', `${Math.max(-b + 24, Math.min(b - 24, s.x - x)).toFixed(0)}px`); this.ballon.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
   }

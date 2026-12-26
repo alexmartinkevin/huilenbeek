@@ -34,6 +34,9 @@ export function maakLucht(scene) {
         float a=step(.90-float(i)*.03,h)*smoothstep(.17,.0,dd)*(.55+.45*sin(t*(1.+h*3.)+h*90.)); sk+=a*mix(vec3(.75,.85,1.),vec3(1.,.88,.7),h21(g+5.))*(1.7-float(i)*.45); }
       float mw=fb(az*vec2(3.,5.)+vec2(az.y*2.,0.))*smoothstep(.5,.0,abs(az.y-.62-az.x*.33));
       c+=nacht*nacht*smoothstep(.03,.25,y)*(sk*1.25+mw*mw*vec3(.42,.42,.75)*1.1);
+      // af en toe een vallende ster
+      float sl=floor(t/8.), s1=fract(t/8.)*8.; vec2 s0=vec2(h21(vec2(sl,3.))*1.3-.65,.36+h21(vec2(sl,8.))*.2), dr=normalize(vec2(h21(vec2(sl,5.))>.5?1.:-1.,-.42)), qs=az-(s0+dr*s1*.62); float al=-dot(qs,dr), dw=length(qs+dr*al);
+      c+=nacht*nacht*step(s1,1.05)*step(0.,al)*exp(-al*11.)*smoothstep(.0034,.0,dw)*sin(clamp(s1/1.05,0.,1.)*3.1416)*vec3(1.5,1.6,1.9);
       // maan met kraters en halo
       float m=acos(clamp(dot(n,maan),-1.,1.)); float R=.062; vec3 rx=normalize(cross(maan,vec3(0,1,0))),ry=cross(rx,maan); vec2 q=vec2(dot(n,rx),dot(n,ry))/R;
       float schijf=smoothstep(R,R*.965,m);

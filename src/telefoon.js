@@ -2,6 +2,7 @@
 // uit; wat geheim is, staat achter "houd vast om te lezen".
 import { ROLES, SPECIALS } from './roles.js';
 import { zin } from './notities.js';
+import { Nachtfilm } from './nachtfilm.js';
 
 export function el(tag, o = {}, ...k) {
   const e = document.createElement(tag);
@@ -138,7 +139,9 @@ export class Telefoon {
     if (ik.ster) eerst.push(`De sterren zeggen: ${naam(ik.ster.wie)} is ${ik.ster.wolf ? 'een weerwolf!' : 'geen weerwolf.'}`);
     if (ik.rol === 'kruidenmenger') eerst.push(ik.prooi ? `De wolven grepen ${naam(ik.prooi)}.` : 'Vannacht viel er niemand ten prooi.');
     if (ik.geliefde && b.ronde === 1) eerst.push(`Je bent verliefd op ${naam(ik.geliefde)}.`);
-    let vak; vak = this.vasthoud('button', { class: 'geheim' }, el('b', {}, 'Houd vast: wat zag je vannacht?'), (aan) => { vak.classList.toggle('open', aan); vak.replaceChildren(aan ? el('div', { class: 'gelezen' }, eerst.map((t) => el('p', { class: 'sterk' }, t)), this.notities(b, ik, b.ronde)) : el('b', {}, 'Houd vast: wat zag je vannacht?')); });
+    // Voor iedereen even lang, even licht en zonder geluid. Wie loslaat, kijkt straks verder waar hij was.
+    if (this.filmFase !== b.fase.id) { this.filmFase = b.fase.id; this.film = new Nachtfilm({ notities: (ik.notities || []).filter((n) => n.ronde === b.ronde), ster: ik.ster, eerst, ik: this.p(ik.id), speler: (id) => this.p(id), zin: (n) => zin(n, (id) => (id === ik.id ? 'jou' : this.p(id)?.naam || '?')) }); }
+    const film = this.film, vak = this.vasthoud('button', { class: 'geheim' }, el('b', {}, film.klaar ? 'Houd vast om nog eens te kijken' : film.t ? 'Houd vast om verder te kijken' : 'Houd vast: wat zag je vannacht?'), (aan) => { this.w.querySelector('.film')?.remove(); if (aan) this.w.append(film.begin()); else { film.stop(); vak.firstChild.textContent = film.klaar ? 'Houd vast om nog eens te kijken' : 'Houd vast om verder te kijken'; } });
     const m = el('main', {}, el('h2', {}, 'Midden in de nacht'), vak);
     if (v.soort === 'brouw') {
       const T = { red: `Red ${ik.prooi === ik.id ? 'jezelf' : naam(ik.prooi)}`, gif: 'Geef iemand gif', niets: 'Doe vannacht niets' }, nu = this.knop ?? ik.keus?.[0], kies = (k) => { this.knop = k; if (k === 'gif') this.keus = []; else this.stuur({ soort: 'invoer', fase: b.fase.id, knop: k }); this.teken(); };

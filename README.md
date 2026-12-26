@@ -30,6 +30,9 @@ De kant-en-klare site staat in `docs/`. Zet in GitHub bij **Settings > Pages** d
 - `node tools/balans.mjs` speelt duizenden potjes en telt wie er wint
 - `node tools/tvkijk.mjs` maakt foto's van het tv-scherm
 - `node tools/portretten.mjs` maakt de afbeeldingen op de kaarten opnieuw
+- `node tools/nachtplaten.mjs` maakt de beelden voor de nachtanimatie op de telefoon opnieuw (daarna `src/platen.json` en `img/nacht/` meenemen)
+- `node tools/filmkijk.mjs` zet alle scènes van die nachtanimatie op één vel en meet of ze even helder zijn
+- `node tools/strook.mjs <script>` maakt een strook van opeenvolgende beelden, om beweging op de tv te beoordelen
 
 | Bestand | Wat |
 |---|---|

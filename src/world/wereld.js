@@ -26,7 +26,10 @@ const KLEURPAS = {
     vec2 q=u-.5; q.x*=1.05; float v=smoothstep(.86,.28,length(q)*1.05); c*=mix(1.,mix(.66,.42,nacht)+mix(.34,.58,nacht)*v,vig);
     c=mix(c,c*vec3(1.12,.62,.62),bloed*.5);
     c+=(fract(sin(dot(u*vec2(1920.,1080.)+t,vec2(12.9898,78.233)))*43758.5453)-.5)*.018;
-    gl_FragColor=vec4(c*(1.-dicht),1.);
+    // overgang: een zachte ronde opening die dichttrekt en weer opengaat, als een ouderwets prentenboek
+    vec2 iq=(u-.5)*vec2(px.y/px.x,1.); float il=length(iq), R=mix(1.4,-.34,dicht), im=smoothstep(R,R-.26,il); if(dicht<.004) im=1.;
+    c=mix(vec3(.018,.026,.085),c,im)+vec3(1.,.68,.32)*exp(-pow((il-R+.16)*9.,2.))*.2*smoothstep(0.,.15,dicht)*(1.-dicht);
+    gl_FragColor=vec4(c,1.);
   }`,
 };
 
@@ -54,7 +57,7 @@ export class Wereld {
     this.linde = G.maakLinde(); this.linde.position.set(-20.5, 0, 15.5); s.add(this.linde);
     this.vuurlicht = new THREE.PointLight('#ff8a3c', 0, 34, 1.5); this.vuurlicht.position.set(0, 2.4, 0); s.add(this.vuurlicht);
     this.extra = new THREE.PointLight('#fff', 0, 30, 1.4); s.add(this.extra);
-    this.fx = maakFx(s);
+    this.fx = maakFx(s); this.vogels = maakVogels(s);
     this.huizen = PLEKKEN.map((_, i) => null); this.poppen = new Map(); this.figuren = new Set();
     // vaste nachtfiguranten
     this.wolven = [1.2, 1.12, 1.05, 1.1].map((k) => maakWolf(k)); this.wolven.forEach((w) => { w.g.visible = false; s.add(w.g); });
@@ -111,9 +114,28 @@ export class Wereld {
     const P = PLEKKEN[huis.nr], v = huis.voor, w = [[v.x, v.z]]; if (P.ring) { const gaten = [162, 198, 127, 233, 92.5, 267.5, 58, 302], a = gaten.reduce((b, c) => (Math.abs(c - P.a) < Math.abs(b - P.a) ? c : b)) * Math.PI / 180; w.push([Math.sin(a) * 19, Math.cos(a) * 18], [Math.sin(a) * 11, Math.cos(a) * 10.4]); } return w;
   }
   kringPlek(i, n) { const b = Math.min(100, 30 + n * 7), a = (180 + lerp(-b, b, n === 1 ? 0.5 : i / (n - 1))) * Math.PI / 180, r = n > 9 ? 7.7 : 6.4; return [Math.sin(a) * r, Math.cos(a) * r * 0.86 + 0.4, Math.atan2(-Math.sin(a) * 0.7, 1.5 - Math.cos(a) * 0.5)]; }
+  // Niemand loopt door het kampvuur: zet een extra punt ernaast als een stuk te dichtbij komt.
+  omVuur(punten) {
+    const uit = [punten[0]]; for (let i = 1; i < punten.length; i++) { const [ax, az] = punten[i - 1], [bx, bz] = punten[i], dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz || 1, k = -(ax * dx + az * dz) / L; if (k > 0.02 && k < 0.98) { let x = ax + dx * k, z = az + dz * k, d = Math.hypot(x, z); if (d < 3) { if (d < 0.2) { x = -dz; z = dx; d = Math.hypot(x, z); } uit.push([(x / d) * 3.7, (z / d) * 3.5]); } } uit.push(punten[i]); } return uit;
+  }
+  // Iedereen kijkt naar deze plek (of speler), tot het weer null is.
+  kijkNaar(wie) { this.kijkt = wie; }
+  gebaar(id, wat, duur) { const q = this.poppen.get(id); if (!q) return; const n = (q.gb = (q.gb || 0) + 1); q.pop.doe(wat, this.t); if (duur) this.wacht(duur).then(() => { if (q.gb === n) q.pop.doe(null, this.t); }); }
+  spreekt(id, duur = 3) { this.gebaar(id, 'praat', duur); const n = (this.spr = (this.spr || 0) + 1); this.kijkt = id; this.wacht(duur).then(() => { if (this.spr === n && this.kijkt === id) this.kijkt = null; }); }
+  // Hoofden draaien naar wat er gebeurt, of zomaar even naar een buur.
+  blikken(t) {
+    const zie = [...this.poppen.values()].filter((q) => q.pop.g.visible), K = this.kijkt, mik = K?.isVector3 ? K : K ? this.poppen.get(K)?.pop.g.position : null;
+    for (const q of zie) {
+      const p = q.pop, g = p.g; if (!(q.kt > t)) { q.kt = t + 1.6 + Math.random() * 3.6; q.buur = Math.random() < 0.65 ? zie[Math.floor(Math.random() * zie.length)] : null; }
+      const d = mik && q.id !== K ? mik : !q.loop && q.buur && q.buur !== q ? q.buur.pop.g.position : null; let b = 0, k = 0;
+      if (d) { const dx = d.x - g.position.x, dz = d.z - g.position.z, a = Math.atan2(dx, dz) - g.rotation.y; b = Math.atan2(Math.sin(a), Math.cos(a)); b = Math.abs(b) > 2.3 ? 0 : klem(b, -1.05, 1.05); k = klem(-(d.y - g.position.y) / (Math.hypot(dx, dz) + 1) * 0.8, -0.5, 0.2); }
+      p.blik = b; p.knik = k;
+      if (p.land && this.cam.position.distanceTo(g.position) < 26) for (let i = 0; i < 3; i++) this.fx.rook({ x: g.position.x + (Math.random() - 0.5) * 0.6, y: g.position.y + 0.08, z: g.position.z + (Math.random() - 0.5) * 0.6, vx: (Math.random() - 0.5) * 1.1, vz: (Math.random() - 0.5) * 1.1, vy: 0.25, rem: 2.5, kleur: this.lucht.nu.nacht > 0.4 ? '#8f86a8' : '#d9c8a6', maat: 0.28, maat2: 0.8, leven: 0.6, a: 0.2, vorm: 1, draai: Math.random() * 6 });
+    }
+  }
   // Laat een figuur langs punten lopen.
   loop(f, punten, snel = 4.2, gang = 1, bij) {
-    const pt = punten.map((p) => new THREE.Vector3(p[0], 0, p[1])), kr = pt.length > 2 ? new THREE.CatmullRomCurve3(pt, false, 'centripetal') : new THREE.LineCurve3(pt[0], pt[1]), L = kr.getLength() || 0.01; f.loop = gang; const g = f.pop ? f.pop.g : f.g; const id = (f.loopId = (f.loopId || 0) + 1);
+    const pt = this.omVuur(punten).map((p) => new THREE.Vector3(p[0], 0, p[1])), kr = pt.length > 2 ? new THREE.CatmullRomCurve3(pt, false, 'centripetal') : new THREE.LineCurve3(pt[0], pt[1]), L = kr.getLength() || 0.01; f.loop = gang; const g = f.pop ? f.pop.g : f.g; const id = (f.loopId = (f.loopId || 0) + 1);
     return this.tween(L / snel, (k) => { if (f.loopId !== id) return; const p = kr.getPointAt(klem(k)), d = kr.getTangentAt(klem(k)); g.position.set(p.x, this.grond(p.x, p.z), p.z); const doel = Math.atan2(d.x, d.z); let v = doel - g.rotation.y; v = Math.atan2(Math.sin(v), Math.cos(v)); g.rotation.y += v * 0.22; bij?.(k, g.position); }, (x) => x).then(() => { if (f.loopId === id) f.loop = 0; });
   }
   draai(f, naar, duur = 0.4) { const g = f.pop ? f.pop.g : f.g, a = g.rotation.y, v = Math.atan2(Math.sin(naar - a), Math.cos(naar - a)); return this.tween(duur, (k) => (g.rotation.y = a + v * k)); }
@@ -150,7 +172,10 @@ export class Wereld {
     // figuren
     for (const q of this.poppen.values()) { if (q.pop.g.visible) q.pop.tik(t, q.loop); if (q.geest) { const f = q.geest.userData; q.geest.position.y = 0.55 + Math.sin(t * 0.9 + f.f) * 0.22; q.geest.rotation.y = Math.sin(t * 0.5 + f.f) * 0.6; f.a.value = (f.zicht || 0) * lerp(0.1, 0.75, n) * (0.8 + 0.2 * Math.sin(t * 1.3 + f.f)); } }
     for (const f of [this.wachter, this.speelman, this.kruiden, ...this.schimmen]) if (f.g.visible) f.tik(t, f.loop);
-    this.wolven.forEach((w, i) => { if (w.g.visible) w.tik(dt, t + i * 0.37, w.loop || 0); }); if (this.valk.g.visible) this.valk.tik(t);
+    this.blikken(t); this.vogels.tik(t, n);
+    this.wolven.forEach((w, i) => { if (!w.g.visible) return; w.tik(dt, t + i * 0.37, w.loop || 0); const P = w.g.position, r = w.g.rotation.y, s = w.g.scale.x;
+      if (w.loop === 2 && Math.random() < dt * 26) this.fx.rook({ x: P.x + (Math.random() - 0.5), y: P.y + 0.1, z: P.z + (Math.random() - 0.5), vx: -Math.sin(r) * 1.5, vz: -Math.cos(r) * 1.5, vy: 0.7, rem: 1.6, kleur: '#7a5566', maat: 0.5, maat2: 1.9, leven: 0.9, a: 0.3, vorm: 1, draai: Math.random() * 6 });
+      if (w.loop !== 2 && Math.sin(t * 2.6 + i * 2) > 0.55 && Math.random() < dt * 22) { const v = w.nek.getWorldPosition(this.tmp ||= new THREE.Vector3()); this.fx.rook({ x: v.x + Math.sin(r) * 0.8 * s, y: v.y - 0.1, z: v.z + Math.cos(r) * 0.8 * s, vx: Math.sin(r) * 0.9, vz: Math.cos(r) * 0.9, vy: 0.3, rem: 1.4, kleur: '#c9c3e6', maat: 0.16, maat2: 0.85, leven: 1.1, a: 0.1, vorm: 1, draai: Math.random() * 6 }); } }); if (this.valk.g.visible) this.valk.tik(t);
     this.beeld.tik(t); this.kleed.tik(t, n);
     this.fx.H(this.h * this.renderer.getPixelRatio() / (2 * Math.tan((this.cam.fov * Math.PI) / 360))); this.fx.tik(dt, t, n, this.wind, this.cam.position);
     L.pas(this.scene, t, this.renderer, LICHT.uRand.value); L.u.bloed.value = this.scherm.bloed;
@@ -163,6 +188,13 @@ export class Wereld {
     const u = this.nab.uniforms; u.t.value = t % 10; u.dicht.value = this.scherm.dicht; u.bloed.value = this.scherm.bloed; u.nacht.value = n; u.scherp.value = glad(9, 42, c.p.distanceTo(c.l)); this.bloom.strength = lerp(0.1, 0.46, n); this.bloom.threshold = lerp(1.0, 0.92, n);
   }
   teken() { const s = this.renderer.shadowMap; this.nr = (this.nr || 0) + 1; s.autoUpdate = this.kw === 2; if (this.kw < 2 && this.nr % 2) s.needsUpdate = true; this.comp.render(); }
+}
+
+// Overdag een zwerm vogels, 's nachts een paar vleermuizen.
+function maakVogels(s) {
+  const N = 11, g = new THREE.Group(), geo = (k) => { const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.32, 0, 0, -0.3, k * 0.75, 0.04, 0.02, k * 0.75, 0.04, 0.02, 0, 0, -0.3, k * 1.25, 0, -0.32], 3)); q.computeVertexNormals(); return q; }, m = new THREE.MeshBasicMaterial({ color: '#2b2a44', side: THREE.DoubleSide }), G = [geo(-1), geo(1)];
+  const V = Array.from({ length: N }, (_, i) => { const v = new THREE.Group(), w = G.map((q) => { const x = new THREE.Mesh(q, m); v.add(x); return x; }); g.add(v); return { v, w, i, dx: ((i % 2 ? 1 : -1) * Math.ceil(i / 2)) * 1.9, dz: -Math.ceil(i / 2) * 1.5 }; }); s.add(g);
+  return { tik(t, n) { const nacht = n > 0.6; for (const q of V) { q.v.visible = !nacht || q.i < 4; if (!q.v.visible) continue; const u = nacht ? t * 0.62 + q.i * 1.9 : t * 0.085, R = nacht ? 9 + q.i * 3 : 44, h = nacht ? 13 + Math.sin(t * 1.7 + q.i * 2) * 2.4 : 23 + Math.sin(t * 0.3) * 2, a = u + (nacht ? Math.sin(t * 0.9 + q.i) * 0.4 : 0); q.v.position.set(Math.sin(a) * R + (nacht ? 0 : Math.cos(a) * q.dz + Math.sin(a) * q.dx) - 2, h + (nacht ? 0 : Math.sin(t * 0.8 + q.i) * 0.5), Math.cos(a) * R * 0.62 - 20 + (nacht ? 0 : -Math.sin(a) * q.dz + Math.cos(a) * q.dx)); q.v.rotation.set(0, a + Math.PI / 2, nacht ? 0.3 : 0.12); q.v.scale.setScalar(nacht ? 0.55 : 0.8); const sl = nacht ? Math.sin(t * 17 + q.i) * 0.8 : Math.sin(t * 7 + q.i * 0.7) * 0.6 * (0.35 + 0.65 * Math.max(0, Math.sin(t * 0.7 + q.i * 0.4))); q.w[0].rotation.z = -sl; q.w[1].rotation.z = sl; } } };
 }
 
 // Sterrenbeeld in de vorm van een oog, dat zichzelf tekent.

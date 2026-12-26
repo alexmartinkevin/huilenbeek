@@ -104,6 +104,7 @@ const WIND = `
   float fz = position.x * 0.2;
   #endif
   float zw = sin(uTijd * 1.3 + fz) * 0.6 + sin(uTijd * 2.9 + fz * 2.7) * 0.25;
+  float vlaag = smoothstep(0.45, 1.0, sin(uTijd * 0.55 - fz * 0.6)); zw += vlaag * (1.15 + 0.3 * sin(uTijd * 6.5 + fz * 8.0));
   transformed.x += zw * WINDKR * transformed.y * transformed.y;
   transformed.z += zw * 0.5 * WINDKR * transformed.y * transformed.y;`;
 export const BLAD = verf({ wind: WIND.replaceAll('WINDKR', '0.0042') });

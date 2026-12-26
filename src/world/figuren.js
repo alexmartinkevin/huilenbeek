@@ -18,7 +18,11 @@ export function maakPop(kleur, nr = 0, o = {}) {
   b.voeg(lathe([[0.4, 0.86], [0.42, 0.9], [0.32, 1.14], [0.18, 1.33], [0.001, 1.34]], 16), donker, { v: 0.04 });
   b.bol(0.05, '#f0c25a', { p: [0, 1.06, 0.36], g: 0.2 });
   // mouwen en handen
-  for (const k of [-1, 1]) { const h = o.armen?.[k < 0 ? 0 : 1] || [k * 0.4, 0.66, 0.24]; b.balk([k * 0.27, 1.05, 0.05], h, 0.21, kl, { rond: true, top: 0.12, z: 8 }); b.bol(0.09, huid, { p: h, d: 2 }); }
+  // Losse armen kunnen zwaaien en juichen; armen die iets vasthouden zitten vast aan het lijf.
+  const armen = o.armen ? null : [-1, 1].map((k) => { const a = new THREE.Group(), q = new Bouwer(rng), h = [k * 0.13, -0.39, 0.19]; q.balk([0, 0, 0], h, 0.21, kl, { rond: true, top: 0.12, z: 8 }); q.bol(0.09, huid, { p: h, d: 2 }); a.add(q.mesh(VERF, { zacht: true })); a.position.set(k * 0.27, 1.05, 0.05); lijf.add(a); return a; });
+  if (o.armen) for (const k of [-1, 1]) { const h = o.armen[k < 0 ? 0 : 1]; b.balk([k * 0.27, 1.05, 0.05], h, 0.21, kl, { rond: true, top: 0.12, z: 8 }); b.bol(0.09, huid, { p: h, d: 2 }); }
+  // Vanaf hier bouwen we het hoofd, dat los kan draaien.
+  const romp = { pos: b.pos, kl: b.kl, gl: b.gl }; b.pos = []; b.kl = []; b.gl = [];
   // hoofd
   b.voeg(new THREE.SphereGeometry(0.33, 18, 14), huid, { p: [0, 1.6, 0], s: [1, 1.02, 0.96], v: 0.01 });
   b.voeg(new THREE.SphereGeometry(0.052, 8, 6), new THREE.Color(huid).multiplyScalar(0.86), { p: [0, 1.57, 0.33] });
@@ -43,14 +47,34 @@ export function maakPop(kleur, nr = 0, o = {}) {
   if (hoed === 'kap') { const R = 0.43; for (let i = 0; i < 14; i++) { const P = (t) => { const a = t * Math.PI * 2; return [Math.sin(a) * 0.345, 1.62 + Math.cos(a) * 0.37, 0.215 + Math.cos(a * 2) * -0.02]; }; b.balk(P(i / 14), P((i + 1) / 14), 0.085, kl, { rond: true }); } }
   if (hoed === 'baret') { b.voeg(new THREE.SphereGeometry(0.42, 12, 7), kl, { p: [0.07, 1.86, -0.02], s: [1.05, 0.38, 1], r: [0, 0, -0.18] }); if (o.veer !== false) { b.balk([0.3, 1.88, 0.1], [0.62, 2.34, -0.2], 0.05, '#f7efdc', { dik2: 0.16 }); } }
   if (hoed === 'nar') { for (const k of [-1, 0, 1]) { const c = k ? (k < 0 ? '#8d5fd0' : '#e2b83c') : '#cf4a4a', P = [[0, 1.8, 0], [k * 0.3, 2.15, k ? 0 : -0.1], [k * 0.58, 2.2, k ? 0 : -0.35], [k * 0.72, 1.95, k ? 0 : -0.52]]; for (let i = 0; i < 3; i++) b.balk(P[i], P[i + 1], 0.36 - i * 0.1, c, { rond: true, top: 0.13 - i * 0.04, z: 8 }); b.bol(0.085, '#ffd766', { p: P[3], g: 0.35 }); } b.voeg(new THREE.SphereGeometry(0.37, 12, 8, 0, 6.3, 0, 1.4), '#8d5fd0', { p: [0, 1.67, -0.02] }); b.voeg(new THREE.TorusGeometry(0.355, 0.05, 5, 16), '#ffd766', { p: [0, 1.75, 0], r: [Math.PI / 2, 0, 0] }); }
+  const hb = new Bouwer(rng), hoofd = new THREE.Group(), NEK = 1.36; Object.assign(hb, { pos: b.pos, kl: b.kl, gl: b.gl }); Object.assign(b, romp); hb.vervorm((v) => { v.y -= NEK; });
   if (o.extra) o.extra(b, rng);
   const mat = o.eigenMat ? verf({ mat: { transparent: true } }) : VERF;
-  lijf.add(b.mesh(mat, { zacht: true }));
-  const st = { g, lijf, mat, fase: rng() * 6, x: 0, z: 0 };
+  lijf.add(b.mesh(mat, { zacht: true })); hoofd.add(hb.mesh(mat, { zacht: true })); hoofd.position.y = NEK; lijf.add(hoofd);
+  const lb = new Bouwer(rng); for (const k of [-1, 1]) lb.voeg(new THREE.SphereGeometry(0.056, 8, 6), new THREE.Color(huid).multiplyScalar(0.9), { p: [k * 0.115, 1.64 - NEK, 0.297], s: [1, 1.2, 0.8], v: 0 }); const leden = lb.mesh(VERF, { schaduw: false }); leden.visible = false; if (!o.schim) hoofd.add(leden);
+  const st = { g, lijf, hoofd, mat, fase: rng() * 6, x: 0, z: 0, blik: 0, knik: 0, gebaar: null, gt: 0, vorig: 0 }, nu = { b: 0, k: 0, kz: 0, l: 0, r: 0, lx: 0, rx: 0, buig: 0 };
+  st.doe = (wat, t) => { st.gebaar = wat; st.gt = t; };
   // Hopje in de loop, wiebel in rust.
   st.tik = (t, loop) => {
-    if (loop) { const h = Math.abs(Math.sin(t * 8.5 + st.fase)); lijf.position.y = h * 0.34; lijf.scale.set(1 - h * 0.05, 0.93 + h * 0.12, 1 - h * 0.05); lijf.rotation.z = Math.sin(t * 8.5 + st.fase) * 0.13; }
-    else { const s = Math.sin(t * 1.9 + st.fase); lijf.position.y = 0; lijf.scale.set(1 - s * 0.012, 1 + s * 0.018, 1 - s * 0.012); lijf.rotation.z = Math.sin(t * 0.9 + st.fase) * 0.035; }
+    const dt = Math.min(0.1, Math.max(0, t - st.vorig)), f = st.fase, w = st.gebaar, u = t - st.gt; st.vorig = t; st.land = false;
+    let hop = 0, sx = 1, sy = 1, rz = 0, b = st.blik, kn = st.knik, kz = 0, l = 0, r = 0, lx = 0, rx = 0, buig = 0;
+    if (loop) { // hopje: inzakken bij de landing, uitrekken in de lucht, hoofd en armen iets later
+      const p = t * 8.5 + f, h = Math.pow(Math.abs(Math.sin(p)), 0.85), neer = Math.pow(1 - h, 3); hop = h * 0.34; sy = 0.98 + h * 0.08 - neer * 0.1; sx = 1.01 - h * 0.05 + neer * 0.07; rz = Math.sin(p) * 0.12; buig = 0.08;
+      kn += Math.cos(p * 2 - 0.8) * 0.07; kz = -Math.sin(p - 0.5) * 0.09; lx = Math.sin(p) * 0.6; rx = -lx; l = r = 0.12 + h * 0.16; st.land = st.hv > 0.18 && h <= 0.18; st.hv = h;
+    } else { const s = Math.sin(t * 1.9 + f); sx = 1 - s * 0.012; sy = 1 + s * 0.018; rz = Math.sin(t * 0.9 + f) * 0.03; kn += Math.sin(t * 1.9 + f - 0.6) * 0.02; l = r = 0.04 + s * 0.03; }
+    if (w === 'praat') { const e = Math.min(1, u * 4); kn += Math.sin(t * 9 + f) * 0.07 * e; kz += Math.sin(t * 3.1 + f) * 0.09 * e; hop += Math.max(0, Math.sin(t * 6 + f)) * 0.05 * e; lx = (-0.55 + Math.sin(t * 4.3 + f) * 0.45) * e; rx = (-0.55 + Math.sin(t * 5.1 + f + 2) * 0.5) * e; l = r = 0.35 * e; }
+    if (w === 'juich') { const p = Math.abs(Math.sin(t * 5.2 + f)); hop = p * 0.55; sy = 0.92 + p * 0.14; sx = 1.05 - p * 0.08; l = 2.35 + Math.sin(t * 10.4 + f) * 0.3; r = 2.35 - Math.sin(t * 10.4 + f) * 0.3; kn = -0.22; }
+    if (w === 'droef') { kn = 0.2 + Math.sin(t * 1.4 + f) * 0.04; buig += 0.1; sy *= 0.97; l = r = 0; if (loop) { hop *= 0.4; lx *= 0.4; rx *= 0.4; } }
+    if (w === 'schrik') { const e = Math.exp(-u * 2.6), p = u < 0.42 ? Math.sin((u / 0.42) * Math.PI) : 0; hop = p * 0.5; sy = 1 + p * 0.12 - (u >= 0.42 ? e * 0.12 : 0); sx = 2 - sy; l = r = 1.7 * Math.min(1, e * 2); kn = -0.2 * e; }
+    if (w === 'zwaai') { r = 2.5 + Math.sin(t * 9) * 0.35; kz = 0.1; kn = 0.05; }
+    if (w === 'wijs') { rx = -1.35; r = 0.15; buig = 0.07; }
+    if (w === 'knik') kn += Math.max(0, Math.sin(u * 7)) * 0.3;
+    // Veren naar het doel, zodat niets schokt.
+    const v = (n, d, s) => (nu[n] += (d - nu[n]) * (1 - Math.exp(-dt * s)));
+    lijf.position.y = hop; lijf.scale.set(sx, sy, sx); lijf.rotation.z = rz; lijf.rotation.x = v('buig', buig, 6);
+    hoofd.rotation.set(v('k', kn, 14), v('b', b, 5), v('kz', kz, 12));
+    if (armen) { armen[0].rotation.set(v('lx', lx, 13), 0, -v('l', l, 13)); armen[1].rotation.set(v('rx', rx, 13), 0, v('r', r, 13)); }
+    const kn2 = (t * 0.29 + f * 1.7) % 1; leden.visible = kn2 < 0.035 || (kn2 > 0.07 && kn2 < 0.095 && f > 3) || (w === 'droef' && (t * 0.5 + f) % 1 < 0.2);
   };
   return st;
 }
