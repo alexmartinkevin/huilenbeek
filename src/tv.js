@@ -1,0 +1,81 @@
+// Het tv-scherm: het dorp, de teksten eroverheen en de spelleiding.
+import qrcode from 'qrcode-generator';
+import { Wereld, THREE } from './world/wereld.js';
+import { Regie } from './world/regie.js';
+import { Geluid } from './geluid.js';
+import { Spel, botZet } from './engine.js';
+import { ROLES } from './roles.js';
+import { el } from './telefoon.js';
+
+const KANT = { dorp: 'Het dorp is veilig', wolven: 'De wolven winnen', geliefden: 'De liefde wint', nar: 'De nar lacht het laatst', niemand: 'Huilenbeek is leeg' };
+const V = new THREE.Vector3();
+
+export class Tv {
+  constructor(wortel, { spel, code, adres, botTempo = 1, zonderKnop = false } = {}) {
+    this.spel = spel; this.code = code; this.botTempo = botTempo; const w = (this.wortel = wortel); w.classList.add('tv');
+    const cv = el('canvas'); this.laag = el('div', { class: 'laag' }); w.append(cv, this.laag);
+    const mk = (c, ...k) => { const e = el('div', { class: c }, ...k); this.laag.append(e); return e; };
+    this.labels = mk('labels'); this.titelEl = mk('titel', el('b'), el('span')); this.onderEl = mk('onder'); this.klokEl = mk('klok', el('b'), el('span')); this.kaartEl = mk('kaart'); this.lobbyEl = mk('lobby'); this.eindEl = mk('eind'); this.verbEl = mk('verbinding');
+    this.geluid = new Geluid(); this.wereld = new Wereld(cv, { kwaliteit: this.keuzeKwaliteit() }); this.regie = new Regie(this.wereld, this, this.geluid);
+    this.knopGeluid = el('button', { onclick: () => { this.geluid.zetAan(!this.geluid.aan); this.knopGeluid.textContent = this.geluid.aan ? 'Geluid uit' : 'Geluid aan'; } }, 'Geluid uit');
+    w.append(el('div', { class: 'tvknoppen' }, this.knopGeluid, el('button', { onclick: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()?.catch(() => {})) }, 'Volledig scherm')));
+    w.addEventListener('pointermove', () => { w.classList.add('muis'); clearTimeout(this.mt); this.mt = setTimeout(() => w.classList.remove('muis'), 2500); });
+    if (adres) { const q = qrcode(0, 'M'); q.addData(adres); q.make(); this.qr = q.createSvgTag({ cellSize: 4, margin: 10, scalable: true }).replace(/fill="white"/, 'fill="#f8ebcb"').replace(/fill="black"/, 'fill="#0b1233"'); this.adres = adres.replace(/^https?:\/\//, '').replace(/#.*/, '').replace(/\/$/, ''); }
+    new ResizeObserver(() => this.maat()).observe(w); this.maat(); this.t = performance.now(); this.lage = 0; this.beelden = 0;
+    if (!zonderKnop) { const g = el('div', { class: 'gordijn' }, el('div', {}, el('h1', {}, 'Nacht over Huilenbeek'), el('button', { class: 'knop', onclick: () => { this.geluid.start(); g.classList.add('weg'); setTimeout(() => g.remove(), 1100); if (this.wortel.classList.contains('groot')) document.documentElement.requestFullscreen?.()?.catch(() => {}); } }, 'Open het dorp'), el('p', {}, 'Zet het geluid van de tv aan.'))); w.append(g); }
+    spel.op(() => this.vernieuw()); this.vernieuw();
+    this.lus = () => { requestAnimationFrame(this.lus); this.beeld(); }; if (!window.__stap) requestAnimationFrame(this.lus);
+    setInterval(() => { spel.tik(); this.bots(); }, 250);
+  }
+  keuzeKwaliteit() { const q = new URLSearchParams(location.search).get('beeld'); if (q) return { laag: 0, midden: 1, hoog: 2 }[q] ?? 2; try { const v = localStorage.getItem('hb-beeld'); if (v != null) return +v; } catch {} return 2; }
+  maat() { const r = this.wortel.getBoundingClientRect(); if (r.width > 10) this.wereld.maat(Math.round(r.width), Math.round(r.height)); }
+
+  beeld(vast) {
+    const nu = performance.now(), dt = vast ?? Math.min(window.__maxdt || 0.06, ((nu - this.t) / 1000) * (window.__snel || 1)), echt = nu - this.t; this.t = nu; this.wereld.stap(dt); if (!window.__blind) this.wereld.teken(); this.zetLabels(); this.zetKlok();
+    // Trage tv of laptop: automatisch een stapje minder mooi.
+    if (!vast && !document.hidden) { this.beelden++; if (echt > 40) this.lage++; if (this.beelden === 150) { if (this.lage > 75 && this.wereld.kw > 0) { this.wereld.zetKwaliteit(this.wereld.kw - 1); try { localStorage.setItem('hb-beeld', this.wereld.kw); } catch {} } this.beelden = this.lage = 0; } }
+  }
+  vernieuw() {
+    const st = (this.st = this.spel.openbaar()), f = st.fase; if (this.aantal != null && st.spelers.length > this.aantal && f.naam === 'lobby') this.geluid.speel('erbij'); this.aantal = st.spelers.length; this.regie.update(st); this.lobby(st); this.eind(st);
+    this.klokEl.classList.toggle('aan', ['dag', 'stem', 'valk'].includes(f.naam)); const l = st.spelers.filter((p) => p.leeft).length; this.klokEl.children[1].textContent = f.naam === 'dag' ? `${st.klaar.length} van ${l} willen stemmen` : f.naam === 'stem' ? `${st.klaar.length} van ${l} hebben gestemd` : '';
+    try { if (!this.code) return; localStorage.setItem('hb-spel', JSON.stringify({ code: this.code, t: Date.now(), s: this.spel.s })); } catch {}
+  }
+
+  // ---------- door de regie gebruikt ----------
+  gezien(id) { this.spel.gezien(id); }
+  leeg() { clearTimeout(this.tt); this.titelEl.classList.remove('aan'); this.onderEl.classList.remove('aan'); this.kaart(null); this.tel = null; }
+  titel(a, b = '', duur = 4) { this.titelEl.children[0].textContent = a; this.titelEl.children[1].textContent = b; this.titelEl.classList.add('aan'); clearTimeout(this.tt); if (duur) this.tt = setTimeout(() => this.titelEl.classList.remove('aan'), duur * 1000); this.zeg(`${a}. ${b}`); }
+  onder(t) { this.onderEl.textContent = t; this.onderEl.classList.add('aan'); this.zeg(t); }
+  zeg(t) { if (!this.st?.opties.voorlezen || !window.speechSynthesis || !this.geluid.aan) return; const u = new SpeechSynthesisUtterance(t); u.lang = 'nl-NL'; u.rate = 0.92; u.pitch = 0.85; const s = speechSynthesis.getVoices().find((v) => v.lang.startsWith('nl')); if (s) u.voice = s; speechSynthesis.cancel(); speechSynthesis.speak(u); }
+  kaart(k) {
+    if (!k) return this.kaartEl.classList.remove('aan'); const R = ROLES[k.rol], b = el('div', { class: 'beeld' + (R ? '' : ' leeg') }, R ? null : '?'); if (R) b.style.backgroundImage = `url(${window.__img?.[`img/rol-${k.rol}.webp`] || `img/rol-${k.rol}.webp`})`; b.style.setProperty('--rk', k.kleur);
+    this.kaartEl.replaceChildren(b, el('h2', {}, k.naam), el('h3', {}, R ? R.naam : 'Rol blijft geheim'), el('p', {}, k.tekst)); this.kaartEl.classList.add('aan'); this.titelEl.classList.remove('aan'); this.zeg(`${k.naam}. ${R ? R.naam : ''}. ${k.tekst}`);
+  }
+  tellers(t) { this.tel = t; }
+
+  // ---------- lagen ----------
+  lobby(st) {
+    const aan = st.fase.naam === 'lobby'; this.lobbyEl.classList.toggle('aan', aan); if (!aan) return; const n = st.spelers.length, S = st.samenstelling, k = JSON.stringify([n, S, st.leider]); if (k === this.lk) return; this.lk = k;
+    const rol = [`${S.wolven} ${S.wolven === 1 ? 'weerwolf' : 'weerwolven'}`, ...S.bijzonder.map((r) => ROLES[r].naam.toLowerCase()), S.dorpelingen ? `${S.dorpelingen} ${S.dorpelingen === 1 ? 'dorpeling' : 'dorpelingen'}` : null].filter(Boolean), qr = el('div', { class: 'qr' }); if (this.qr) { const d = el('div'); d.innerHTML = this.qr; qr.append(d.firstChild, el('div', {}, el('div', { class: 'code' }, this.code), el('div', { class: 'url' }, 'Scan, of typ deze code op ' + this.adres))); }
+    this.lobbyEl.replaceChildren(el('div', { class: 'links' }, el('h1', {}, el('small', {}, 'Nacht over'), 'Huilenbeek'), this.qr ? qr : null, el('div', { class: 'wie' }, n === 0 ? 'Het dorp is nog leeg. Wie komt er wonen?' : n < 4 ? el('span', {}, el('b', {}, `${n} ${n === 1 ? 'bewoner' : 'bewoners'}`), `, er ${4 - n === 1 ? 'moet er nog 1' : `moeten er nog ${4 - n}`} bij.`) : el('span', {}, el('b', {}, `${n} bewoners`), ` met onder hen ${rol.slice(0, -1).join(', ')} en ${rol[rol.length - 1]}.`))));
+  }
+  eind(st) {
+    const aan = st.fase.naam === 'einde'; if (aan === this.ea) return; this.ea = aan; clearInterval(this.li); this.eindEl.classList.remove('aan'); if (!aan) return; const d = st.fase.data, log = el('div', { class: 'log' });
+    this.eindEl.replaceChildren(el('h1', {}, KANT[d.kant]), el('div', {}, log, el('div', { class: 'rij' }, st.spelers.map((p) => el('div', { class: d.winnaars.includes(p.id) ? null : 'uit', k: p.kleur }, el('img', { src: `img/rol-${p.rol}.webp`, alt: '' }), el('b', {}, p.naam), el('span', {}, ROLES[p.rol].naam))))));
+    this.zeg(KANT[d.kant]); setTimeout(() => this.ea && this.eindEl.classList.add('aan'), 1800); const r = st.log.map((l) => `Dag en nacht ${l.ronde}: ${l.tekst}`); if (d.speurneus) r.push(`Beste speurneus: ${st.spelers.find((p) => p.id === d.speurneus.id).naam} verdacht ${d.speurneus.raak} keer een echte wolf.`); let i = 0; const toon = () => { log.textContent = r[i++ % r.length] || ''; }; toon(); this.li = setInterval(toon, 4200);
+  }
+  zetLabels() {
+    const st = this.st, W = this.wereld, f = st.fase.naam, wijze = f === 'lobby' ? 'huis' : ['rollen', 'dag', 'stem', 'uitslag', 'valk', 'valkuit', 'ochtend', 'einde'].includes(f) ? 'pop' : null, gebruikt = new Set(), dichtbij = (d) => Math.max(0.75, Math.min(1.5, 26 / d));
+    for (const p of st.spelers) {
+      const q = W.poppen.get(p.id); let v = null; if (!q || !wijze) continue; if (wijze === 'huis' && q.huis.groei > 0.6) v = V.copy(q.huis.groep.position).setY(q.huis.groep.position.y + q.huis.hoog + 0.9); if (wijze === 'pop' && q.pop.g.visible) v = V.copy(q.pop.g.position).setY(q.pop.g.position.y + 2.95); if (!v) continue;
+      const s = W.naarScherm(v); if (s.z > 1 || s.x < -50 || s.x > W.w + 50) continue; gebruikt.add(p.id); let e = this.lm?.get(p.id); if (!e) { (this.lm ||= new Map()).set(p.id, (e = el('div', { class: 'label', k: p.kleur }, el('i'), el('span'), el('em')))); this.labels.append(e); }
+      if (e.children[1].textContent !== p.naam) e.children[1].textContent = p.naam; const n = this.tel?.[p.id]; const nt = n ? String(n) : ''; if (e.children[2].textContent !== nt) e.children[2].textContent = nt; e.children[2].style.display = n ? '' : 'none'; e.classList.toggle('klaar', ['rollen', 'dag', 'stem'].includes(f) && st.klaar.includes(p.id));
+      e.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) translate(-50%,-100%) scale(${dichtbij(s.d).toFixed(3)})`; e.style.zIndex = Math.round(1000 - s.d * 5); e.style.opacity = W.scherm.dicht > 0.3 || (this.kaartEl.classList.contains('aan') && s.x > W.w * 0.6) ? 0 : 1;
+    }
+    this.lm?.forEach((e, id) => { if (!gebruikt.has(id)) { e.style.opacity = 0; if (!st.spelers.some((p) => p.id === id)) { e.remove(); this.lm.delete(id); } } });
+  }
+  zetKlok() { const e = this.st.fase.eind; if (!e) return; const s = Math.max(0, Math.ceil((e - this.spel.now()) / 1000)), t = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; if (t !== this.kt) { this.kt = t; this.klokEl.children[0].textContent = t; const h = s <= 10; this.klokEl.classList.toggle('haast', h); if (h && s > 0 && this.klokEl.classList.contains('aan')) this.geluid.speel('tik'); } }
+  verbinding(n) { this.verbEl.textContent = n ? '' : 'Geen verbinding met internet. Telefoons kunnen nu niet meedoen.'; }
+  bots() { const s = this.spel, f = s.s.fase; for (const p of s.s.spelers) { if (!p.bot || f.klaar?.[p.id]) continue; const w = (f.naam === 'dag' ? 9 + Math.random() * 25 : 2 + Math.random() * 7) * this.botTempo; this.bt ||= {}; const k = p.id + f.id; this.bt[k] ??= Date.now() + w * 1000; if (Date.now() < this.bt[k]) continue; const z = botZet(s, p.id); if (z) { s.invoer(p.id, z); return; } } }
+}
+export { Spel };

@@ -1,0 +1,8 @@
+import esbuild from 'esbuild'; import fs from 'fs'; import http from 'http'; import path from 'path';
+const uit = 'dist'; fs.rmSync(uit, { recursive: true, force: true }); fs.mkdirSync(uit + '/lettertype', { recursive: true });
+for (const f of ['@fontsource/grenze-gotisch/files/grenze-gotisch-latin-600-normal.woff2', '@fontsource/alegreya-sans/files/alegreya-sans-latin-400-normal.woff2', '@fontsource/alegreya-sans/files/alegreya-sans-latin-700-normal.woff2']) fs.copyFileSync('node_modules/' + f, `${uit}/lettertype/${path.basename(f)}`);
+if (fs.existsSync('img')) fs.cpSync('img', uit + '/img', { recursive: true });
+await esbuild.build({ entryPoints: ['src/app.js'], bundle: true, splitting: true, format: 'esm', outdir: uit, minify: true, target: 'es2020', chunkNames: 'deel-[hash]', external: ['lettertype/*', 'img/*'], logLevel: 'warning', define: { global: 'globalThis' } });
+fs.copyFileSync('src/index.html', uit + '/index.html'); fs.writeFileSync(uit + '/.nojekyll', '');
+console.log('gebouwd', fs.readdirSync(uit).map((f) => `${f} ${(fs.statSync(`${uit}/${f}`).size / 1024) | 0}k`).join(', '));
+if (process.argv.includes('--serve')) { const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.woff2': 'font/woff2' }; http.createServer((q, r) => { const f = path.join(uit, decodeURIComponent(q.url.split('?')[0]).replace(/\/$/, '/index.html')); if (!f.startsWith(uit) || !fs.existsSync(f)) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', T[path.extname(f)] || 'application/octet-stream'); fs.createReadStream(f).pipe(r); }).listen(8123, () => console.log('http://localhost:8123')); }
