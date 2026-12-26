@@ -3,12 +3,12 @@ export const ROLES = {
   wolf: {
     naam: 'Weerwolf', kant: 'wolven', kleur: '#c8452f',
     kort: 'Je hoort bij de roedel.',
-    uitleg: 'Elke nacht kiest de roedel samen een huis, of de sterrentoren. Iedereen die daar is, sterft. Wie van jullie thuisblijft, heeft een alibi. Jullie winnen zodra er evenveel wolven als andere dorpelingen over zijn.',
+    uitleg: 'Elke nacht kiest de roedel samen een huis, of de sterrentoren. Iedereen die daar is, sterft. Wie van jullie iets anders doet, heeft een alibi. Jullie winnen zodra er evenveel wolven als andere dorpelingen over zijn.',
   },
   dorpeling: {
     naam: 'Dorpeling', kant: 'dorp', kleur: '#d9a441',
     kort: 'Je hebt alleen je gezond verstand.',
-    uitleg: 'Weet je ’s nachts het antwoord op de vraag, dan mag je in een huis gaan kijken wie er is. Maar komen de wolven daar ook, dan ben je er geweest. Je kunt ook thuis wakker blijven en zien wie er binnenkomt, maar dan telt je stem de volgende dag niet.',
+    uitleg: 'Kies elke nacht wat je doet: slapen, je thuis verstoppen of naar het huis van een ander gaan. Daar kom je alleen binnen als je een vraag goed hebt. Komen de wolven daar ook, dan ben je er geweest. Verstop je je, dan telt je stem de volgende dag niet.',
   },
   sterrenkijker: {
     naam: 'Sterrenkijker', kant: 'dorp', kleur: '#7fa8ff',

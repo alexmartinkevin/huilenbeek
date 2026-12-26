@@ -20,13 +20,24 @@ Stemmen is anoniem. De tv laat alleen zien hoeveel stemmen iemand kreeg. Wie de 
 
 ### De nacht
 
-0. Aan het begin van de nacht mag je kiezen om wakker te blijven. Je verstopt je dan in je eigen huis en ziet wie er binnenkomt. Niemand ziet jou, maar je doet die nacht niets anders, ook je gave niet. Komen de wolven, dan sterf je wel. De volgende dag telt je stem niet.
-1. Iedereen krijgt eerst een vraag over wat er al gebeurd is: een voordeur, een stemming, wie er weg is. Je hebt één kans.
-2. Goed? Dan mag je in een huis gaan kijken. Je ziet bij naam wie er is, maar niet welke rol iemand heeft. Fout? Dan slaap je thuis en merk je niets.
-3. De sterrenkijker kan naar de sterrentoren en de lantaarnwachter kan een huis bewaken, ook na een fout antwoord.
-4. De wolven gaan samen naar één huis en doden iedereen die daar is, of naar de sterrentoren, waar alleen de sterrenkijker gevaar loopt. Een wolf mag ook thuisblijven als alibi. Is er niemand, dan sterft er niemand.
-5. Waar de lantaarnwachter is, is iedereen veilig. De kruidenmenger kan één van de slachtoffers redden. Geliefden die niet op pad gaan, slapen samen in één huis.
-6. 's Ochtends hoort iedereen wie er dood is en waar diegene gevonden is.
+De nacht bestaat uit twee delen.
+
+**Deel 1: je plan.** Iedereen kiest tegelijk op de eigen telefoon:
+
+- slapen: je merkt niets;
+- je verstoppen in je eigen huis: je ziet wie er binnenkomt en niemand ziet jou, maar je stem telt de volgende dag niet;
+- naar het huis van een ander gaan: je ziet bij naam wie er is, maar niet welke rol iemand heeft;
+- je eigen gave: de sterrentoren, een huis bewaken of op jacht gaan.
+
+Daarna krijgt iedereen één vraag over wat er al gebeurd is. Alleen wie naar een ander wil, heeft het goede antwoord nodig. Fout betekent thuis slapen.
+
+**Deel 2: jouw nacht.** Zodra iedereen klaar is, ziet iedereen op de telefoon de beelden van de eigen nacht. Wat je ziet, hangt af van wat de anderen kozen. Daarna kiest de kruidenmenger een drankje, geesten sturen een raaf en de rest tikt aan wie ze verdenken.
+
+Verder geldt:
+
+1. De wolven gaan samen naar één huis en doden iedereen die daar is, of naar de sterrentoren, waar alleen de sterrenkijker gevaar loopt. Een wolf mag ook iets anders doen, als alibi. Is er niemand, dan sterft er niemand.
+2. Waar de lantaarnwachter is, is iedereen veilig. De kruidenmenger kan één van de slachtoffers redden. Geliefden die niet op pad gaan, slapen samen in één huis.
+3. 's Ochtends hoort iedereen wie er dood is en waar diegene gevonden is.
 
 ### Geesten en raven
 

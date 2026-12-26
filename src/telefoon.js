@@ -18,7 +18,7 @@ export class Telefoon {
   constructor(wortel, stuur, { bijNaam } = {}) { this.w = wortel; this.stuur = stuur; this.bijNaam = bijNaam; this.keus = []; this.st = null; this.status = 'verbinden'; this.gezienRol = false; this.teken(); this.tel = setInterval(() => this.klok(), 250); }
   zet(b) {
     const oud = this.st; this.eind = b.rest != null ? Date.now() + b.rest : null; this.st = b;
-    if (!oud || oud.fase.id !== b.fase.id) { this.keus = Array.isArray(b.ik?.keus) ? b.ik.keus : []; this.knop = null; this.wat = null; this.andereProoi = false; this.wijzig = false; if (b.fase.naam === 'rollen') this.gezienRol = false; this.lees = false; if (oud && ['kies', 'lied', 'brouw', 'stem', 'verkiezing'].includes(b.fase.naam)) navigator.vibrate?.(60); scrollTo?.(0, 0); }
+    if (!oud || oud.fase.id !== b.fase.id) { this.keus = Array.isArray(b.ik?.keus) ? b.ik.keus : []; this.knop = null; this.wat = null; this.anders = false; this.wijzig = false; if (b.fase.naam === 'rollen') this.gezienRol = false; this.lees = false; if (oud && ['kies', 'lied', 'brouw', 'stem', 'verkiezing'].includes(b.fase.naam)) navigator.vibrate?.(60); scrollTo?.(0, 0); }
     // Niet hertekenen terwijl iemand zijn kaart vasthoudt.
     const s = JSON.stringify([b.fase, b.spelers, b.klaar, b.ik, b.opties, b.leider, b.samenstelling, b.burgemeester]); if (s === this.vorig) return; this.vorig = s; if (this.vast) { this.straks = true; return; } this.teken();
   }
@@ -108,37 +108,39 @@ export class Telefoon {
   f_gekozen(b, ik) { const ben = b.fase.data.wie === ik.id; return ik.leeft ? this.kijk('Het dorp heeft gekozen', ben ? 'Kijk naar de tv. Na elke stemming krijg jij één geheim briefje op je telefoon.' : 'Kijk naar de tv.') : this.dood(b, ik); }
   f_nacht(b, ik) { return ik.leeft ? this.kijk('De nacht valt', 'Houd je telefoon bij de hand.') : this.dood(b, ik); }
   f_lied(b, ik) { return !ik.leeft ? this.dood(b, ik) : this.kiesScherm(b, ik, 'Kies er twee', ik.rol === 'speelman' ? 'Wie worden er vannacht verliefd? Je mag jezelf kiezen.' : 'Welke twee zouden een mooi stel zijn? Dit is alleen voor jou.'); }
-  // Eerst voor iedereen een vraag, daarna pas de keuze. Elk scherm is ongeveer even
-  // vol en iedereen tikt een paar keer, zodat een buur niets aan je telefoon ziet.
+  // Deel 1 van de nacht: iedereen kiest zelf wat hij doet, en krijgt daarna een vraag. De
+  // stappen zijn voor elke rol gelijk, zodat een buur niets aan je telefoon ziet.
   f_kies(b, ik) {
-    const geest = !ik.leeft, v = ik.vraag, k = ik.keus || {}, Q = v.quiz, naam = (id) => (id === 'toren' ? 'de sterrentoren' : this.p(id)?.naam), stuur = (o) => this.stuur({ soort: 'invoer', fase: b.fase.id, ...o }), kop = (t, u) => el('div', {}, el('h2', {}, t), u && el('p', { class: 'uitleg', style: 'margin-top:8px;min-height:0' }, u));
-    const klaar = 'Gekozen. Je mag nog wisselen tot de nacht verder gaat.';
-    if (k.wat === 'wakker') return el('main', {}, kop('Je blijft wakker', 'Je zit verstopt in je eigen huis en ziet straks wie er binnenkomt. Niemand ziet jou. Morgen slaap je, dus dan telt je stem niet.'), el('div', { class: 'keuzes' }, el('button', { type: 'button', onclick: () => stuur({ wakker: false }) }, 'Toch niet', el('small', {}, 'Terug naar de vraag.'))), el('p', { class: 'staat' }, klaar));
-    if (Q.goed == null) return el('main', {}, kop('Wat weet je nog?', geest ? 'Je hebt één kans. Zeg het antwoord niet hardop.' : 'Goed antwoord? Dan mag je op pad. Je hebt één kans.'), el('p', { class: 'quiz' }, Q.tekst), el('div', { class: 'keuzes' }, Q.opties.map((t, i) => el('button', { type: 'button', onclick: () => stuur({ antwoord: i }) }, t))), v.wakker ? el('div', { class: 'keuzes of' }, el('button', { type: 'button', onclick: () => stuur({ wakker: true }) }, 'Of blijf de hele nacht wakker', el('small', {}, 'Verstop je thuis en zie wie er binnenkomt. Je stem telt morgen niet.'))) : null);
-    const uitslag = Q.raak ? `Goed! Het was ‘${Q.opties[Q.goed]}’.` : `Helaas, het was ‘${Q.opties[Q.goed]}’.`, wolf = !!v.prooi;
+    const geest = !ik.leeft, v = ik.vraag, k = ik.keus || {}, Q = v.quiz, af = Q.goed != null, naam = (id) => (id === ik.id ? 'jezelf' : id === 'toren' ? 'de sterrentoren' : this.p(id)?.naam), stuur = (o) => this.stuur({ soort: 'invoer', fase: b.fase.id, ...o });
+    const huis = (id) => (id === 'toren' ? 'de sterrentoren' : id === ik.id ? 'je eigen huis' : `het huis van ${naam(id)}`), kop = (t, u) => el('div', {}, el('h2', {}, t), u && el('p', { class: 'uitleg', style: 'margin-top:8px;min-height:0' }, u));
+    const plan = { thuis: geest ? 'Op het kerkhof blijven' : 'Slapen', wakker: 'Verstopt thuis kijken', bezoek: `Naar ${huis(k.wie)}`, toren: `De sterren over ${naam(k.wie)}`, licht: `Waken bij ${huis(k.wie)}`, jacht: `Op jacht naar ${huis(k.wie)}` }[k.wat];
+    const strook = () => v.knoppen.length < 2 ? el('p', { class: 'strook' }, el('span', {}, 'Jouw plan: ', el('b', {}, plan))) : el('button', { type: 'button', class: 'strook', onclick: () => { this.anders = true; this.wat = null; this.teken(); } }, el('span', {}, 'Jouw plan: ', el('b', {}, plan)), el('em', {}, 'Wijzig'));
     const nest = v.nest && el('div', { class: 'nest' }, el('p', {}, `Waar slapen jij en ${naam(ik.geliefde)} vannacht? Jullie kiezen samen.`), el('div', {}, v.nest.slice().sort((x) => (x === ik.id ? -1 : 1)).map((x) => el('button', { type: 'button', class: ik.nest === x ? 'gekozen' : null, 'aria-pressed': String(ik.nest === x), onclick: () => stuur({ nest: x }) }, x === ik.id ? 'Bij mij' : `Bij ${naam(x)}`))));
-    if (wolf && (!k.prooi || this.andereProoi)) {
-      const stand = {}; for (const [w, op] of Object.entries(ik.roedelKeus || {})) if (w !== ik.id) stand[op] = stand[op] ? stand[op] + ', ' + naam(w) : naam(w);
-      const kies = (id) => { this.andereProoi = false; stuur({ prooi: id }); this.teken(); }; this.keus = k.prooi ? [k.prooi] : [];
-      return el('main', {}, kop('Welk huis?', `${uitslag} Kies bij wie de roedel binnenvalt. Iedereen die daar is, sterft.`), this.raster(b, { uit: v.prooi.filter((x) => x !== 'toren') }, { stand, kies }), v.prooi.includes('toren') ? el('div', { class: 'keuzes' }, el('button', { type: 'button', class: k.prooi === 'toren' ? 'gekozen' : null, onclick: () => kies('toren') }, 'Naar de sterrentoren', el('small', {}, (stand.toren ? `Gekozen door ${stand.toren}. ` : '') + 'Is de sterrenkijker daar, dan sterft die.'))) : null, nest);
+    if (k.wat && !this.anders) {
+      if (!af) return el('main', {}, kop('Wat weet je nog?', k.wat === 'bezoek' ? 'Alleen met een goed antwoord kom je binnen. Je hebt één kans.' : 'Iedereen krijgt een vraag. Jouw plan gaat door, ook als je het mis hebt.'), strook(), el('p', { class: 'quiz' }, Q.tekst), el('div', { class: 'keuzes' }, Q.opties.map((t, i) => el('button', { type: 'button', onclick: () => stuur({ antwoord: i }) }, t))));
+      const roedel = Object.entries(ik.roedelKeus || {}).filter(([w]) => w !== ik.id).map(([w, op]) => el('p', {}, `${naam(w)} wil naar ${huis(op)}.`));
+      return el('main', {}, kop('Je plan ligt klaar', `${Q.raak ? 'Goed!' : 'Helaas.'} Het was ‘${Q.opties[Q.goed]}’.${k.mis && k.wat === 'thuis' ? ` Je mag vannacht geen huis in, dus je blijft ${geest ? 'op het kerkhof' : 'thuis'}.` : ''}`), strook(), roedel, nest, el('p', { class: 'staat' }, `${b.klaar.filter((x) => this.p(x)?.leeft).length} van ${b.spelers.filter((p) => p.leeft).length} zijn klaar. Zodra iedereen zover is, zie je hoe jouw nacht verliep.`));
     }
-    if (geest && v.knoppen.length === 1) return el('main', {}, kop('Je blijft op het kerkhof', `${uitslag} Je mag vannacht geen huis in.`), el('div', { class: 'keuzes' }, el('button', { type: 'button', class: ik.klaar ? 'gekozen' : null, onclick: () => stuur({ wat: 'thuis' }) }, 'Wacht op de rest', el('small', {}, 'Straks stuur je nog wel een raaf.'))));
-    // Wie thuisblijft zonder gave, tikt ook iemand aan. Anders valt een fout antwoord op.
-    if (v.knoppen.length === 1) return el('main', {}, kop('Je blijft thuis', `${uitslag} Je mag vannacht niet op pad.`), nest, el('p', {}, 'Tik een gezicht aan, dan ziet niemand dat jij niets te kiezen hebt.'), this.raster(b, v, { kies: (id) => { this.keus = [id]; stuur({ wat: 'thuis' }); this.teken(); } }), el('p', { class: 'staat' }, ik.klaar ? 'Klaar. Wacht op de rest.' : 'Het maakt niet uit wie.'));
-    const nu = this.wat ?? k.wat, wie = nu === k.wat ? k.wie : null, T = {
-      bezoek: ['Ga in een huis kijken', 'Je ziet wie er vannacht zijn. Komen de wolven daar ook, dan sterf je.'],
-      thuis: [v.nest ? 'Blijf binnen' : 'Blijf thuis', wolf ? 'Dan heb je een alibi. Gaat er niemand, dan gebeurt er niets.' : 'Je slaapt en merkt niets.'],
+    const nu = this.wat ?? k.wat, wie = nu === k.wat ? k.wie : null, wolf = !!v.prooi, stand = {};
+    if (wolf) for (const [w, op] of Object.entries(ik.roedelKeus || {})) if (w !== ik.id) stand[op] = stand[op] ? `${stand[op]}, ${naam(w)}` : naam(w);
+    const T = {
+      thuis: geest ? ['Blijf op het kerkhof', 'Je ziet vannacht niets.'] : [v.nest ? 'Blijf slapen, samen' : 'Blijf slapen', wolf ? 'Dan heb je een alibi. Gaat er niemand op jacht, dan gebeurt er niets.' : 'Je merkt niets van wat er gebeurt.'],
+      wakker: ['Verstop je in je eigen huis', 'Je ziet wie er binnenkomt en niemand ziet jou. Je stem telt morgen niet.'],
+      bezoek: geest ? ['Zweef een huis in', 'Je ziet wie er vannacht zijn. Niemand ziet jou.'] : ['Ga naar het huis van een ander', 'Je ziet wie er zijn. ' + (wolf ? 'Je gaat dan niet mee op jacht.' : 'Komen de wolven daar ook, dan sterf je.')],
       toren: ['Ga naar de sterrentoren', 'Je ziet of iemand een wolf is. Komen de wolven ook, dan sterf je.'],
-      licht: ['Bewaak een huis', 'Iedereen die daar is, is veilig.' + (ik.laatsteLicht && this.p(ik.laatsteLicht)?.leeft ? ` Niet weer bij ${ik.laatsteLicht === ik.id ? 'jezelf' : naam(ik.laatsteLicht)}.` : '')],
-      ...(geest && { bezoek: ['Zweef een huis in', 'Je ziet wie er vannacht zijn. Niemand ziet jou.'], thuis: ['Blijf op het kerkhof', 'Je ziet vannacht niets.'] }),
-      jacht: ['Ga mee op jacht', `De roedel gaat naar ${k.prooi === 'toren' ? 'de sterrentoren' : 'het huis van ' + naam(k.prooi)}.`],
+      licht: ['Bewaak een huis', 'Iedereen die daar is, is veilig.' + (ik.laatsteLicht && this.p(ik.laatsteLicht)?.leeft ? ` Niet weer bij ${naam(ik.laatsteLicht)}.` : '')],
+      jacht: ['Ga op jacht', 'De roedel valt één huis binnen. Iedereen die daar is, sterft.'],
     };
-    const lijstVan = { bezoek: v.uit, toren: v.uit, licht: v.licht }[nu], m = el('main', {}, kop('Waar ga je heen?', uitslag + (Q.raak || wolf || geest ? '' : ' Jouw gave werkt toch.')));
-    if (wolf) m.append(el('button', { type: 'button', class: 'strook', onclick: () => { this.andereProoi = true; this.teken(); } }, el('span', {}, 'Jouw keuze: ', el('b', {}, naam(k.prooi))), el('em', {}, 'Wijzig')));
+    const kies = (o) => { this.anders = false; this.wat = null; stuur(o); this.teken(); }, lijstVan = { bezoek: v.uit, toren: v.uit, licht: v.licht, jacht: v.prooi }[nu];
+    const m = el('main', {}, kop('Wat doe je vannacht?', 'Iedereen kiest nu voor zichzelf. Houd je scherm voor jezelf.'), el('div', { class: 'keuzes' }, v.knoppen.map((x) => el('button', { type: 'button', class: nu === x ? 'gekozen' : null, 'aria-pressed': String(nu === x), onclick: () => { if (x === 'thuis' || x === 'wakker') return kies({ wat: x }); this.wat = x; this.teken(); this.w.querySelector('.wie')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, T[x][0], el('small', {}, T[x][1])))));
+    if (lijstVan) {
+      this.keus = wie ? [wie] : [];
+      m.append(el('div', { class: 'wie' }, el('p', {}, { bezoek: 'Bij wie ga je kijken?', toren: 'Over wie vraag je de sterren iets?', licht: 'Welk huis bewaak je?', jacht: 'Bij wie valt de roedel binnen?' }[nu]), this.raster(b, { uit: lijstVan.filter((x) => x !== 'toren') }, { stand: nu === 'jacht' ? stand : {}, kies: (id) => kies({ wat: nu, wie: id }) }),
+        lijstVan.includes('toren') ? el('div', { class: 'keuzes' }, el('button', { type: 'button', class: wie === 'toren' ? 'gekozen' : null, onclick: () => kies({ wat: nu, wie: 'toren' }) }, 'Naar de sterrentoren', el('small', {}, (stand.toren ? `Gekozen door ${stand.toren}. ` : '') + 'Is de sterrenkijker daar, dan sterft die.'))) : null));
+    }
     if (nest) m.append(nest);
-    m.append(el('div', { class: 'keuzes' }, v.knoppen.map((x) => el('button', { type: 'button', class: nu === x ? 'gekozen' : null, 'aria-pressed': String(nu === x), onclick: () => { const los = x === 'jacht' || x === 'thuis'; this.wat = x; if (los) stuur({ wat: x }); this.teken(); if (!los) this.w.querySelector('.raster')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, T[x][0], el('small', {}, T[x][1])))));
-    if (lijstVan) { this.keus = wie ? [wie] : []; m.append(this.raster(b, { uit: lijstVan }, { kies: (id) => { stuur({ wat: nu, wie: id }); this.teken(); } })); }
-    m.append(el('p', { class: 'staat' }, lijstVan && !wie ? 'Tik op wie je bedoelt.' : ik.klaar ? klaar : 'Kies wat je vannacht doet.')); return m;
+    if (this.anders) m.append(el('button', { type: 'button', class: 'knop stil', onclick: () => { this.anders = false; this.wat = null; this.teken(); } }, 'Houd mijn plan'));
+    return m;
   }
   // Notities van één nacht, of van alle nachten met de nieuwste bovenaan.
   notities(b, ik, ronde) {
@@ -155,8 +157,10 @@ export class Telefoon {
     if (ik.rol === 'kruidenmenger' && ik.leeft && ik.prooi) eerst.push(ik.prooi.length ? `De wolven grepen ${lijst(ik.prooi.map(naam))}, ${waar(ik.doel, (x) => (x === ik.id ? 'jou' : naam(x)), ik.prooi.length === 1 ? ik.prooi[0] : null)}.` : 'Vannacht viel er niemand ten prooi.');
     if (ik.geliefde && b.ronde === 1) eerst.push(`Je bent verliefd op ${naam(ik.geliefde)}.`);
     // Voor iedereen even lang, even licht en zonder geluid. Wie loslaat, kijkt straks verder waar hij was.
-    if (this.filmFase !== b.fase.id) { this.filmFase = b.fase.id; this.film = new Nachtfilm({ notities: (ik.notities || []).filter((n) => n.ronde === b.ronde), ster: ik.ster, eerst, geest: !ik.leeft, ik: this.p(ik.id), speler: (id) => this.p(id), zin: (n) => zin(n, (id) => (id === ik.id ? 'jou' : this.p(id)?.naam || '?')) }); }
-    const film = this.film, vak = this.vasthoud('button', { class: 'geheim' }, el('b', {}, film.klaar ? 'Houd vast om nog eens te kijken' : film.t ? 'Houd vast om verder te kijken' : 'Houd vast: wat zag je vannacht?'), (aan) => { this.w.querySelector('.film')?.remove(); if (aan) this.w.append(film.begin()); else { film.stop(); vak.firstChild.textContent = film.klaar ? 'Houd vast om nog eens te kijken' : 'Houd vast om verder te kijken'; } });
+    if (this.filmFase !== b.fase.id) { this.filmFase = b.fase.id; this.gezienFilm = null; this.film = new Nachtfilm({ notities: (ik.notities || []).filter((n) => n.ronde === b.ronde), ster: ik.ster, eerst, geest: !ik.leeft, ik: this.p(ik.id), speler: (id) => this.p(id), zin: (n) => zin(n, (id) => (id === ik.id ? 'jou' : this.p(id)?.naam || '?')) }); }
+    const film = this.film, vak = this.vasthoud('button', { class: 'geheim' }, el('b', {}, film.klaar ? 'Houd vast om nog eens te kijken' : film.t ? 'Houd vast om verder te kijken' : 'Houd vast: wat zag je vannacht?'), (aan) => { this.w.querySelector('.film')?.remove(); if (aan) this.w.append(film.begin()); else { film.stop(); if ((film.klaar || film.alles) && !this.gezienFilm) { this.gezienFilm = b.fase.id; return this.teken(); } vak.querySelector('b').textContent = film.klaar ? 'Houd vast om nog eens te kijken' : 'Houd vast om verder te kijken'; } });
+    // Eerst de beelden, daarna pas de keuze. Ook dat gaat voor iedereen gelijk.
+    if (!this.gezienFilm) { vak.classList.add('groot'); vak.prepend(el('i', { class: 'nachtmaan' })); return el('main', {}, el('div', {}, el('h2', {}, 'Zo verliep jouw nacht'), el('p', { class: 'uitleg', style: 'margin-top:8px;min-height:0' }, 'Iedereen is klaar. Houd vast en kijk wat je hebt gezien. Laat niemand meekijken.')), vak); }
     const m = el('main', {}, el('h2', {}, 'Midden in de nacht'), vak);
     if (v.soort === 'brouw') {
       const T = { red: ik.prooi.length > 1 ? 'Red één van hen' : `Red ${ik.prooi[0] === ik.id ? 'jezelf' : naam(ik.prooi[0])}`, gif: 'Geef iemand gif', niets: 'Doe vannacht niets' }, nu = this.knop ?? ik.keus?.[0], kies = (k) => { this.knop = k; const een = k === 'red' && v.red.length === 1; if (een) this.stuur({ soort: 'invoer', fase: b.fase.id, knop: k, doel: v.red[0] }); else if (k !== 'niets') this.keus = []; else this.stuur({ soort: 'invoer', fase: b.fase.id, knop: k }); this.teken(); };

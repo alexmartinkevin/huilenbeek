@@ -58,7 +58,7 @@ export class Nachtfilm {
   }
   begin() {
     const v = document.createElement('div'); v.className = 'blad film'; v.append(this.c, this.regels); if (this.klaar) { this.t = 0; this.klaar = false; this.alles = true; }
-    let vorig = performance.now(); const lus = (nu) => { this.af = requestAnimationFrame(lus); this.t = Math.min(DUUR * 3 + 0.01, this.t + Math.min(0.1, (nu - vorig) / 1000)); vorig = nu; this.teken(); }; this.af = requestAnimationFrame(lus); this.teken(); return v;
+    let vorig = performance.now(); const lus = (nu) => { this.af = requestAnimationFrame(lus); this.t = Math.min(DUUR * 3 + 0.01, this.t + Math.max(0, Math.min(0.1, (nu - vorig) / 1000))); vorig = nu; this.teken(); }; this.af = requestAnimationFrame(lus); this.teken(); return v;
   }
   stop() { cancelAnimationFrame(this.af); }
   schrijf(n) {

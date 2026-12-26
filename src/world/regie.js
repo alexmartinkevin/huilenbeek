@@ -115,18 +115,24 @@ export class Regie {
   }
   heeft(rol) { return this.st.samenstelling.bijzonder.includes(rol) && !this.st.spelers.some((p) => !p.leeft && p.rol === rol); }
   async s_lied(s) { this.nachtBasis(); await this.f_speelman(s); this.gezien(); await this.rustig(s); }
+  // Deel 1: iedereen maakt een plan. Het dorp slaapt nog, dus er is niets te zien dat iets verraadt.
   async s_kies(s) {
+    this.nachtBasis(); this.ui.titel('Wat doe jij vannacht?', 'Maak je plan op je telefoon. Zodra iedereen klaar is, begint de nacht.', 6);
+    await this.rustig(s, 'Achter elke deur maakt iemand een plan.');
+  }
+  // Deel 2: de nacht speelt zich af. Ieders eigen beelden staan op de telefoon; de tv toont alleen
+  // vaste plekken. Eén gave per nacht, op volgorde van de ronde: zo blijft het kort en verraadt het niets.
+  async s_brouw(s) {
     this.nachtBasis(); await this.f_schimmen(s);
-    // Om en om, op vaste nachten: zo blijft het kort en verraadt de volgorde niets.
-    if (this.st.ronde % 2 && this.heeft('sterrenkijker')) await this.f_sterren(s); else if (this.heeft('lantaarnwachter')) await this.f_wachter(s);
+    const G = [['sterrenkijker', 'f_sterren'], ['lantaarnwachter', 'f_wachter'], ['kruidenmenger', 'f_kruiden']].filter(([r]) => this.heeft(r));
+    if (G.length) await this[G[(this.st.ronde - 1) % G.length][1]](s);
     await this.f_wolven(s); this.gezien(); await this.rustig(s);
   }
-  async s_brouw(s) { this.nachtBasis(); if (this.heeft('kruidenmenger')) await this.f_kruiden(s); else { this.ui.onder('Het dorp droomt.'); await s.shot({ p: [-10, 9, 34], l: [-3, 6, -10], f: 34 }, 7); } this.gezien(); await this.rustig(s); }
   nachtBasis() { const W = this.w; W.allesBinnen(); W.naarTijd('nacht', 0.5); this.ramen(0.85); this.g.muziek('nacht'); }
   // Als er nog iemand kiest: rustige beelden van het slapende dorp.
-  async rustig(s) {
+  async rustig(s, tekst = 'Het dorp slaapt. Nog niet iedereen heeft gekozen.') {
     const W = this.w, B = [[{ p: [-14, 5, 24], l: [-3, 4, -6], f: 36 }, { p: [-6, 7, 28], l: [-2, 5, -8], f: 36 }], [{ p: [3, 26, 40], l: [0, 1, -4], f: 34 }, { p: [-3, 24, 42], l: [0, 2, -5], f: 34 }], [{ p: [-22, 9, 6], l: [-34, 9, -19], f: 40 }, { p: [-19, 10, 7], l: [-33, 10, -19], f: 40 }], [{ p: [12, 3.2, 27], l: [2, 3, 6], f: 38 }, { p: [7, 3.6, 28], l: [0, 3.4, 4], f: 38 }]];
-    await s.knip(B[0][0], () => this.schoon2()); this.ui.onder('Het dorp slaapt. Nog niet iedereen heeft gekozen.');
+    await s.knip(B[0][0], () => this.schoon2()); this.ui.onder(tekst);
     for (let i = 0; s.nu(); i++) { await s.shot(B[i % 4][1], 9, (k) => k); await s.knip(B[(i + 1) % 4][0]); }
   }
   schoon2() { const W = this.w; [W.wachter, W.speelman, W.kruiden, ...W.schimmen, ...W.wolven].forEach((f) => { f.g.visible = false; f.loopId = (f.loopId || 0) + 1; f.loop = 0; }); W.extra.intensity = 0; W.beeld.zet(0); W.toren.zetOpen(0); if (W.scherm.bloed) W.scherm.bloed = 0; if (W.tijdNu === 'rood') W.naarTijd('nacht', 0.1); W.zetLampen(1); W.vuurdoel = 1; }
