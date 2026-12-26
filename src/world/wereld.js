@@ -10,20 +10,22 @@ import { maakGrond, maakPlein, maakRots, maakNatuur, hoogte, beekZ, PAD_X, TOREN
 import { maakHuis, PLEKKEN } from './huis.js';
 import * as G from './gebouwen.js';
 import { maakPop, maakWolf, maakWachter, maakSpeelman, maakKruidenvrouw, maakSchim, maakValk, maakRaaf, maakSpook, maakPodium, maakGraf } from './figuren.js';
-import { maakLucht, MAAN } from './lucht.js';
+import { maakLucht, MAAN, OCHTENDZON } from './lucht.js';
 import { maakAankleding, AANKLEED_PLEK } from './aankleding.js';
 import { maakFx } from './fx.js';
 
 const KLEURPAS = {
-  uniforms: { tDiffuse: { value: null }, t: { value: 0 }, px: { value: new THREE.Vector2() }, scherp: { value: 1 }, midden: { value: 0.52 }, vig: { value: 1 }, dicht: { value: 0 }, bloed: { value: 0 }, nacht: { value: 1 } },
+  uniforms: { tDiffuse: { value: null }, t: { value: 0 }, px: { value: new THREE.Vector2() }, scherp: { value: 1 }, midden: { value: 0.52 }, vig: { value: 1 }, dicht: { value: 0 }, bloed: { value: 0 }, nacht: { value: 1 }, bron: { value: new THREE.Vector2() }, straal: { value: 0 }, straalkl: { value: new THREE.Color() }, stappen: { value: 14 } },
   vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-  fragmentShader: `varying vec2 u; uniform sampler2D tDiffuse; uniform float t,scherp,midden,vig,dicht,bloed,nacht; uniform vec2 px;
+  fragmentShader: `varying vec2 u; uniform sampler2D tDiffuse; uniform float t,scherp,midden,vig,dicht,bloed,nacht,straal,stappen; uniform vec2 px,bron; uniform vec3 straalkl;
   void main(){
     float b=smoothstep(.2,.56,abs(u.y-midden))*scherp; vec3 c=texture2D(tDiffuse,u).rgb;
     if(b>.02){ float w=1.; for(int i=0;i<14;i++){ float a=float(i)*2.4, r=sqrt(float(i)+.6)*1.35*b; c+=texture2D(tDiffuse,u+vec2(cos(a),sin(a))*r*px).rgb; w+=1.; } c/=w; }
-    float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,1.14);
-    c=mix(c,c*c*(3.-2.*c),.28); c+=vec3(.012,.008,.03)*(1.-l)*nacht;
-    vec2 q=u-.5; q.x*=1.05; float v=smoothstep(.86,.28,length(q)*1.05); c*=mix(1.,mix(.66,.42,nacht)+mix(.34,.58,nacht)*v,vig);
+    // lichtbundels: het licht van zon of maan strijkt langs bomen en torens
+    if(straal>.01){ float ra=px.y/px.x, s=0., j=fract(sin(dot(u,vec2(12.9898,78.233)))*43758.5453); for(int i=0;i<18;i++){ if(float(i)>=stappen) break; vec2 q=mix(u,bron,(float(i)+j)/stappen*.92), d=(q-bron)*vec2(ra,1.); if(q.y>1.||q.x<0.||q.x>1.) continue; s+=smoothstep(.45,1.,dot(texture2D(tDiffuse,q).rgb,vec3(.4,.45,.15)))*exp(-dot(d,d)*26.); } vec2 e=(u-bron)*vec2(ra,1.); c+=straalkl*(s/stappen)*straal*exp(-length(e)*1.7)*(1.-c*.75); }
+    float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,mix(1.2,1.16,nacht));
+    c=mix(c,c*c*(3.-2.*c),mix(.42,.28,nacht)); c+=vec3(.012,.008,.03)*(1.-l)*nacht;
+    vec2 q=u-.5; q.x*=1.05; float v=smoothstep(.86,.28,length(q)*1.05); c*=mix(vec3(1.),mix(mix(vec3(.72,.74,.86),vec3(.42,.42,.46),nacht),vec3(1.),v),vig);
     c=mix(c,c*vec3(1.12,.62,.62),bloed*.5);
     c+=(fract(sin(dot(u*vec2(1920.,1080.)+t,vec2(12.9898,78.233)))*43758.5453)-.5)*.018;
     // overgang: een zachte ronde opening die dichttrekt en weer opengaat, als een ouderwets prentenboek
@@ -52,7 +54,7 @@ export class Wereld {
     this.kerk = G.maakKerk(); this.molen = G.maakMolen(); this.toren = G.maakToren(); this.hut = G.maakHut(); this.brug = G.maakBrug(); this.poort = G.maakPoort(); this.vuur = G.maakBron(); this.hof = G.maakHof();
     s.add(...[this.kerk, this.molen, this.toren, this.hut, this.brug, this.poort, this.vuur, this.hof].map((q) => q.groep));
     const verboden = [...PLEKKEN.map((p) => ({ x: p.x, z: p.z, r: 4.1 })), { ...TOREN, r: 5.5 }, { ...MOLEN, r: 6.5 }, { x: KERK.x + 1, z: KERK.z - 3, r: 9 }, { ...HUT, r: 5.5 }, { x: HUT.x - 4, z: HUT.z + 2, r: 4 }, { ...HOF, r: 7.2 }, { ...ROTS, r: 11 }, { x: ROTS.x + 3, z: ROTS.z + 11, r: 8 }, { x: ROTS.x + 5.5, z: ROTS.z + 20, r: 5 }, { x: PAD_X, z: 28, r: 5 }, ...AANKLEED_PLEK];
-    s.add(maakNatuur(verboden));
+    s.add((this.natuur = maakNatuur(verboden)));
     this.kleed = maakAankleding(); s.add(this.kleed.groep);
     this.lantaarns = [[-9.3, 6.6, 2.4], [9.6, 6.2, 0.9], [-10.6, -3.6, 3.6], [10.6, -3.6, -0.5], [-5.2, 16.2, 0.5], [6.8, 15.8, 3.14]].map(([x, z, a], i) => { const l = G.maakLantaarn(maakRng(i)); l.groep.position.set(x, hoogte(x, z), z); l.groep.rotation.y = a; s.add(l.groep); return l; });
     this.linde = G.maakLinde(); this.linde.position.set(-20.5, 0, 15.5); s.add(this.linde);
@@ -75,10 +77,10 @@ export class Wereld {
   }
 
   zetKwaliteit(k) {
-    this.kw = k; const r = this.renderer; r.setPixelRatio(Math.min(window.devicePixelRatio || 1, k === 2 ? 1.5 : 1) * (k === 0 ? 0.66 : 1));
+    this.kw = k; this.natuur.userData.dichtheid(k); const r = this.renderer; r.setPixelRatio(Math.min(window.devicePixelRatio || 1, k === 2 ? 1.5 : 1) * (k === 0 ? 0.66 : 1));
     this.lucht.zon.shadow.mapSize.setScalar(k === 2 ? 3072 : k === 1 ? 2048 : 1024); this.lucht.zon.shadow.map?.dispose(); this.lucht.zon.shadow.map = null;
     this.comp?.dispose();
-    const c = (this.comp = new EffectComposer(r, new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType, samples: k ? 4 : 0 })));
+    const c = (this.comp = new EffectComposer(r, new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType, samples: k ? 4 : 2 })));
     c.addPass(new RenderPass(this.scene, this.cam)); this.bloom = new UnrealBloomPass(new THREE.Vector2(16, 16), 0.42, 0.75, 0.82); c.addPass(this.bloom); c.addPass(new OutputPass()); this.nab = new ShaderPass(KLEURPAS); c.addPass(this.nab);
     this.maat(this.w || 1280, this.h || 720);
   }
@@ -207,7 +209,7 @@ export class Wereld {
     this.blikken(t); this.vogels.tik(t, n);
     this.wolven.forEach((w, i) => { if (!w.g.visible) return; w.tik(dt, t + i * 0.37, w.loop || 0); const P = w.g.position, r = w.g.rotation.y, s = w.g.scale.x;
       if (w.loop === 2 && Math.random() < dt * 26) this.fx.rook({ x: P.x + (Math.random() - 0.5), y: P.y + 0.1, z: P.z + (Math.random() - 0.5), vx: -Math.sin(r) * 1.5, vz: -Math.cos(r) * 1.5, vy: 0.7, rem: 1.6, kleur: '#7a5566', maat: 0.5, maat2: 1.9, leven: 0.9, a: 0.3, vorm: 1, draai: Math.random() * 6 });
-      if (w.loop !== 2 && Math.sin(t * 2.6 + i * 2) > 0.55 && Math.random() < dt * 22) { const v = w.nek.getWorldPosition(this.tmp ||= new THREE.Vector3()); this.fx.rook({ x: v.x + Math.sin(r) * 0.8 * s, y: v.y - 0.1, z: v.z + Math.cos(r) * 0.8 * s, vx: Math.sin(r) * 0.9, vz: Math.cos(r) * 0.9, vy: 0.3, rem: 1.4, kleur: '#c9c3e6', maat: 0.16, maat2: 0.85, leven: 1.1, a: 0.1, vorm: 1, draai: Math.random() * 6 }); } }); if (this.valk.g.visible) this.valk.tik(t); this.raven.forEach((r) => r.tik(t)); this.vertrek?.forEach((r) => r.tik(t));
+      if (w.loop !== 2 && Math.sin(t * 2.6 + i * 2) > 0.55 && Math.random() < dt * 22) { const v = w.nek.getWorldPosition(this.tmp ||= new THREE.Vector3()); this.fx.rook({ x: v.x + Math.sin(r) * 0.8 * s, y: v.y - 0.1, z: v.z + Math.cos(r) * 0.8 * s, vx: Math.sin(r) * 0.9, vz: Math.cos(r) * 0.9, vy: 0.3, rem: 1.4, kleur: '#c9c3e6', maat: 0.14, maat2: 0.8, leven: 1.1, a: 0.045, vorm: 1, draai: Math.random() * 6 }); } }); if (this.valk.g.visible) this.valk.tik(t); this.raven.forEach((r) => r.tik(t)); this.vertrek?.forEach((r) => r.tik(t));
     this.beeld.tik(t); this.kleed.tik(t, n); if (this.podium.g.visible) this.podium.tik(t);
     this.fx.H(this.h * this.renderer.getPixelRatio() / (2 * Math.tan((this.cam.fov * Math.PI) / 360))); this.fx.tik(dt, t, n, this.wind, this.cam.position);
     L.pas(this.scene, t, this.renderer, LICHT.uRand.value); L.u.bloed.value = this.scherm.bloed;
@@ -217,7 +219,9 @@ export class Wereld {
     if (this.schud > 0.001) { this.cam.position.x += (Math.random() - 0.5) * this.schud; this.cam.position.y += (Math.random() - 0.5) * this.schud; this.schud *= Math.exp(-dt * 3); }
     // op een smal of staand scherm verder uitzoomen
     this.cam.fov = this.cam.aspect < 1.6 ? 2 * Math.atan(Math.tan((c.f * Math.PI) / 360) * (1.6 / this.cam.aspect)) * 180 / Math.PI : c.f; this.cam.updateProjectionMatrix(); this.cam.lookAt(c.l); this.cam.updateMatrixWorld();
-    const u = this.nab.uniforms; u.t.value = t % 10; u.dicht.value = this.scherm.dicht; u.bloed.value = this.scherm.bloed; u.nacht.value = n; u.scherp.value = glad(9, 42, c.p.distanceTo(c.l)); this.bloom.strength = lerp(0.1, 0.46, n); this.bloom.threshold = lerp(1.0, 0.92, n);
+    const u = this.nab.uniforms; u.t.value = t % 10; u.dicht.value = this.scherm.dicht; u.bloed.value = this.scherm.bloed; u.nacht.value = n; u.scherp.value = glad(9, 42, c.p.distanceTo(c.l)); this.bloom.strength = lerp(0.14, 0.46, Math.min(1, n * 1.5)); this.bloom.threshold = lerp(1.0, 0.92, n);
+    // waar staat de zon of de maan op het scherm?
+    const lg = L.nu.laag, br = (this.tmp3 ||= new THREE.Vector3()).copy(lg > 0.4 ? OCHTENDZON : MAAN).multiplyScalar(300).add(this.cam.position).project(this.cam), voor = br.z < 1 ? glad(1.5, 0.9, Math.max(Math.abs(br.x), Math.abs(br.y))) : 0; u.bron.value.set(br.x * 0.5 + 0.5, br.y * 0.5 + 0.5); u.straal.value = this.kw ? voor * Math.max(lg * 0.75, glad(0.6, 1, n) * 0.2) : 0; u.straalkl.value.set(lg > 0.4 ? '#ffb866' : this.tijdNu === 'rood' ? '#ff8a70' : '#b9ccff'); u.stappen.value = this.kw === 2 ? 18 : 10;
   }
   teken() { const s = this.renderer.shadowMap; this.nr = (this.nr || 0) + 1; s.autoUpdate = this.kw === 2; if (this.kw < 2 && this.nr % 2) s.needsUpdate = true; this.comp.render(); }
 }

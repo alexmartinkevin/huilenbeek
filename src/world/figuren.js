@@ -10,43 +10,48 @@ export function maakPop(kleur, nr = 0, o = {}) {
   const rng = maakRng(900 + nr * 31), g = new THREE.Group(), lijf = new THREE.Group(); g.add(lijf);
   const b = new Bouwer(rng), kl = new THREE.Color(kleur), huid = o.huid || HUID[nr % 6], haar = o.haar || HAAR[(nr * 5 + 1) % 6], donker = kl.clone().multiplyScalar(0.55);
   // mantel met plooien
-  const m = lathe([[0.001, 0.02], [0.5, 0.02], [0.53, 0.1], [0.47, 0.42], [0.36, 0.86], [0.25, 1.18], [0.17, 1.32], [0.001, 1.34]], 20), p = m.attributes.position;
-  for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getX(i), p.getZ(i)), y = p.getY(i), k = 1 + 0.07 * Math.sin(a * 7) * klem(1 - y); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); }
-  b.voeg(m, kl, { v: 0.03, k: (x, y) => 0.62 + 0.42 * glad(0, 0.9, y) });
-  b.voeg(new THREE.TorusGeometry(0.5, 0.045, 5, 20), o.zoom || '#f1e4c4', { p: [0, 0.13, 0], r: [Math.PI / 2, 0, 0] });
+  const m = lathe([[0.001, 0.02], [0.5, 0.02], [0.53, 0.1], [0.47, 0.42], [0.36, 0.86], [0.25, 1.18], [0.17, 1.32], [0.001, 1.34]], 42), PL = 9, plooi = (g) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getX(i), p.getZ(i)), y = p.getY(i), k = 1 + 0.055 * Math.sin(a * PL) * klem(1 - y); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } return g; };
+  // In de plooien valt schaduw, op de ruggen licht: zo lijkt het stof.
+  b.voeg(plooi(m), kl, { v: 0.015, k: (x, y, z) => (0.6 + 0.44 * glad(0, 0.9, y)) * (1 + 0.2 * Math.sin(Math.atan2(x, z) * PL) * klem(1.05 - y)) });
+  // geborduurde zoom die de plooien volgt, met kleine ruitjes erboven, en twee schoentjes
+  const rand = new THREE.Color(o.zoom || '#f1e4c4'); b.voeg(plooi(lathe([[0.5, 0.03], [0.555, 0.045], [0.56, 0.13], [0.53, 0.155]], 42)), rand, { v: 0.02 }); b.voeg(plooi(lathe([[0.527, 0.2], [0.535, 0.215], [0.527, 0.232]], 42)), rand, { v: 0.02 });
+  for (let i = 0; i < PL * 2; i++) { const a = ((i + 0.5) / (PL * 2)) * 6.2832, r = 0.512 * (1 + 0.055 * Math.sin(a * PL) * 0.7); b.voeg(new THREE.OctahedronGeometry(0.034, 0), rand, { p: [Math.sin(a) * r, 0.3, Math.cos(a) * r], r: [-0.13, a, 0], s: [1, 1.25, 0.45], v: 0 }); }
+  for (const k of [-1, 1]) b.voeg(new THREE.SphereGeometry(0.12, 10, 7), '#4a3026', { p: [k * 0.17, 0.05, 0.5], s: [1, 0.62, 1.35], v: 0.03 });
   // schoudermanteltje
-  b.voeg(lathe([[0.4, 0.86], [0.42, 0.9], [0.32, 1.14], [0.18, 1.33], [0.001, 1.34]], 16), donker, { v: 0.04 });
-  b.bol(0.05, '#f0c25a', { p: [0, 1.06, 0.36], g: 0.2 });
+  b.voeg(lathe([[0.4, 0.86], [0.42, 0.9], [0.32, 1.14], [0.18, 1.33], [0.001, 1.34]], 32), donker, { v: 0.02, k: (x, y) => 0.85 + 0.35 * glad(0.86, 1.25, y) }); b.voeg(new THREE.TorusGeometry(0.412, 0.02, 6, 32), rand, { p: [0, 0.885, 0], r: [Math.PI / 2, 0, 0], v: 0.02 }); b.voeg(new THREE.TorusGeometry(0.2, 0.05, 7, 20), kl, { p: [0, 1.29, 0], r: [Math.PI / 2, 0, 0], v: 0.03 });
+  b.voeg(new THREE.SphereGeometry(0.052, 12, 9), '#f0c25a', { p: [0, 1.08, 0.36], g: 0.25, v: 0 }); for (const y of [0.76, 0.6, 0.44]) b.voeg(new THREE.SphereGeometry(0.03, 9, 7), '#f0c25a', { p: [0, y, 0.535 - y * 0.16], g: 0.12, v: 0 });
   // mouwen en handen
   // Losse armen kunnen zwaaien en juichen; armen die iets vasthouden zitten vast aan het lijf.
-  const armen = o.armen ? null : [-1, 1].map((k) => { const a = new THREE.Group(), q = new Bouwer(rng), h = [k * 0.13, -0.39, 0.19]; q.balk([0, 0, 0], h, 0.21, kl, { rond: true, top: 0.12, z: 8 }); q.bol(0.09, huid, { p: h, d: 2 }); a.add(q.mesh(VERF, { zacht: true })); a.position.set(k * 0.27, 1.05, 0.05); lijf.add(a); return a; });
-  if (o.armen) for (const k of [-1, 1]) { const h = o.armen[k < 0 ? 0 : 1]; b.balk([k * 0.27, 1.05, 0.05], h, 0.21, kl, { rond: true, top: 0.12, z: 8 }); b.bol(0.09, huid, { p: h, d: 2 }); }
+  const armen = o.armen ? null : [-1, 1].map((k) => { const a = new THREE.Group(), q = new Bouwer(rng), h = [k * 0.13, -0.39, 0.19]; q.balk([0, 0, 0], h, 0.21, kl, { rond: true, top: 0.12, z: 8 }); q.balk([h[0] * 0.8, h[1] * 0.8, h[2] * 0.8], [h[0] * 0.93, h[1] * 0.93, h[2] * 0.93], 0.265, rand, { rond: true, top: 0.128, z: 12 }); q.bol(0.09, huid, { p: h, d: 2 }); a.add(q.mesh(VERF, { zacht: true })); a.position.set(k * 0.27, 1.05, 0.05); lijf.add(a); return a; });
+  if (o.armen) for (const k of [-1, 1]) { const h = o.armen[k < 0 ? 0 : 1]; b.balk([k * 0.27, 1.05, 0.05], h, 0.21, kl, { rond: true, top: 0.12, z: 8 }); b.balk([lerp(k * 0.27, h[0], 0.78), lerp(1.05, h[1], 0.78), lerp(0.05, h[2], 0.78)], [lerp(k * 0.27, h[0], 0.92), lerp(1.05, h[1], 0.92), lerp(0.05, h[2], 0.92)], 0.265, rand, { rond: true, top: 0.128, z: 12 }); b.bol(0.09, huid, { p: h, d: 2 }); }
   // Vanaf hier bouwen we het hoofd, dat los kan draaien.
   const romp = { pos: b.pos, kl: b.kl, gl: b.gl }; b.pos = []; b.kl = []; b.gl = [];
   // hoofd
-  b.voeg(new THREE.SphereGeometry(0.33, 18, 14), huid, { p: [0, 1.6, 0], s: [1, 1.02, 0.96], v: 0.01 });
-  b.voeg(new THREE.SphereGeometry(0.052, 8, 6), new THREE.Color(huid).multiplyScalar(0.86), { p: [0, 1.57, 0.33] });
-  for (const k of [-1, 1]) { b.voeg(new THREE.SphereGeometry(0.042, 8, 6), '#201a1c', { p: [k * 0.115, 1.64, 0.297], s: [1, 1.25, 0.6], v: 0 }); b.bol(0.014, '#ffffff', { p: [k * 0.115 + 0.012, 1.665, 0.325], d: 0, g: 0.5 }); if (!o.schim) b.voeg(new THREE.SphereGeometry(0.06, 8, 6), '#e0725e', { p: [k * 0.195, 1.535, 0.252], s: [1, 0.7, 0.4], v: 0 }); b.balk([k * 0.07, 1.725, 0.3], [k * 0.165, 1.73 + (o.boos ? 0.03 : -0.005), 0.28], 0.026, haar); }
-  if (!o.schim) b.voeg(new THREE.TorusGeometry(0.06, 0.013, 4, 8, Math.PI), '#7a3328', { p: [0, 1.5, 0.3], r: [0.1, 0, Math.PI] });
+  b.voeg(new THREE.SphereGeometry(0.33, 28, 20), huid, { p: [0, 1.6, 0], s: [1, 1.02, 0.96], v: 0.004, k: (x, y) => 0.9 + 0.14 * glad(1.35, 1.75, y) }); if (!o.kap && !o.schim) for (const k of [-1, 1]) b.voeg(new THREE.SphereGeometry(0.07, 10, 8), huid, { p: [k * 0.325, 1.585, -0.02], s: [0.6, 1.1, 0.9], v: 0 });
+  b.voeg(new THREE.SphereGeometry(0.052, 12, 9), new THREE.Color(huid).lerp(new THREE.Color('#d8604c'), 0.18), { p: [0, 1.57, 0.33] });
+  for (const k of [-1, 1]) { b.voeg(new THREE.SphereGeometry(0.048, 14, 10), '#201a1c', { p: [k * 0.118, 1.64, 0.293], s: [1, 1.3, 0.6], v: 0 }); b.voeg(new THREE.SphereGeometry(0.0165, 8, 6), '#ffffff', { p: [k * 0.118 + 0.014, 1.668, 0.321], v: 0, g: 0.5 }); b.voeg(new THREE.SphereGeometry(0.008, 6, 5), '#ffffff', { p: [k * 0.118 - 0.013, 1.618, 0.323], v: 0, g: 0.3 }); if (!o.schim) b.voeg(new THREE.SphereGeometry(0.062, 14, 9), new THREE.Color(huid).lerp(new THREE.Color('#e8604e'), 0.55), { p: [k * 0.195, 1.535, 0.252], s: [1, 0.7, 0.4], v: 0 }); b.balk([k * 0.07, 1.725, 0.3], [k * 0.165, 1.73 + (o.boos ? 0.03 : -0.005), 0.28], 0.026, haar); }
+  if (!o.schim) b.voeg(new THREE.TorusGeometry(0.066, 0.013, 6, 14, Math.PI), '#7a3328', { p: [0, 1.5, 0.3], r: [0.1, 0, Math.PI] });
   // haar
   const hs = nr % 4;
   if (!o.kap) {
-    b.voeg(new THREE.SphereGeometry(0.355, 14, 10, 0, 6.3, 0, 1.45), haar, { p: [0, 1.63, -0.035], v: 0.08, r: [-0.28, 0, 0] });
+    b.voeg(new THREE.SphereGeometry(0.355, 24, 16, 0, 6.2832, 0, 1.45), haar, { p: [0, 1.63, -0.035], v: 0.04, r: [-0.28, 0, 0] });
     if (hs === 1) { b.bol(0.16, haar, { p: [0, 1.93, -0.18] }); }
-    if (hs === 2) { [-1, 1].forEach((k) => { for (let i = 0; i < 4; i++) b.bol(0.1 - i * 0.012, haar, { p: [k * (0.31 + i * 0.02), 1.5 - i * 0.13, 0.06] }); }); }
-    if (hs === 3) { b.voeg(new THREE.SphereGeometry(0.24, 10, 8), haar, { p: [0, 1.42, 0.16], s: [1, 0.85, 0.75], v: 0.1 }); b.voeg(new THREE.TorusGeometry(0.06, 0.018, 4, 8), '#a04a3a', { p: [0, 1.5, 0.335] }); }
+    if (hs === 2) { [-1, 1].forEach((k) => { for (let i = 0; i < 4; i++) b.bol(0.1 - i * 0.012, haar, { d: 2, p: [k * (0.31 + i * 0.02), 1.5 - i * 0.13, 0.06] }); }); }
+    if (hs === 3) { b.voeg(new THREE.SphereGeometry(0.24, 18, 14), haar, { p: [0, 1.42, 0.16], s: [1, 0.85, 0.75], v: 0.05 }); b.voeg(new THREE.TorusGeometry(0.06, 0.018, 4, 8), '#a04a3a', { p: [0, 1.5, 0.335] }); }
   }
   // hoed
   const hoed = o.hoed || ['punt', 'pet', 'stro', 'muts', 'hoog', 'kap', 'baret', 'geen'][(nr * 3) % 8];
-  if (hoed === 'punt') { const q = new Bouwer(rng); q.buis(0.54, 0.56, 0.05, donker, { p: [0, 1.82, 0], z: 16 }); q.voeg(new THREE.ConeGeometry(0.34, 0.85, 12, 5), donker, { p: [0, 2.24, 0] }); q.voeg(new THREE.TorusGeometry(0.33, 0.045, 5, 14), kl, { p: [0, 1.87, 0], r: [Math.PI / 2, 0, 0] }); q.vervorm((v) => { const t = klem((v.y - 1.85) / 0.8); v.x += t * t * 0.25; v.z -= t * 0.1; }); if (o.sterren) for (let i = 0; i < 7; i++) q.bol(0.035, '#ffe9a0', { p: [Math.sin(i * 1.7) * (0.27 - i * 0.025), 1.98 + i * 0.075, Math.cos(i * 1.7) * (0.27 - i * 0.025)], g: 1, d: 0 }); b.pos.push(...q.pos); b.kl.push(...q.kl); b.gl.push(...q.gl); }
-  if (hoed === 'pet') { b.voeg(new THREE.SphereGeometry(0.39, 12, 7, 0, 6.3, 0, 1.4), donker, { p: [0, 1.73, -0.03], s: [1, 0.7, 1] }); b.buis(0.3, 0.32, 0.04, donker, { p: [0, 1.77, 0.24], z: 12, s: [1, 1, 0.75] }); }
-  if (hoed === 'stro') { b.buis(0.58, 0.62, 0.05, '#dcb765', { p: [0, 1.82, 0], z: 16, v: 0.08 }); b.voeg(new THREE.SphereGeometry(0.33, 12, 6, 0, 6.3, 0, 1.57), '#e3c175', { p: [0, 1.83, 0], v: 0.08 }); b.voeg(new THREE.TorusGeometry(0.33, 0.04, 5, 14), kl, { p: [0, 1.88, 0], r: [Math.PI / 2, 0, 0] }); }
-  if (hoed === 'muts') { b.voeg(new THREE.SphereGeometry(0.375, 12, 8, 0, 6.3, 0, 1.5), kl, { p: [0, 1.7, -0.02], s: [1, 1.1, 1] }); b.voeg(new THREE.TorusGeometry(0.35, 0.065, 6, 16), '#f1e4c4', { p: [0, 1.74, 0], r: [Math.PI / 2, 0, 0] }); b.bol(0.11, '#f1e4c4', { p: [0, 2.16, 0] }); }
-  if (hoed === 'hoog') { b.buis(0.5, 0.5, 0.045, '#2b262e', { p: [0, 1.84, 0], z: 16 }); b.buis(0.34, 0.31, 0.5, '#2b262e', { p: [0, 2.08, 0], z: 14 }); b.buis(0.33, 0.33, 0.09, kl, { p: [0, 1.91, 0], z: 14 }); }
-  if (hoed === 'kap') { b.voeg(new THREE.SphereGeometry(0.43, 18, 12, Math.PI / 2 + 0.95, Math.PI * 2 - 1.9, 0, 2.4), donker, { p: [0, 1.61, -0.03] }); b.voeg(new THREE.ConeGeometry(0.2, 0.4, 8), donker, { p: [0, 1.92, -0.32], r: [-1.1, 0, 0] }); }
-  if (hoed === 'kap') { const R = 0.43; for (let i = 0; i < 14; i++) { const P = (t) => { const a = t * Math.PI * 2; return [Math.sin(a) * 0.345, 1.62 + Math.cos(a) * 0.37, 0.215 + Math.cos(a * 2) * -0.02]; }; b.balk(P(i / 14), P((i + 1) / 14), 0.085, kl, { rond: true }); } }
-  if (hoed === 'baret') { b.voeg(new THREE.SphereGeometry(0.42, 12, 7), kl, { p: [0.07, 1.86, -0.02], s: [1.05, 0.38, 1], r: [0, 0, -0.18] }); if (o.veer !== false) { b.balk([0.3, 1.88, 0.1], [0.62, 2.34, -0.2], 0.05, '#f7efdc', { dik2: 0.16 }); } }
-  if (hoed === 'nar') { for (const k of [-1, 0, 1]) { const c = k ? (k < 0 ? '#8d5fd0' : '#e2b83c') : '#cf4a4a', P = [[0, 1.8, 0], [k * 0.3, 2.15, k ? 0 : -0.1], [k * 0.58, 2.2, k ? 0 : -0.35], [k * 0.72, 1.95, k ? 0 : -0.52]]; for (let i = 0; i < 3; i++) b.balk(P[i], P[i + 1], 0.36 - i * 0.1, c, { rond: true, top: 0.13 - i * 0.04, z: 8 }); b.bol(0.085, '#ffd766', { p: P[3], g: 0.35 }); } b.voeg(new THREE.SphereGeometry(0.37, 12, 8, 0, 6.3, 0, 1.4), '#8d5fd0', { p: [0, 1.67, -0.02] }); b.voeg(new THREE.TorusGeometry(0.355, 0.05, 5, 16), '#ffd766', { p: [0, 1.75, 0], r: [Math.PI / 2, 0, 0] }); }
+  if (hoed === 'punt') { const q = new Bouwer(rng); q.buis(0.54, 0.56, 0.045, donker, { p: [0, 1.82, 0], z: 32 }); q.voeg(new THREE.TorusGeometry(0.55, 0.026, 6, 32), kl, { p: [0, 1.82, 0], r: [Math.PI / 2, 0, 0] }); q.voeg(new THREE.ConeGeometry(0.34, 0.85, 24, 7), donker, { p: [0, 2.24, 0], v: 0.02, k: (x, y) => 0.85 + 0.4 * glad(1.8, 2.5, y) }); q.doos(0.11, 0.1, 0.03, '#f0c25a', { p: [0, 1.88, 0.37], g: 0.2, v: 0 }); q.voeg(new THREE.TorusGeometry(0.33, 0.045, 6, 28), kl, { p: [0, 1.87, 0], r: [Math.PI / 2, 0, 0] }); q.vervorm((v) => { const t = klem((v.y - 1.85) / 0.8); v.x += t * t * 0.25; v.z -= t * 0.1; }); if (o.sterren) for (let i = 0; i < 7; i++) q.bol(0.035, '#ffe9a0', { p: [Math.sin(i * 1.7) * (0.27 - i * 0.025), 1.98 + i * 0.075, Math.cos(i * 1.7) * (0.27 - i * 0.025)], g: 1, d: 0 }); b.pos.push(...q.pos); b.kl.push(...q.kl); b.gl.push(...q.gl); }
+  if (hoed === 'pet') { b.voeg(new THREE.SphereGeometry(0.39, 24, 12, 0, 6.2832, 0, 1.4), donker, { p: [0, 1.73, -0.03], s: [1, 0.7, 1] }); b.buis(0.3, 0.32, 0.04, donker, { p: [0, 1.77, 0.24], z: 12, s: [1, 1, 0.75] }); }
+  if (hoed === 'stro') { b.buis(0.58, 0.62, 0.05, '#dcb765', { p: [0, 1.82, 0], z: 32, v: 0.06 }); for (const [r, y] of [[0.6, 1.82], [0.49, 1.85], [0.41, 1.85]]) b.voeg(new THREE.TorusGeometry(r, 0.018, 5, 32), '#c79c48', { p: [0, y, 0], r: [Math.PI / 2, 0, 0], v: 0.08 }); b.voeg(new THREE.SphereGeometry(0.33, 24, 10, 0, 6.2832, 0, 1.57), '#e3c175', { p: [0, 1.83, 0], v: 0.05 }); b.voeg(new THREE.TorusGeometry(0.33, 0.04, 6, 28), kl, { p: [0, 1.88, 0], r: [Math.PI / 2, 0, 0] }); }
+  if (hoed === 'muts') { b.voeg(new THREE.SphereGeometry(0.375, 32, 14, 0, 6.2832, 0, 1.5), kl, { p: [0, 1.7, -0.02], s: [1, 1.1, 1], v: 0.01, k: (x, y, z) => 1 + 0.13 * Math.sin(Math.atan2(x, z) * 16) }); b.voeg(new THREE.TorusGeometry(0.35, 0.07, 9, 30), '#f1e4c4', { p: [0, 1.74, 0], r: [Math.PI / 2, 0, 0], v: 0.07 }); b.bol(0.12, '#f1e4c4', { p: [0, 2.16, 0], d: 2, v: 0.1 }); }
+  if (hoed === 'hoog') { b.buis(0.5, 0.5, 0.045, '#2b262e', { p: [0, 1.84, 0], z: 32 }); b.voeg(new THREE.TorusGeometry(0.5, 0.025, 6, 32), '#3f3844', { p: [0, 1.84, 0], r: [Math.PI / 2, 0, 0] }); b.buis(0.34, 0.31, 0.5, '#2b262e', { p: [0, 2.08, 0], z: 28, v: 0.02 }); b.buis(0.332, 0.327, 0.1, kl, { p: [0, 1.915, 0], z: 28, v: 0.01 }); b.doos(0.1, 0.09, 0.03, '#f0c25a', { p: [0, 1.915, 0.335], g: 0.2, v: 0 }); }
+  if (hoed === 'kap') { b.voeg(new THREE.SphereGeometry(0.43, 30, 18, 0, 6.2832, 0.93, Math.PI - 0.93), donker, { p: [0, 1.62, -0.04], r: [Math.PI / 2, 0, 0], s: [1, 1, 1.05], v: 0.02 }); b.buis(0.3, 0.36, 0.22, donker, { p: [0, 1.27, -0.02], z: 26, v: 0.02 }); b.voeg(new THREE.ConeGeometry(0.2, 0.4, 8), donker, { p: [0, 1.92, -0.32], r: [-1.1, 0, 0], v: 0.02 }); }
+  if (hoed === 'kap') { const R = 0.43; for (let i = 0; i < 28; i++) { const P = (t) => { const a = t * Math.PI * 2; return [Math.sin(a) * 0.345, 1.62 + Math.cos(a) * 0.37, 0.215 + Math.cos(a * 2) * -0.02]; }; b.balk(P(i / 28), P((i + 1) / 28), 0.085, kl, { rond: true, z: 8, v: 0.02 }); } }
+  if (hoed === 'baret') { b.voeg(new THREE.SphereGeometry(0.42, 28, 14), kl, { p: [0.07, 1.86, -0.02], s: [1.05, 0.38, 1], r: [0, 0, -0.18], v: 0.015 }); b.voeg(new THREE.TorusGeometry(0.33, 0.035, 6, 28), donker, { p: [0.01, 1.77, -0.01], r: [Math.PI / 2, 0.1, 0], v: 0.02 });
+    // een echte veer, die naar achteren krult
+    if (o.veer !== false) { const vp = (t) => [0.3 + t * 0.26 - t * t * 0.02, 1.88 + t * 0.62 - t * t * 0.2, 0.16 - t * 0.3 - t * t * 0.28]; for (let i = 0; i < 9; i++) { const t = i / 9, p1 = vp(t), p2 = vp((i + 1) / 9), br = Math.sin((t + 0.12) * 2.75) * 0.1; b.balk(p1, p2, 0.022, '#fff7e6', { rond: true }); b.voeg(new THREE.SphereGeometry(1, 8, 6), '#f7efdc', { p: vp(t + 0.06), s: [br * 0.28, 0.055, br], r: [0.75 + t, 0.4, -0.4], vh: 0.12, v: 0.02 }); } } }
+  if (hoed === 'nar') { for (const k of [-1, 0, 1]) { const c = k ? (k < 0 ? '#8d5fd0' : '#e2b83c') : '#cf4a4a', P = [[0, 1.8, 0], [k * 0.3, 2.15, k ? 0 : -0.1], [k * 0.58, 2.2, k ? 0 : -0.35], [k * 0.72, 1.95, k ? 0 : -0.52]]; for (let i = 0; i < 3; i++) b.balk(P[i], P[i + 1], 0.36 - i * 0.1, c, { rond: true, top: 0.13 - i * 0.04, z: 16 }); b.bol(0.085, '#ffd766', { p: P[3], g: 0.35, d: 2 }); } b.voeg(new THREE.SphereGeometry(0.37, 24, 12, 0, 6.2832, 0, 1.4), '#8d5fd0', { p: [0, 1.67, -0.02], v: 0.02 }); b.voeg(new THREE.TorusGeometry(0.355, 0.05, 7, 28), '#ffd766', { p: [0, 1.75, 0], r: [Math.PI / 2, 0, 0] }); }
   const hb = new Bouwer(rng), hoofd = new THREE.Group(), NEK = 1.36; Object.assign(hb, { pos: b.pos, kl: b.kl, gl: b.gl }); Object.assign(b, romp); hb.vervorm((v) => { v.y -= NEK; });
   if (o.extra) o.extra(b, rng);
   const mat = o.eigenMat ? verf({ mat: { transparent: true } }) : VERF;
@@ -113,34 +118,43 @@ function wolfGeo() {
     d = sd.samen(d, sd.ei(x, y, z, [0, 1.18, -0.68], [0.33, 0.36, 0.36]), 0.12);
     for (const k of [-1, 1]) { d = sd.samen(d, sd.staaf(x, y, z, [k * 0.25, 1.05, 0.55], [k * 0.25, 0.75, 0.5], 0.2, 0.15), 0.1); d = sd.samen(d, sd.staaf(x, y, z, [k * 0.21, 1.05, -0.7], [k * 0.22, 0.75, -0.72], 0.24, 0.16), 0.1); }
     // vacht: grove plukken langs nek en rug
-    return d - 0.075 * (fbm(x * 5 + 3, z * 4 + y * 5, 2) - 0.35) * (y > 1 ? 1.7 : 0.8);
+    return d - 0.03 * (fbm(x * 5 + 3, z * 4 + y * 5, 2) - 0.35);
   };
   const kopF = (x, y, z) => {
-    let d = sd.ei(x, y, z, [0, 0.02, 0.02], [0.3, 0.27, 0.31]);
-    d = sd.samen(d, sd.staaf(x, y, z, [0, -0.03, 0.2], [0, -0.09, 0.68], 0.155, 0.08), 0.1);
-    for (const k of [-1, 1]) { d = sd.samen(d, sd.staaf(x, y, z, [k * 0.17, 0.2, -0.06], [k * 0.24, 0.62, -0.12], 0.135, 0.02), 0.05); d = sd.samen(d, sd.staaf(x, y, z, [k * 0.2, -0.05, -0.02], [k * 0.33, -0.2, -0.2], 0.15, 0.03), 0.07); }
+    let d = sd.ei(x, y, z, [0, 0.03, 0.02], [0.27, 0.25, 0.3]);
+    d = sd.samen(d, sd.staaf(x, y, z, [0, 0.0, 0.2], [0, -0.075, 0.72], 0.135, 0.07), 0.09);
+    for (const k of [-1, 1]) { d = sd.samen(d, sd.staaf(x, y, z, [k * 0.17, 0.2, -0.06], [k * 0.25, 0.68, -0.13], 0.125, 0.015), 0.05); d = sd.samen(d, sd.staaf(x, y, z, [k * 0.2, -0.05, -0.02], [k * 0.33, -0.2, -0.2], 0.15, 0.03), 0.07); }
     d = sd.samen(d, sd.staaf(x, y, z, [k0(x) * 0.1, 0.13, 0.22], [k0(x) * 0.19, 0.17, 0.14], 0.05), 0.04);
     return d;
   };
   const k0 = (x) => (x < 0 ? -1 : 1);
-  const kaakF = (x, y, z) => sd.staaf(x, y, z, [0, 0, 0], [0, -0.02, 0.36], 0.095, 0.06);
-  const staartF = (x, y, z) => { let d = sd.staaf(x, y, z, [0, 0, 0], [0, -0.22, -0.4], 0.1, 0.2); d = sd.samen(d, sd.staaf(x, y, z, [0, -0.22, -0.4], [0, -0.4, -0.95], 0.2, 0.03), 0.1); return d - 0.05 * (fbm(x * 6, z * 5 + y * 4, 2) - 0.35); };
+  const kaakF = (x, y, z) => sd.staaf(x, y, z, [0, 0, 0], [0, 0.035, 0.4], 0.085, 0.045);
+  const staartF = (x, y, z) => { let d = sd.staaf(x, y, z, [0, 0, 0], [0, -0.22, -0.4], 0.1, 0.2); d = sd.samen(d, sd.staaf(x, y, z, [0, -0.22, -0.4], [0, -0.4, -0.95], 0.2, 0.03), 0.1); return d - 0.02 * (fbm(x * 6, z * 5 + y * 4, 2) - 0.35); };
   const kleurG = (geo, k) => { const b = new Bouwer(maakRng(4)); b.voeg(geo, '#ffffff', { v: 0.1 }); const c = new THREE.Color(); for (let i = 0; i < b.pos.length; i += 3) { k(c, b.pos[i], b.pos[i + 1], b.pos[i + 2]); b.kl[i] *= c.r; b.kl[i + 1] *= c.g; b.kl[i + 2] *= c.b; } return b; };
-  const D = new THREE.Color('#5d6178'), L = new THREE.Color('#b9b3c0'), Z = new THREE.Color('#33343f');
-  const lijf = kleurG(sdfGeo(lijfF, [-0.75, 0.3, -1.25], [0.75, 2.35, 1.6], 0.085), (c, x, y, z) => c.copy(D).lerp(L, glad(1.15, 0.8, y) * 0.8 + glad(0.7, 1.05, z) * glad(1.55, 1.2, y) * 0.8).lerp(Z, glad(1.45, 1.7, y) * 0.55)).geometrie();
-  const kopB = kleurG(sdfGeo(kopF, [-0.5, -0.4, -0.45], [0.5, 0.65, 0.85], 0.055), (c, x, y, z) => c.copy(D).lerp(L, glad(0.0, -0.12, y) * 0.9).lerp(Z, glad(0.2, 0.42, y) * 0.8 + glad(0.45, 0.7, z) * 0.3));
-  kopB.bol(0.075, '#0f0e12', { p: [0, -0.04, 0.75], d: 1 }); [-1, 1].forEach((k) => { kopB.voeg(new THREE.SphereGeometry(0.055, 8, 6), '#ffc02e', { p: [k * 0.135, 0.075, 0.27], s: [1.1, 0.75, 0.6], r: [0, 0, k * 0.35], g: 3, v: 0 }); kopB.voeg(new THREE.ConeGeometry(0.02, 0.09, 4), '#f6efe0', { p: [k * 0.06, -0.19, 0.6], r: [Math.PI, 0, 0] }); });
-  const kaak = kleurG(sdfGeo(kaakF, [-0.2, -0.2, -0.2], [0.2, 0.2, 0.55], 0.05), (c) => c.copy(L).multiplyScalar(0.8));
-  const staart = kleurG(sdfGeo(staartF, [-0.4, -0.7, -1.2], [0.4, 0.3, 0.3], 0.07), (c, x, y, z) => c.copy(D).lerp(Z, glad(-0.6, -0.95, z)));
+  // Lagen losse plukken vacht over het gladde lijf: donker bij de wortel, licht aan de punt, en allemaal met de wind mee.
+  const vacht = (b, { n, l = 0.26, br = 0.055, naar, waar = () => 1, seed = 3 }) => {
+    const rng = maakRng(seed), g = b.geometrie(true), N = g.attributes.normal, vk = b.pos.length / 9, vd = b.pos.length / 3, nm = [], c = [0, 0, 0], no = new THREE.Vector3(), r = new THREE.Vector3(), s = new THREE.Vector3();
+    for (let i = 0; i < n; i++) { const f = Math.floor(rng() * vk) * 9; for (let j = 0; j < 3; j++) c[j] = (b.pos[f + j] + b.pos[f + 3 + j] + b.pos[f + 6 + j]) / 3; const m = waar(...c); if (!m) continue; no.fromBufferAttribute(N, f / 3); r.set(...naar(...c)); r.x += (rng() - 0.5) * 0.5; r.y += (rng() - 0.5) * 0.4; r.addScaledVector(no, -r.dot(no)); if (r.lengthSq() < 0.01) continue; r.normalize(); s.crossVectors(r, no).normalize(); const L1 = l * m * (0.7 + rng() * 0.6), w = br * m * (0.7 + rng() * 0.6), op = L1 * (0.2 + rng() * 0.18), k = 0.72 + rng() * 0.42;
+      const A = [0, 1, 2].map((j) => c[j] - s.getComponent(j) * w - no.getComponent(j) * 0.012), B = [0, 1, 2].map((j) => c[j] + s.getComponent(j) * w - no.getComponent(j) * 0.012), T = [0, 1, 2].map((j) => c[j] + r.getComponent(j) * L1 + no.getComponent(j) * op), M = [0, 1, 2].map((j) => c[j] + r.getComponent(j) * L1 * 0.4 + no.getComponent(j) * (op * 0.4 + w * 0.6));
+      for (const [P, q] of [[A, 0.7], [M, 1], [T, 1.45], [M, 1], [B, 0.7], [T, 1.45]]) { b.pos.push(...P); b.kl.push(b.kl[f] * k * q, b.kl[f + 1] * k * q, b.kl[f + 2] * k * q); b.gl.push(0); nm.push(no.x + r.x * 0.25, no.y + r.y * 0.25, no.z + r.z * 0.25); }
+    }
+    const u = b.geometrie(); u.attributes.normal.array.set(N.array, 0); u.attributes.normal.array.set(nm, vd * 3); return u;
+  };
+  const D = new THREE.Color('#565c7c'), L = new THREE.Color('#c9c2cf'), Z = new THREE.Color('#2b2d3d');
+  const lijf = kleurG(sdfGeo(lijfF, [-0.75, 0.3, -1.25], [0.75, 2.35, 1.6], 0.075), (c, x, y, z) => c.copy(D).lerp(L, glad(1.15, 0.8, y) * 0.8 + glad(0.7, 1.05, z) * glad(1.55, 1.2, y) * 0.8).lerp(Z, glad(1.45, 1.7, y) * 0.55)), lijfG = vacht(lijf, { n: 2600, naar: (x, y, z) => (z > 0.75 ? [x * 0.8, -1, -0.35] : [0, -0.35 - Math.abs(x), -1]), waar: (x, y, z) => (y < 0.8 ? 0.45 : z > 0.5 && y > 1.1 ? 1.3 : y > 1.35 ? 1.1 : 0.8) });
+  const kopB = kleurG(sdfGeo(kopF, [-0.5, -0.4, -0.45], [0.5, 0.65, 0.85], 0.055), (c, x, y, z) => c.copy(D).lerp(L, glad(0.0, -0.12, y) * 0.9).lerp(Z, glad(0.2, 0.42, y) * 0.8 + glad(0.45, 0.7, z) * 0.3)); const kopV = vacht(kopB, { n: 900, l: 0.17, br: 0.035, seed: 5, naar: (x, y, z) => [x * 2.2, y > 0.1 ? 0.5 : -0.5, -1], waar: (x, y, z) => (z > 0.3 || y > 0.32 ? 0 : y < 0.05 && Math.abs(x) > 0.12 ? 1.5 : 0.75) }), kopN = kopV.attributes.normal.array.slice(), kopE = kopB.pos.length / 3; for (const k of [-1, 1]) { kopB.voeg(new THREE.ConeGeometry(0.075, 0.36, 4), '#8a6470', { p: [k * 0.215, 0.42, -0.035], r: [0.12, 0, -k * 0.14], s: [1, 1, 0.35], v: 0.04 }); kopB.balk([k * 0.05, 0.12, 0.31], [k * 0.21, 0.19, 0.22], 0.055, '#2b2d3d', { rond: true, z: 7 }); }
+  kopB.voeg(new THREE.SphereGeometry(0.068, 12, 9), '#121118', { p: [0, -0.035, 0.78], s: [1.1, 0.85, 0.8], v: 0 }); [-1, 1].forEach((k) => { kopB.voeg(new THREE.SphereGeometry(0.052, 12, 8), '#ffc02e', { p: [k * 0.125, 0.085, 0.275], s: [1.15, 0.68, 0.6], r: [0, 0, k * 0.38], g: 2.2, v: 0 }); kopB.voeg(new THREE.SphereGeometry(0.02, 8, 6), '#1a0f08', { p: [k * 0.128, 0.085, 0.302], s: [0.6, 1.5, 0.5], v: 0 }); kopB.voeg(new THREE.ConeGeometry(0.02, 0.09, 4), '#f6efe0', { p: [k * 0.06, -0.19, 0.6], r: [Math.PI, 0, 0] }); });
+  const kaak = kleurG(sdfGeo(kaakF, [-0.2, -0.2, -0.2], [0.2, 0.2, 0.55], 0.05), (c) => c.copy(D).lerp(L, 0.35).multiplyScalar(0.8));
+  const staart = kleurG(sdfGeo(staartF, [-0.4, -0.7, -1.2], [0.4, 0.3, 0.3], 0.07), (c, x, y, z) => c.copy(D).lerp(Z, glad(-0.6, -0.95, z))), staartG = vacht(staart, { n: 700, l: 0.24, br: 0.045, seed: 9, naar: () => [0, -0.4, -1] }); const kopG = kopB.geometrie(); kopG.attributes.normal.array.set(kopN, 0);
   const pb = new Bouwer(maakRng(6)); pb.balk([0, 0.12, 0], [0, -0.2, 0.03], 0.42, '#565a70', { rond: true, top: 0.15, z: 9 }); pb.balk([0, -0.12, 0.02], [0, -0.44, 0], 0.3, '#565a70', { rond: true, top: 0.095, z: 9 }); pb.bol(0.1, '#565a70', { p: [0, -0.43, 0], d: 1 });
   const po = new Bouwer(maakRng(7)); po.balk([0, 0.02, 0], [0, -0.4, 0], 0.19, '#6a6d80', { rond: true, top: 0.075, z: 9 }); po.bol(0.115, '#7b7c8e', { p: [0, -0.42, 0.05], s: [1, 0.6, 1.45], d: 1 }); [-1, 0, 1].forEach((k) => po.voeg(new THREE.ConeGeometry(0.02, 0.08, 4), '#e8e0d0', { p: [k * 0.06, -0.44, 0.22], r: [1.7, 0, 0] }));
-  return (wolfDelen = { lijf, kop: kopB.geometrie(), kaak: kaak.geometrie(), staart: staart.geometrie(), boven: pb.geometrie(true), onder: po.geometrie(true) });
+  return (wolfDelen = { lijf: lijfG, kop: kopG, kaak: kaak.geometrie(true), staart: staartG, boven: pb.geometrie(true), onder: po.geometrie(true) });
 }
 export function maakWolf(schaal = 1.15) {
   const d = wolfGeo(), g = new THREE.Group(), romp = new THREE.Group(), nek = new THREE.Group(), kaak = new THREE.Group(), staart = new THREE.Group();
   const M = (geo) => { const m = new THREE.Mesh(geo, VERF); m.castShadow = true; m.receiveShadow = true; return m; };
-  romp.add(M(d.lijf)); nek.add(M(d.kop)); nek.position.set(0, 1.9, 1.18); kaak.add(M(d.kaak)); kaak.position.set(0, -0.19, 0.16); nek.add(kaak); staart.add(M(d.staart)); staart.position.set(0, 1.32, -0.92); romp.add(nek, staart); g.add(romp);
-  const oog = gloedSprite('#ffb020', 0.6, 0.75); oog.position.set(0, 0.08, 0.4); nek.add(oog);
+  romp.add(M(d.lijf)); nek.add(M(d.kop)); nek.position.set(0, 1.9, 1.18); kaak.add(M(d.kaak)); kaak.position.set(0, -0.135, 0.17); nek.add(kaak); staart.add(M(d.staart)); staart.position.set(0, 1.32, -0.92); romp.add(nek, staart); g.add(romp);
+  const oog = new THREE.Group(); for (const k of [-1, 1]) { const s = gloedSprite('#ffa820', 0.42, 0.6); s.position.set(k * 0.13, 0.085, 0.36); oog.add(s); } nek.add(oog);
   const poten = [[-0.25, 0.62, 0], [0.25, 0.62, 0.5], [-0.22, -0.72, 0.5], [0.22, -0.72, 0]].map(([x, z, f]) => { const a = new THREE.Group(), o = new THREE.Group(); a.add(M(d.boven)); o.add(M(d.onder)); o.position.y = -0.42; a.add(o); a.position.set(x, 0.9, z); romp.add(a); return { a, o, f, voor: z > 0 }; });
   g.scale.setScalar(schaal);
   let huil = 0, hd = 0, zit = 0, zd = 0;

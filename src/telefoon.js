@@ -30,10 +30,11 @@ export class Telefoon {
   teken() {
     const b = this.st, actief = document.activeElement?.matches?.('input') && this.w.contains(document.activeElement); if (actief && b && !b.ik) return;
     const balk = this.status === 'goed' ? null : el('div', { class: 'balk', role: 'status' }, { verbinden: 'Verbinden met het dorp…', 'geen-tv': 'De tv reageert niet. Staat het dorp nog aan?', weg: 'Geen verbinding. We proberen het opnieuw.' }[this.status]);
-    const y = this.w.querySelector('.blad')?.scrollTop, k = el('div', { class: 'tel' }, balk);
+    const y = this.w.querySelector('.blad')?.scrollTop, moment = { nacht: 'nacht', lied: 'nacht', kies: 'nacht', brouw: 'nacht', einde: 'nacht', ochtend: 'dageraad', dag: 'dag' }[b?.ik && b.fase.naam] || 'schemer', k = el('div', { class: `tel om-${moment}` }, balk);
     if (!b) k.append(el('main', {}, el('div', { class: 'midden' }, el('h2', {}, 'Huilenbeek'), el('p', {}, 'Even zoeken naar de tv.'))));
     else if (!b.ik) k.append(this.naamScherm(b)); else { k.append(this.kop(b)); k.append(this['f_' + b.fase.naam]?.(b, b.ik) || this.kijk('Kijk naar de tv')); }
-    this.w.replaceChildren(k); if (this.menuOpen && b?.ik) { const m = this.menu(b); this.w.append(m); if (y) m.scrollTop = y; } this.klok();
+    // Op rustige schermen is het dorp helderder te zien dan achter een lijst of een keuze.
+    if (k.querySelector('main>.midden')) k.classList.add('rust'); this.w.replaceChildren(k); if (this.menuOpen && b?.ik) { const m = this.menu(b); this.w.append(m); if (y) m.scrollTop = y; } this.klok();
   }
   naamScherm(b) {
     if (b.fase.naam !== 'lobby') return el('main', {}, el('div', { class: 'midden' }, el('h2', {}, 'Het spel is al bezig'), el('p', {}, 'Bij het volgende potje kun je meedoen. Laat deze pagina open.')));

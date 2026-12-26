@@ -113,16 +113,17 @@ export function verf(o = {}) {
   m.userData.licht = { value: o.licht ?? 1 };
   m.onBeforeCompile = (s) => {
     s.uniforms.uLicht = m.userData.licht; s.uniforms.uRand = LICHT.uRand; s.uniforms.uTijd = LICHT.uTijd;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float gloed; varying float vGloed; uniform float uTijd;' + (o.kop || ''))
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGloed = gloed;' + (o.wind || ''));
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float gloed; varying float vGloed; uniform float uTijd;' + (o.plek ? 'varying vec3 vPlek;' : '') + (o.kop || ''))
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGloed = gloed;' + (o.wind || '') + (o.plek ? 'vPlek = position;' : ''));
     if (o.platlicht) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal; float faceDirection = 1.0;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGloed; uniform float uLicht; uniform vec3 uRand;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGloed; uniform float uLicht; uniform vec3 uRand;' + (o.plek ? 'varying vec3 vPlek;' + o.plekkop : ''))
+      .replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.plek || ''))
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
         totalEmissiveRadiance += diffuseColor.rgb * vGloed * uLicht;
         float rand = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
         totalEmissiveRadiance += uRand * rand * (0.35 + diffuseColor.rgb) * clamp(normal.y * 0.6 + 0.6, 0.0, 1.0);`);
   };
-  m.customProgramCacheKey = () => 'verf' + (o.platlicht ? 'p' : '') + (o.wind || '') + (o.kop || '');
+  m.customProgramCacheKey = () => 'verf' + (o.platlicht ? 'p' : '') + (o.wind || '') + (o.kop || '') + (o.plek || '');
   return m;
 }
 export const VERF = verf();

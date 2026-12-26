@@ -6,11 +6,11 @@ import { beekZ } from './land.js';
 const K = (s) => new THREE.Color(s);
 // Tijdstippen: 0 nacht, 1 dageraad, 2 dag, 3 schemer. Daartussen wordt gemengd.
 export const TIJDEN = {
-  nacht: { boven: K('#0a1236'), midden: K('#26397a'), onder: K('#5b6cae'), mist: K('#26356e'), mistd: 0.0088, licht: K('#9db8ff'), sterk: 2.5, hemel: K('#4a63b8'), bodem: K('#2b2a4a'), omg: 1.35, rand: K('#2a3f8a'), nacht: 1, zon: [-32, 44, 16], water: K('#16265c'), glans: K('#c7d8ff'), bel: 1.12 },
-  rood: { boven: K('#160a22'), midden: K('#4a1c3c'), onder: K('#a04a4a'), mist: K('#40203c'), mistd: 0.0102, licht: K('#ff9a86'), sterk: 2.1, hemel: K('#7a4470'), bodem: K('#33203a'), omg: 1.2, rand: K('#8a2f3f'), nacht: 1, zon: [-32, 44, 16], water: K('#33183c'), glans: K('#ff9c8a'), bel: 1.12 },
-  dageraad: { boven: K('#4f86c9'), midden: K('#f0b79a'), onder: K('#ffe0a0'), mist: K('#dcb9a2'), mistd: 0.0062, licht: K('#ffc28a'), sterk: 3.0, hemel: K('#b7a7d6'), bodem: K('#7a5a50'), omg: 1.15, rand: K('#c87a50'), nacht: 0.08, zon: [44, 17, 12], water: K('#7d7fa6'), glans: K('#ffdcae'), bel: 1.0 },
-  dag: { boven: K('#2f7fd0'), midden: K('#86c3ef'), onder: K('#fbe9c0'), mist: K('#b9cfdc'), mistd: 0.0038, licht: K('#ffe9c4'), sterk: 3.4, hemel: K('#a9cdf0'), bodem: K('#8a7a55'), omg: 1.7, rand: K('#66809a'), nacht: 0, zon: [-14, 44, 38], water: K('#3f7fa0'), glans: K('#ffffff'), bel: 0.95 },
-  schemer: { boven: K('#22356f'), midden: K('#8a6a94'), onder: K('#ffb070'), mist: K('#6f5f86'), mistd: 0.0078, licht: K('#ffab70'), sterk: 3.2, hemel: K('#8d93cc'), bodem: K('#5f4a50'), omg: 1.35, rand: K('#a8604f'), nacht: 0.5, zon: [-46, 15, 18], water: K('#5a4a78'), glans: K('#ffb98a'), bel: 1.05 },
+  nacht: { boven: K('#0a1236'), midden: K('#26397a'), onder: K('#5b6cae'), mist: K('#26356e'), mistd: 0.0088, licht: K('#9db8ff'), sterk: 2.5, hemel: K('#4a63b8'), bodem: K('#2b2a4a'), omg: 1.35, rand: K('#2a3f8a'), nacht: 1, zon: [-32, 44, 16], water: K('#16265c'), glans: K('#c7d8ff'), bel: 1.12, laag: 0 },
+  rood: { boven: K('#160a22'), midden: K('#4a1c3c'), onder: K('#8a3548'), mist: K('#40203c'), mistd: 0.0102, licht: K('#ff9a86'), sterk: 2.1, hemel: K('#7a4470'), bodem: K('#33203a'), omg: 1.2, rand: K('#8a2f3f'), nacht: 1, zon: [-32, 44, 16], water: K('#33183c'), glans: K('#ff9c8a'), bel: 1.12, laag: 0 },
+  dageraad: { boven: K('#2f62b8'), midden: K('#ee8f92'), onder: K('#ffc46a'), mist: K('#b98a9c'), mistd: 0.0058, licht: K('#ffb06a'), sterk: 3.5, hemel: K('#8f97ea'), bodem: K('#7a4f5c'), omg: 1.45, rand: K('#ff9a5c'), nacht: 0.12, zon: [34, 20, 30], water: K('#6b6fae'), glans: K('#ffd29a'), bel: 1.06, laag: 1 },
+  dag: { boven: K('#1261c9'), midden: K('#5fb2f2'), onder: K('#d8efff'), mist: K('#79aee0'), mistd: 0.0042, licht: K('#ffd58a'), sterk: 4.0, hemel: K('#7fb0ff'), bodem: K('#6f7a3c'), omg: 1.1, rand: K('#8fb4d8'), nacht: 0, zon: [-20, 38, 34], water: K('#2f86b8'), glans: K('#ffffff'), bel: 1.0, laag: 0 },
+  schemer: { boven: K('#22356f'), midden: K('#8a6a94'), onder: K('#ffb070'), mist: K('#6f5f86'), mistd: 0.0078, licht: K('#ffab70'), sterk: 3.2, hemel: K('#8d93cc'), bodem: K('#5f4a50'), omg: 1.35, rand: K('#a8604f'), nacht: 0.5, zon: [-46, 15, 18], water: K('#5a4a78'), glans: K('#ffb98a'), bel: 1.05, laag: 0 },
 };
 const RUIS = `
 float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
@@ -18,13 +18,15 @@ float vr(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2
 float fb(vec2 p){ float s=0.,a=.5; for(int i=0;i<5;i++){ s+=a*vr(p); p=p*2.03+17.; a*=.5; } return s; }`;
 
 export const MAAN = new THREE.Vector3(-0.25, 0.142, -1).normalize();
+// De opkomende zon staat, net als de maan, waar de camera kijkt: zo is er altijd een groot licht achter het dorp.
+export const OCHTENDZON = new THREE.Vector3(0.17, 0.115, -1).normalize();
 
 export function maakLucht(scene) {
-  const u = { boven: { value: K('#000') }, midden: { value: K('#000') }, onder: { value: K('#000') }, nacht: { value: 1 }, t: { value: 0 }, maan: { value: MAAN.clone() }, maankl: { value: K('#fff2d0') }, bloed: { value: 0 }, oog: { value: 0 }, zon: { value: new THREE.Vector3() } };
+  const u = { boven: { value: K('#000') }, midden: { value: K('#000') }, onder: { value: K('#000') }, nacht: { value: 1 }, t: { value: 0 }, maan: { value: MAAN.clone() }, maankl: { value: K('#fff2d0') }, bloed: { value: 0 }, oog: { value: 0 }, zon: { value: new THREE.Vector3() }, laag: { value: 0 }, zl: { value: OCHTENDZON.clone() } };
   const koepel = new THREE.Mesh(new THREE.SphereGeometry(320, 40, 24), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false, uniforms: u,
     vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: `varying vec3 d; uniform vec3 boven,midden,onder,maan,maankl,zon; uniform float nacht,t,bloed; ${RUIS}
+    fragmentShader: `varying vec3 d; uniform vec3 boven,midden,onder,maan,maankl,zon,zl; uniform float nacht,t,bloed,laag; ${RUIS}
     void main(){
       vec3 n=normalize(d); float y=n.y; vec2 az=vec2(atan(n.x,-n.z),asin(clamp(y,-1.,1.)));
       vec3 c=mix(onder,midden,smoothstep(-.02,.2,y)); c=mix(c,boven,smoothstep(.14,.62,y));
@@ -42,15 +44,19 @@ export function maakLucht(scene) {
       float schijf=smoothstep(R,R*.965,m);
       float kr=fb(q*1.6+3.)*.6+.4*fb(q*4.+9.); float vlek=smoothstep(.42,.62,kr); float bolr=sqrt(max(0.,1.-dot(q,q)));
       vec3 mk=mix(maankl,vec3(1.,.36,.26),bloed); vec3 mc=mk*(.98-vlek*.36)*(.66+.34*bolr)*1.02;
-      float zicht=smoothstep(.1,.6,nacht);
-      c+=mk*zicht*(exp(-max(m-R,0.)*16.)*.3+exp(-max(m-R,0.)*4.2)*.13);
+      float zicht=smoothstep(.1,.6,nacht)*(1.-smoothstep(.0,.6,laag));
+      c+=mk*zicht*(1.-bloed*.45)*(exp(-max(m-R,0.)*16.)*.3+exp(-max(m-R,0.)*4.2)*.13);
       c=mix(c,mc,schijf*zicht);
       // zon
-      float za=max(dot(n,normalize(zon)),0.); c+=(1.-zicht)*vec3(1.,.8,.5)*(pow(za,60.)*.5+pow(za,6.)*.2);
+      float za=max(dot(n,normalize(zon)),0.); c+=(1.-zicht)*(1.-laag)*vec3(1.,.8,.5)*(pow(za,60.)*.5+pow(za,6.)*.2);
+      // de lage ochtendzon: een grote warme schijf met een gloed over de halve hemel
+      float zm=acos(clamp(dot(n,zl),-1.,1.)); c+=laag*(vec3(1.,.62,.28)*exp(-max(zm-.055,0.)*5.)*.3+vec3(1.,.76,.42)*exp(-max(zm-.055,0.)*24.)*.35); c=mix(c,vec3(1.,.93,.74)*1.12,laag*smoothstep(.058,.054,zm));
+      // stapelwolken overdag: volle toppen, blauwe buiken
+      float dg=(1.-smoothstep(0.,.35,nacht))*(1.-laag*.55); if(dg>.01){ vec2 cp=vec2(az.x*2.6+t*.008,y*6.2); float k0=fb(cp+fb(cp*2.1)*.55), k1=fb(cp+vec2(-.16,.3)+fb((cp+vec2(-.16,.3))*2.1)*.55); float cm=smoothstep(.385,.45,k0-abs(y-.19)*.34)*smoothstep(.03,.1,y); vec3 ck=mix(mix(midden,vec3(.72,.8,.95),.65),mix(vec3(1.),onder,laag*.7)*1.06,smoothstep(-.07,.13,k0-k1)); c=mix(c,ck,cm*dg*.95); }
       // wolkenslierten, aan de maankant verlicht
       vec2 wp=vec2(az.x*2.2+t*.006,y*9.); float w=fb(wp+fb(wp*1.7+t*.01)*1.3); float wm=smoothstep(mix(.42,.5,nacht),mix(.66,.82,nacht),w)*smoothstep(.02,.14,y)*smoothstep(.75,.3,y);
-      vec3 wk=mix(mix(midden,onder,.55)*1.12,vec3(1.,.97,.92),(1.-nacht)*.55)+mk*zicht*exp(-m*3.2)*.55;
-      c=mix(c,wk,wm*mix(.8,.62,nacht)*(1.-schijf*zicht*.45));
+      vec3 wk=mix(mix(midden,onder,.55)*1.12,vec3(1.,.97,.92),(1.-nacht)*.55)+mk*zicht*exp(-m*3.2)*.55+vec3(1.,.55,.3)*laag*exp(-zm*2.2)*.6;
+      c=mix(c,wk,wm*mix(.35+laag*.4,.62,nacht)*(1.-schijf*zicht*.45));
       gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
     }` }));
@@ -82,13 +88,15 @@ export function maakLucht(scene) {
     void main(){
       vec2 p=k; float e=.12; float h=gf(p); vec3 n=normalize(vec3((h-gf(p+vec2(e,0)))*1.3,1.,(gf(p+vec2(0,e))-h)*1.3));
       vec3 v=normalize(cameraPosition-w); float f=.06+.94*pow(1.-max(dot(n,v),0.),3.2);
-      vec3 c=mix(water*(.7+h*.6),lucht,f*mix(.8,.5,nacht));
-      vec3 r=reflect(-v,n); float g=pow(max(dot(r,normalize(zon)),0.),26.); c+=glans*g*mix(1.2,.55,nacht);
+      vec3 c=mix(water*(.7+h*.6),lucht*mix(1.,.72,smoothstep(0.,.4,nacht)),f*mix(.72,.36,nacht));
+      vec3 r=reflect(-v,n); float g=pow(max(dot(r,normalize(zon)),0.),26.); c+=glans*g*mix(1.,.3,nacht);
       float ri=smoothstep(.6,.66,fb(vec2(p.x*.5-t*.5,p.y*3.2)+7.)); c+=glans*ri*mix(.13,.05,nacht);
       // schuim langs de oevers en om de stenen
       float o=abs(p.y)/2.05+ (fb(vec2(p.x*1.4-t*.3,p.y*2.))-.5)*.32; c=mix(c,mix(water,glans,.55),smoothstep(.86,1.,o)*mix(.5,.25,nacht));
       // warm lantaarnlicht bij de brug
       float lb=exp(-abs(abs(w.x-3.5)-2.2)*.9)*exp(-abs(abs(k.y)-1.6)*.35); c+=vec3(1.,.5,.16)*lb*nacht*(.25+1.1*smoothstep(.45,.62,gf(p*1.8)))*.75;
+      // de verlichte huizen spiegelen in lange warme strepen
+      float hs=smoothstep(.35,.8,vr(vec2(w.x*.75+3.,1.7)))*exp(-w.x*w.x*.004)*smoothstep(-6.8,-1.,-abs(k.y)*1.6); c+=vec3(1.,.5,.2)*hs*nacht*smoothstep(.42,.7,gf(vec2(p.x*2.2,p.y*.7)))*.5;
       float d=length(cameraPosition-w); c=mix(c,mist,1.-exp(-mistd*mistd*d*d));
       gl_FragColor=vec4(c,.94);
       #include <colorspace_fragment>
@@ -104,13 +112,13 @@ export function maakLucht(scene) {
     nu, zon, hemel, water, u,
     meng(a, b, t) { const A = TIJDEN[a], B = TIJDEN[b]; for (const k in A) { if (A[k].isColor) nu[k].copy(A[k]).lerp(B[k], t); else if (Array.isArray(A[k])) A[k].forEach((v, i) => (nu[k][i] = lerp(v, B[k][i], t))); else nu[k] = lerp(A[k], B[k], t); } },
     pas(scene, t, renderer, rand) {
-      u.boven.value.copy(nu.boven); u.midden.value.copy(nu.midden); u.onder.value.copy(nu.onder); u.nacht.value = nu.nacht; u.t.value = t; u.zon.value.set(...nu.zon);
+      u.boven.value.copy(nu.boven); u.midden.value.copy(nu.midden); u.onder.value.copy(nu.onder); u.nacht.value = nu.nacht; u.laag.value = nu.laag; u.t.value = t; u.zon.value.set(...nu.zon);
       ruggen.forEach((m, i) => { m.uniforms.a.value.copy(nu.mist).lerp(nu.midden, 0.18 + i * 0.27).multiplyScalar(0.72 + i * 0.13); m.uniforms.b.value.copy(nu.mist).lerp(nu.onder, 0.35 + i * 0.15); });
       zon.color.copy(nu.licht); zon.intensity = nu.sterk; zon.position.set(...nu.zon); zon.target.position.set(0, 0, -4);
       hemel.color.copy(nu.hemel); hemel.groundColor.copy(nu.bodem); hemel.intensity = nu.omg;
       scene.fog.color.copy(nu.mist); scene.fog.density = nu.mistd; rand.copy(nu.rand).multiplyScalar(0.55); renderer.toneMappingExposure = nu.bel;
       wu.t.value = t; wu.water.value.copy(nu.water); wu.glans.value.copy(nu.glans); wu.lucht.value.copy(nu.midden).lerp(nu.onder, 0.4); wu.mist.value.copy(nu.mist); wu.mistd.value = nu.mistd; wu.nacht.value = nu.nacht;
-      if (nu.nacht > 0.8) wu.zon.value.copy(MAAN); else wu.zon.value.set(...nu.zon);
+      if (nu.nacht > 0.8) wu.zon.value.copy(MAAN); else if (nu.laag > 0.5) wu.zon.value.copy(OCHTENDZON); else wu.zon.value.set(...nu.zon);
       for (const s of flarden) { const q = s.userData; let x = q.x + t * q.v; x = ((x + 60) % 120 + 120) % 120 - 60; s.position.x = x; s.material.opacity = q.a * (0.16 + 0.2 * nu.nacht) * Math.min(1, (60 - Math.abs(x)) / 14) * (0.75 + 0.25 * Math.sin(t * 0.3 + q.f)); s.material.color.copy(nu.mist).lerp(nu.onder, 0.6); }
     },
   };

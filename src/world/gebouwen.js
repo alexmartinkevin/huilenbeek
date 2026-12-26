@@ -98,7 +98,7 @@ export function maakToren() {
   b.buis(2.55, 1.9, 0.7, '#a5a3ae', { p: [0, 8.9, 0], z: 14 }); b.buis(2.7, 2.7, 0.16, '#bdb9bd', { p: [0, 9.32, 0], z: 14 });
   for (let i = 0; i < 14; i++) { const a = (i / 14) * 6.283; b.balk([Math.sin(a) * 2.55, 9.3, Math.cos(a) * 2.55], [Math.sin(a) * 2.55, 10, Math.cos(a) * 2.55], 0.09, '#caa44c', { g: 0.05 }); const c = ((i + 1) / 14) * 6.283; b.balk([Math.sin(a) * 2.55, 10, Math.cos(a) * 2.55], [Math.sin(c) * 2.55, 10, Math.cos(c) * 2.55], 0.08, '#caa44c', { g: 0.05 }); }
   b.buis(1.75, 1.75, 1.1, '#6d6f86', { p: [0, 9.85, 0], z: 16 });
-  [[0.5, 2.4], [-0.7, 4.7], [0.2, 6.6], [2, 5.5], [-1.9, 3]].forEach(([a, y]) => { const r = lerp(2.15, 1.65, y / 8.6) + 0.17; boograam(b, l, Math.sin(a) * r, y, Math.cos(a) * r, 0.5, 0.95, a, '#9fc0ff', 1.4); });
+  [[0.5, 2.4], [-0.7, 4.7], [0.2, 6.6], [2, 5.5], [-1.9, 3]].forEach(([a, y]) => { const r = lerp(2.15, 1.65, y / 8.6) + 0.17; boograam(b, l, Math.sin(a) * r, y, Math.cos(a) * r, 0.5, 0.95, a, '#ffcf86', 1.2); });
   b.doos(0.95, 1.7, 0.3, '#3d4a86', { p: [0.7, 0.9, 2.15], r: [0, 0.3, 0] });
   // koepel in twee helften die openschuiven
   const helft = (k) => {
@@ -110,7 +110,7 @@ export function maakToren() {
   const koepel = new THREE.Group(), k1 = helft(1), k2 = helft(-1); koepel.add(k1, k2); koepel.position.y = 10.4; g.add(koepel);
   const kijker = new THREE.Group(), t = new Bouwer(rng);
   t.buis(0.42, 0.34, 1.9, '#c79a45', { p: [0, 1, 0], z: 12, g: 0.06 }); t.buis(0.3, 0.24, 1.3, '#b58938', { p: [0, -0.4, 0], z: 12 }); t.buis(0.5, 0.5, 0.2, '#e8c471', { p: [0, 1.95, 0], z: 12, g: 0.1 }); t.buis(0.38, 0.38, 0.12, '#e8c471', { p: [0, 0.1, 0], z: 12 });
-  t.voeg(new THREE.CircleGeometry(0.42, 14), '#bfe0ff', { p: [0, 2.06, 0], r: [-Math.PI / 2, 0, 0], g: 1.6 });
+  t.voeg(new THREE.CircleGeometry(0.42, 14), '#bfe0ff', { p: [0, 2.06, 0], r: [-Math.PI / 2, 0, 0], g: 0.8 });
   const buis = new THREE.Group(); buis.add(t.mesh()); kijker.add(buis); kijker.position.y = 10.6; g.add(kijker);
   const mat = lichtMat(); g.add(b.mesh(), l.mesh(mat, { schaduw: false }));
   op(g, TOREN, -0.5);
