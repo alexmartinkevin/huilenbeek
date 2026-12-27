@@ -17,6 +17,6 @@ export function potje(n, seed, praat, opties) {
 }
 if (process.argv[1].endsWith('balans.mjs')) for (const [naam, praat] of [['stil', 0], ['half', 0.5], ['praat', 1]]) {
   console.log(`\n${naam}`);
-  for (const n of [4, 5, 6, 7, 8, 9, 10, 12, 14, 16]) { const w = {}; let g = 0, t = 0, r = 0; for (let i = 0; i < N; i++) { const p = potje(n, i * 31 + n, praat); w[p.kant] = (w[p.kant] || 0) + 1; g += p.goed; t += p.stemmen; r += p.ronde; }
-    console.log(String(n).padStart(3), 'spelers', Object.entries(w).sort().map(([k, v]) => `${k} ${(v / N * 100).toFixed(0)}%`).join('  ').padEnd(56), `raak gestemd ${(g / t * 100).toFixed(0)}%  nachten ${(r / N).toFixed(1)}`); }
+  for (const n of [4, 5, 6, 7, 8, 9, 10, 12, 14, 16]) { const w = {}; let g = 0, t = 0, r = 0, kort = 0; for (let i = 0; i < N; i++) { const p = potje(n, i * 31 + n, praat); w[p.kant] = (w[p.kant] || 0) + 1; g += p.goed; t += p.stemmen; r += p.ronde; if (p.ronde <= 2) kort++; }
+    console.log(String(n).padStart(3), 'spelers', Object.entries(w).sort().map(([k, v]) => `${k} ${(v / N * 100).toFixed(0)}%`).join('  ').padEnd(56), `raak gestemd ${(g / t * 100).toFixed(0)}%  nachten ${(r / N).toFixed(1)}  klaar binnen 2 nachten ${(kort / N * 100).toFixed(0)}%`); }
 }

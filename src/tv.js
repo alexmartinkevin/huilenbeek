@@ -8,7 +8,7 @@ import { ROLES } from './roles.js';
 import { hardop } from './notities.js';
 import { el } from './telefoon.js';
 
-const KANT = { dorp: 'Het dorp is veilig', wolven: 'De wolven winnen', geliefden: 'De liefde wint', nar: 'De nar lacht het laatst', niemand: 'Huilenbeek is leeg' };
+const KANT = { dorp: 'Het dorp is veilig', wolven: 'De wolven winnen', geliefden: 'De liefde wint', niemand: 'Huilenbeek is leeg' };
 // Filmpjes lopen iets sneller dan ze geschreven zijn, met alles erin mee.
 const VLOT = 1.13, FILMS = ['nacht', 'lied', 'kies', 'brouw', 'ochtend', 'uitslag', 'valkuit', 'gekozen'];
 const V = new THREE.Vector3();
@@ -42,7 +42,7 @@ export class Tv {
   vernieuw() {
     const st = (this.st = this.spel.openbaar()), f = st.fase; if (this.aantal != null && st.spelers.length > this.aantal && f.naam === 'lobby') this.geluid.speel('erbij'); this.aantal = st.spelers.length; this.regie.update(st); this.lobby(st); this.eind(st);
     this.knopStop.textContent = f.naam === 'lobby' ? 'Dorp leegmaken' : 'Stoppen'; this.knopStop.hidden = f.naam === 'einde' || (f.naam === 'lobby' && !st.spelers.length); if (this.stopEl && (f.naam === 'einde' || f.naam === 'lobby') && f.id !== this.sf) this.stopEl.remove(); this.sf = f.id;
-    this.klokEl.classList.toggle('aan', ['verkiezing', 'dag', 'stem', 'valk'].includes(f.naam)); const l = st.spelers.filter((p) => p.leeft).length; this.klokEl.children[1].textContent = f.naam === 'dag' ? `${st.klaar.length} van ${l} willen stemmen` : ['stem', 'verkiezing'].includes(f.naam) ? `${st.klaar.length} van ${l} hebben gestemd` : '';
+    this.klokEl.classList.toggle('aan', ['verkiezing', 'dag', 'stem', 'valk'].includes(f.naam)); const l = st.spelers.filter((p) => p.leeft).length; this.klokEl.children[1].textContent = f.naam === 'dag' ? `${st.klaar.length} van ${l} ${st.rustig ? 'zijn klaar voor de nacht' : 'willen stemmen'}` : ['stem', 'verkiezing'].includes(f.naam) ? `${st.klaar.length} van ${l} hebben gestemd` : '';
     try { if (!this.code) return; localStorage.setItem('hb-spel', JSON.stringify({ code: this.code, t: Date.now(), s: this.spel.s })); } catch {}
   }
 
@@ -62,7 +62,7 @@ export class Tv {
   leeg() { clearTimeout(this.tt); this.titelEl.classList.remove('aan'); this.onderEl.classList.remove('aan'); this.kaart(null); this.tel = null; }
   titel(a, b = '', duur = 4) { this.titelEl.children[0].textContent = a; this.titelEl.children[1].textContent = b; this.titelEl.classList.add('aan'); clearTimeout(this.tt); if (duur) this.tt = setTimeout(() => this.titelEl.classList.remove('aan'), duur * 1000); this.zeg(`${a}. ${b}`); }
   onder(t) { this.onderEl.textContent = t; this.onderEl.classList.add('aan'); this.zeg(t); }
-  zeg(t) { if (!this.st?.opties.voorlezen || !window.speechSynthesis || !this.geluid.aan) return; const u = new SpeechSynthesisUtterance(t); u.lang = 'nl-NL'; u.rate = 0.92; u.pitch = 0.85; const s = speechSynthesis.getVoices().find((v) => v.lang.startsWith('nl')); if (s) u.voice = s; speechSynthesis.cancel(); speechSynthesis.speak(u); }
+  zeg(t) { if (!this.st?.opties.voorlezen || !window.speechSynthesis || !this.geluid.aan) return; const u = new SpeechSynthesisUtterance(t); u.lang = 'nl-NL'; u.rate = 0.92; u.pitch = 0.85; const s = speechSynthesis.getVoices().find((v) => v.lang.startsWith('nl')); if (s) u.voice = s; u.onstart = () => this.geluid.demp(true); u.onend = u.onerror = () => { if (this.spr === u) this.geluid.demp(false); }; this.spr = u; speechSynthesis.cancel(); speechSynthesis.speak(u); }
   kaart(k) {
     if (!k) return this.kaartEl.classList.remove('aan'); const R = ROLES[k.rol], b = el('div', { class: 'beeld' + (R ? '' : ' leeg') }, R ? null : '?'); if (R) b.style.backgroundImage = `url(${window.__img?.[`img/rol-${k.rol}.webp`] || `img/rol-${k.rol}.webp`})`; b.style.setProperty('--rk', k.kleur);
     this.kaartEl.replaceChildren(b, el('h2', {}, k.naam), el('h3', {}, R ? R.naam : 'Rol blijft geheim'), el('p', {}, k.tekst)); this.kaartEl.classList.add('aan'); this.titelEl.classList.remove('aan'); this.zeg(`${k.naam}. ${R ? R.naam : ''}. ${k.tekst}`);
@@ -103,7 +103,7 @@ export class Tv {
     this.pt = Date.now() + 5200 * this.botTempo; const vers = l.filter((p) => p.id !== f.data.praat?.van), k = vers.length ? vers : l; s.zegIets(k[Math.floor(Math.random() * k.length)].id); return true;
   }
   zetBallon() {
-    const st = this.st, d = st.fase.naam === 'dag' && st.fase.data.praat, k = d && st.fase.id + '-' + d.nr, W = this.wereld; if (k !== this.bk) { this.bk = k; this.bn = performance.now(); if (d) { const naam = (id) => st.spelers.find((p) => p.id === id)?.naam; this.ballon.replaceChildren(el('em', {}, naam(d.van)), hardop(d.n, naam)); this.geluid.speel('stem'); W.spreekt(d.van, 4.6); } }
+    const st = this.st, d = st.fase.naam === 'dag' && st.fase.data.praat, k = d && st.fase.id + '-' + d.nr, W = this.wereld; if (k !== this.bk) { this.bk = k; this.bn = performance.now(); if (d) { const naam = (id) => st.spelers.find((p) => p.id === id)?.naam; this.ballon.replaceChildren(el('em', {}, naam(d.van)), hardop(d.n, naam)); this.geluid.speel('keus'); W.spreekt(d.van, 4.6); } }
     const q = d ? W.poppen.get(d.van) : null, v = q?.pop.g.visible && V.copy(q.pop.g.position).setY(q.pop.g.position.y + 2.95), s = v && W.naarScherm(v), aan = !!s && s.z < 1 && s.x > -20 && s.x < W.w + 20 && performance.now() - this.bn < 5000; this.ballon.classList.toggle('aan', aan); if (!aan) return;
     const b = this.ballon.offsetWidth / 2, x = Math.max(b + 12, Math.min(W.w - b - 12, s.x)), e = this.lm?.get(d.van), y = Math.max(this.ballon.offsetHeight + 20, (e?.hy ?? s.y) - (e?.offsetHeight || 20) * 1.4 - 10); this.ballon.style.setProperty('--px', `${Math.max(-b + 24, Math.min(b - 24, s.x - x)).toFixed(0)}px`); this.ballon.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`;
   }

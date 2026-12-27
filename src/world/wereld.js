@@ -9,7 +9,7 @@ import { LICHT, gloedTex, maakRng, lerp, klem, inUit, glad } from './util.js';
 import { maakGrond, maakPlein, maakRots, maakNatuur, hoogte, beekZ, PAD_X, TOREN, MOLEN, KERK, HUT, HOF, ROTS } from './land.js';
 import { maakHuis, PLEKKEN } from './huis.js';
 import * as G from './gebouwen.js';
-import { maakPop, maakWolf, maakWachter, maakSpeelman, maakKruidenvrouw, maakSchim, maakValk, maakRaaf, maakSpook, maakPodium, maakGraf } from './figuren.js';
+import { maakPop, maakWolf, maakWachter, maakSpeelman, maakKruidenvrouw, maakSchim, maakSlotenmaker, maakValk, maakRaaf, maakSpook, maakPodium, maakGraf } from './figuren.js';
 import { maakLucht, MAAN, OCHTENDZON } from './lucht.js';
 import { maakAankleding, AANKLEED_PLEK } from './aankleding.js';
 import { maakFx } from './fx.js';
@@ -63,9 +63,9 @@ export class Wereld {
     this.fx = maakFx(s); this.vogels = maakVogels(s);
     this.huizen = PLEKKEN.map((_, i) => null); this.poppen = new Map(); this.figuren = new Set();
     // vaste nachtfiguranten
-    this.wolven = [1.2, 1.12, 1.05, 1.1].map((k) => maakWolf(k)); this.wolven.forEach((w) => { w.g.visible = false; s.add(w.g); });
-    this.wachter = maakWachter(); this.speelman = maakSpeelman(); this.kruiden = maakKruidenvrouw(); this.valk = maakValk(); [this.wachter, this.speelman, this.kruiden, this.valk].forEach((q) => { q.g.visible = false; s.add(q.g); });
-    this.schimmen = [0, 1, 2, 3, 4].map((i) => { const f = maakSchim(i); f.g.visible = false; s.add(f.g); return f; });
+    this.wolven = [1.2, 1.12, 1.05, 1.1, 1.08, 1.15].map((k) => maakWolf(k)); this.wolven.forEach((w) => { w.g.visible = false; s.add(w.g); });
+    this.wachter = maakWachter(); this.speelman = maakSpeelman(); this.kruiden = maakKruidenvrouw(); this.slotenmaker = maakSlotenmaker(); this.valk = maakValk(); [this.wachter, this.speelman, this.kruiden, this.slotenmaker, this.valk].forEach((q) => { q.g.visible = false; s.add(q.g); });
+    this.schimmen = []; this.mantels = [];
     const hk = this.hut.ketel.localToWorld ? (this.hut.groep.updateMatrixWorld(true), this.hut.ketel.localToWorld(new THREE.Vector3(0, 0, 0))) : null; this.ketelPlek = hk;
     this.beeld = maakSterrenbeeld(); s.add(this.beeld.g);
     this.podium = maakPodium(); this.podium.g.position.set(0, 0.14, PODIUM_Z); s.add(this.podium.g);
@@ -85,6 +85,12 @@ export class Wereld {
     this.maat(this.w || 1280, this.h || 720);
   }
   maat(w, h) { this.w = w; this.h = h; this.cam.aspect = w / h; this.renderer.setSize(w, h, false); this.comp.setPixelRatio(this.renderer.getPixelRatio()); this.comp.setSize(w, h); this.bloom.resolution?.set(w / 2, h / 2); this.nab.uniforms.px.value.set(1 / w, 1 / h); }
+
+  // Naamloze figuren in een mantel, zoveel als er nodig zijn: met lantaarn, of zonder.
+  schim(i) { return (this.schimmen[i] ||= this.figurant(maakSchim(i))); }
+  mantel(i) { return (this.mantels[i] ||= this.figurant(maakSchim(i + 2, false))); }
+  get figuranten() { return [...this.schimmen, ...this.mantels].filter(Boolean); }
+  figurant(f) { f.g.visible = false; this.scene.add(f.g); return f; }
 
   zetLampen(v) { this.lampdoel = v; }
   // ---------- tijd en overgangen ----------
@@ -205,7 +211,7 @@ export class Wereld {
     this.lantaarns.forEach((l, i) => { const q = this.lampen * n * (1 + 0.06 * Math.sin(t * 6 + i * 2)); l.mat.userData.licht.value = 0.1 + q; l.gloed.material.opacity = q * 0.75; l.plas.material.opacity = q * 0.5; });
     // figuren
     for (const q of this.poppen.values()) { if (q.pop.g.visible) q.pop.tik(t, q.loop); if (q.geest) { const f = q.geest.userData; q.geest.position.y = 0.55 + Math.sin(t * 0.9 + f.f) * 0.22; q.geest.rotation.y = Math.sin(t * 0.5 + f.f) * 0.6; f.a.value = (f.zicht || 0) * (f.op ? 0 : lerp(0.12, 0.95, n) * (0.8 + 0.2 * Math.sin(t * 1.3 + f.f))); q.spook.tik(t + f.f, 0); q.spook.zet(f.a.value, q.geest.getWorldPosition(this.tmp2 ||= new THREE.Vector3()).y, 0.62); } }
-    for (const f of [this.wachter, this.speelman, this.kruiden, ...this.schimmen]) if (f.g.visible) f.tik(t, f.loop);
+    for (const f of [this.wachter, this.speelman, this.kruiden, this.slotenmaker, ...this.figuranten]) if (f.g.visible) f.tik(t, f.loop);
     this.blikken(t); this.vogels.tik(t, n);
     this.wolven.forEach((w, i) => { if (!w.g.visible) return; w.tik(dt, t + i * 0.37, w.loop || 0); const P = w.g.position, r = w.g.rotation.y, s = w.g.scale.x;
       if (w.loop === 2 && Math.random() < dt * 26) this.fx.rook({ x: P.x + (Math.random() - 0.5), y: P.y + 0.1, z: P.z + (Math.random() - 0.5), vx: -Math.sin(r) * 1.5, vz: -Math.cos(r) * 1.5, vy: 0.7, rem: 1.6, kleur: '#7a5566', maat: 0.5, maat2: 1.9, leven: 0.9, a: 0.3, vorm: 1, draai: Math.random() * 6 });
@@ -218,7 +224,7 @@ export class Wereld {
     const mg = hoogte(this.cam.position.x, this.cam.position.z) + 0.7; if (this.cam.position.y < mg) this.cam.position.y = mg;
     if (this.schud > 0.001) { this.cam.position.x += (Math.random() - 0.5) * this.schud; this.cam.position.y += (Math.random() - 0.5) * this.schud; this.schud *= Math.exp(-dt * 3); }
     // op een smal of staand scherm verder uitzoomen
-    this.cam.fov = this.cam.aspect < 1.6 ? 2 * Math.atan(Math.tan((c.f * Math.PI) / 360) * (1.6 / this.cam.aspect)) * 180 / Math.PI : c.f; this.cam.updateProjectionMatrix(); this.cam.lookAt(c.l); this.cam.updateMatrixWorld();
+    this.cam.fov = this.cam.aspect < 1.6 && !this.staand ? 2 * Math.atan(Math.tan((c.f * Math.PI) / 360) * (1.6 / this.cam.aspect)) * 180 / Math.PI : c.f; this.cam.updateProjectionMatrix(); this.cam.lookAt(c.l); this.cam.updateMatrixWorld();
     const u = this.nab.uniforms; u.t.value = t % 10; u.dicht.value = this.scherm.dicht; u.bloed.value = this.scherm.bloed; u.nacht.value = n; u.scherp.value = glad(9, 42, c.p.distanceTo(c.l)); this.bloom.strength = lerp(0.14, 0.46, Math.min(1, n * 1.5)); this.bloom.threshold = lerp(1.0, 0.92, n);
     // waar staat de zon of de maan op het scherm?
     const lg = L.nu.laag, br = (this.tmp3 ||= new THREE.Vector3()).copy(lg > 0.4 ? OCHTENDZON : MAAN).multiplyScalar(300).add(this.cam.position).project(this.cam), voor = br.z < 1 ? glad(1.5, 0.9, Math.max(Math.abs(br.x), Math.abs(br.y))) : 0; u.bron.value.set(br.x * 0.5 + 0.5, br.y * 0.5 + 0.5); u.straal.value = this.kw ? voor * Math.max(lg * 0.75, glad(0.6, 1, n) * 0.2) : 0; u.straalkl.value.set(lg > 0.4 ? '#ffb866' : this.tijdNu === 'rood' ? '#ff8a70' : '#b9ccff'); u.stappen.value = this.kw === 2 ? 18 : 10;

@@ -27,17 +27,22 @@ De nacht bestaat uit twee delen.
 - slapen: je merkt niets;
 - je verstoppen in je eigen huis: je ziet wie er binnenkomt en niemand ziet jou, maar je stem telt de volgende dag niet;
 - naar het huis van een ander gaan: je ziet bij naam wie er is, maar niet welke rol iemand heeft;
-- je eigen gave: de sterrentoren, een huis bewaken of op jacht gaan.
+- je eigen gave: de sterrentoren, een huis bewaken, een deur op slot doen of op jacht gaan.
 
-Daarna krijgt iedereen één vraag over wat er al gebeurd is. Alleen wie naar een ander wil, heeft het goede antwoord nodig. Fout betekent thuis slapen.
+Daarna krijgt iedereen één makkelijke vraag over wat er net gebeurd is, met drie antwoorden en twee kansen. Alleen wie naar een ander wil, heeft het goede antwoord nodig. Twee keer fout betekent thuis slapen.
 
 **Deel 2: jouw nacht.** Zodra iedereen klaar is, ziet iedereen op de telefoon de beelden van de eigen nacht. Wat je ziet, hangt af van wat de anderen kozen. Daarna kiest de kruidenmenger een drankje, geesten sturen een raaf en de rest tikt aan wie ze verdenken.
 
 Verder geldt:
 
-1. De wolven gaan samen naar één huis en doden iedereen die daar is, of naar de sterrentoren, waar alleen de sterrenkijker gevaar loopt. Een wolf mag ook iets anders doen, als alibi. Is er niemand, dan sterft er niemand.
+1. De wolven gaan samen naar één huis en doden één willekeurige persoon die daar is. De anderen vluchten in het donker en zien niet wie de wolven zijn. De wolven mogen ook naar de sterrentoren, waar alleen de sterrenkijker gevaar loopt. Een wolf mag ook iets anders doen, als alibi. Is er niemand, dan sterft er niemand.
 2. Waar de lantaarnwachter is, is iedereen veilig. De kruidenmenger kan één van de slachtoffers redden. Geliefden die niet op pad gaan, slapen samen in één huis.
-3. 's Ochtends hoort iedereen wie er dood is en waar diegene gevonden is.
+3. De slotenmaker doet elke nacht één huis op slot, niet twee keer achter elkaar hetzelfde. Niemand kan erin of eruit, ook de wolven niet. Geesten gaan wel door de muur.
+4. 's Ochtends hoort iedereen wie er dood is en waar diegene gevonden is.
+
+### Rustig begin
+
+Deze instelling staat aan en de spelleider kan hem uitzetten. In de eerste nacht sterft er niemand en op de eerste dag wordt er niet gestemd. De wolven winnen als ze met meer zijn dan de rest, of als er nog één wolf en één ander over zijn.
 
 ### Geesten en raven
 
@@ -63,8 +68,8 @@ De kant-en-klare site staat in `docs/`. Zet in GitHub bij **Settings > Pages** d
 - `node tools/balans.mjs` speelt duizenden potjes en telt wie er wint
 - `node tools/tvkijk.mjs` maakt foto's van het tv-scherm
 - `node tools/portretten.mjs` maakt de afbeeldingen op de kaarten opnieuw
-- `node tools/nachtplaten.mjs` maakt de beelden voor de nachtanimatie op de telefoon opnieuw (daarna `src/platen.json` en `img/nacht/` meenemen)
-- `node tools/filmkijk.mjs` zet alle scènes van die nachtanimatie op één vel en meet of ze even helder zijn
+- `node tools/filmkijk.mjs` zet de nachtfilms van de telefoon op één vel en meet of ze ongeveer even helder zijn (`node tools/filmkijk.mjs bezoek,raak` voor een paar)
+- `python3 tools/geluid/klank.py`, `muziek.py` en `geluiden.py` maken de muziek en geluiden in `geluid/` opnieuw
 - `node tools/strook.mjs <script>` maakt een strook van opeenvolgende beelden, om beweging op de tv te beoordelen
 
 | Bestand | Wat |
@@ -74,5 +79,10 @@ De kant-en-klare site staat in `docs/`. Zet in GitHub bij **Settings > Pages** d
 | `src/notities.js` | wat je 's nachts ziet, als zin |
 | `src/net.js` | versleutelde verbinding tussen tv en telefoons via openbare MQTT-servers |
 | `src/telefoon.js`, `src/tv.js` | de twee schermen |
-| `src/geluid.js` | muziek en geluiden, live gemaakt |
-| `src/world/` | het dorp; `regie.js` bevat alle scènes |
+| `src/geluid.js` | speelt de muziek en geluiden uit `geluid/` af |
+| `src/nachtfilm.js` | de nachtfilm op de telefoon: welke drie scènes, tekst en naamkaartjes |
+| `src/world/` | het dorp; `regie.js` en `nachtscenes.js` bevatten de scènes op de tv, `nachtbeeld.js` en `kamer.js` die op de telefoon |
+
+## Bronnen van het geluid
+
+De muziek is voor dit spel geschreven en gespeeld met opnames van echte instrumenten: VSCO 2 Community Edition (CC0) en GeneralUser GS. Het gehuil is een opname van de U.S. Fish and Wildlife Service (publiek domein).

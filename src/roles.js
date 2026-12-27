@@ -3,12 +3,12 @@ export const ROLES = {
   wolf: {
     naam: 'Weerwolf', kant: 'wolven', kleur: '#c8452f',
     kort: 'Je hoort bij de roedel.',
-    uitleg: 'Elke nacht kiest de roedel samen een huis, of de sterrentoren. Iedereen die daar is, sterft. Wie van jullie iets anders doet, heeft een alibi. Jullie winnen zodra er evenveel wolven als andere dorpelingen over zijn.',
+    uitleg: 'Vanaf de tweede nacht kiest de roedel samen een huis, of de sterrentoren. Eén van de mensen die daar zijn, sterft. Wie van jullie iets anders doet, heeft een alibi. Jullie winnen zodra jullie in de meerderheid zijn.',
   },
   dorpeling: {
     naam: 'Dorpeling', kant: 'dorp', kleur: '#d9a441',
     kort: 'Je hebt alleen je gezond verstand.',
-    uitleg: 'Kies elke nacht wat je doet: slapen, je thuis verstoppen of naar het huis van een ander gaan. Daar kom je alleen binnen als je een vraag goed hebt. Komen de wolven daar ook, dan ben je er geweest. Verstop je je, dan telt je stem de volgende dag niet.',
+    uitleg: 'Kies elke nacht wat je doet: slapen, je thuis verstoppen of naar het huis van een ander gaan. Daar kom je alleen binnen als je een vraag goed hebt. Komen de wolven daar ook, dan kun je sterven. Verstop je je, dan telt je stem de volgende dag niet.',
   },
   sterrenkijker: {
     naam: 'Sterrenkijker', kant: 'dorp', kleur: '#7fa8ff',
@@ -18,7 +18,7 @@ export const ROLES = {
   kruidenmenger: {
     naam: 'Kruidenmenger', kant: 'dorp', kleur: '#6fcf8a',
     kort: 'Je hebt één redmiddel en één gif.',
-    uitleg: 'Je hoort elke nacht wie de wolven te pakken kregen. Eén keer per spel kun je één van hen redden, en één keer kun je iemand vergiftigen.',
+    uitleg: 'Je hoort elke nacht wie de wolven te pakken kregen. Eén keer per spel kun je diegene redden, en één keer kun je iemand vergiftigen. Dat laatste kan niet in de eerste nacht.',
   },
   lantaarnwachter: {
     naam: 'Lantaarnwachter', kant: 'dorp', kleur: '#ffb65c',
@@ -35,13 +35,13 @@ export const ROLES = {
     kort: 'Jouw lied maakt twee mensen verliefd.',
     uitleg: 'In de eerste nacht kies je twee geliefden. Ze slapen samen en kiezen in welk huis, als ze niet op pad gaan. Gaat de één, dan gaat de ander ook. Zitten ze in verschillende kampen, dan winnen ze samen als laatste twee.',
   },
-  nar: {
-    naam: 'Nar', kant: 'nar', kleur: '#b98cf0',
-    kort: 'Jij wílt weggestemd worden.',
-    uitleg: 'Je speelt voor jezelf. Stemt het dorp jou weg, dan win je in je eentje en is het spel meteen voorbij.',
+  slotenmaker: {
+    naam: 'Slotenmaker', kant: 'dorp', kleur: '#b8c4d6',
+    kort: 'Jij doet elke nacht één huis op slot.',
+    uitleg: 'Niemand kan dat huis nog in of uit, ook de wolven niet. Wie er woont en op pad wilde, blijft thuis. Daarna slaap je zelf thuis. Je mag ook je eigen huis kiezen, maar niet twee nachten achter elkaar hetzelfde huis.',
   },
 };
-export const SPECIALS = ['sterrenkijker', 'kruidenmenger', 'lantaarnwachter', 'valkenier', 'speelman', 'nar'];
+export const SPECIALS = ['sterrenkijker', 'kruidenmenger', 'lantaarnwachter', 'valkenier', 'slotenmaker', 'speelman'];
 
 export const MIN_SPELERS = 4;
 export const MAX_SPELERS = 16;
@@ -49,7 +49,7 @@ export const MAX_SPELERS = 16;
 export function wolvenVoor(n) {
   return n <= 6 ? 1 : n <= 9 ? 2 : n <= 13 ? 3 : 4;
 }
-const VANAF = { sterrenkijker: 4, kruidenmenger: 6, lantaarnwachter: 7, valkenier: 8, speelman: 9, nar: 10 };
+const VANAF = { sterrenkijker: 4, kruidenmenger: 6, lantaarnwachter: 7, slotenmaker: 8, valkenier: 9, speelman: 10 };
 export function standaardRollen(n) {
   return SPECIALS.filter((r) => n >= VANAF[r]);
 }
