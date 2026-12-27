@@ -26,12 +26,10 @@ export function maakVraag(spel, id) {
   V.push(deur, wie);
   if (spel.burgemeester) V.push(() => namen('burg' + s.ronde, 'Wie is nu de burgemeester?', spel.burgemeester, spel.levend.map((p) => p.id)));
   const st = laatste('stem'), nt = laatste('nacht');
-  // Wie door de valk werd meegenomen, hoort niet bij de stemming of de nacht. Die zit dus nooit bij de foute antwoorden.
-  const valk = (r) => s.spelers.filter((p) => p.weg?.oorzaak === 'valk' && p.weg.ronde === r).map((p) => p.id);
-  if (st) V.push(() => namen('dag' + st.ronde, 'Wie stuurde het dorp de vorige dag weg?', st.stem.weg || '-', [...anderen.filter((x) => !st.stem.gingen.includes(x) && !valk(st.ronde).includes(x)), '-']));
+  if (st) V.push(() => namen('dag' + st.ronde, 'Wie stuurde het dorp de vorige dag weg?', st.stem.weg || '-', [...anderen.filter((x) => !st.stem.gingen.includes(x)), '-']));
   if (nt) {
     const dood = nt.nacht.map((d) => d.id), d = dood.length && kies(nt.nacht);
-    V.push(() => namen('nacht' + nt.ronde, 'Wie overleefde de vorige nacht niet?', dood.length ? kies(dood) : '-', [...anderen.filter((x) => !dood.includes(x) && !valk(nt.ronde).includes(x)), ...(dood.length ? ['-'] : [])]));
+    V.push(() => namen('nacht' + nt.ronde, 'Wie overleefde de vorige nacht niet?', dood.length ? kies(dood) : '-', [...anderen.filter((x) => !dood.includes(x)), ...(dood.length ? ['-'] : [])]));
     if (d) {
       V.push(() => maak('waar' + d.id, `Waar werd ${naam(d.id)} gevonden?`, plek(d.plek), [...allen, 'toren'].filter((x) => x !== d.plek).map(plek)));
       if (s.opties.toonRol) { const p = spel.speler(d.id), kan = ['wolf', 'dorpeling', 'sterrenkijker', 'lantaarnwachter', 'speelman']; V.push(() => maak('was' + p.id, `Wat was de rol van ${p.naam}?`, ROLES[p.rol].naam, kan.map((r) => ROLES[r].naam))); }

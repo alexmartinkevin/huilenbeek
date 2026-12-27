@@ -36,9 +36,12 @@ Daarna krijgt iedereen één makkelijke vraag over wat er net gebeurd is, met dr
 Verder geldt:
 
 1. De wolven gaan samen naar één huis en doden één willekeurige persoon die daar is. De anderen vluchten in het donker en zien niet wie de wolven zijn. De wolven mogen ook naar de sterrentoren, waar alleen de sterrenkijker gevaar loopt. Een wolf mag ook iets anders doen, als alibi. Is er niemand, dan sterft er niemand.
-2. Waar de lantaarnwachter is, is iedereen veilig. De kruidenmenger kan één van de slachtoffers redden. Geliefden die niet op pad gaan, slapen samen in één huis.
+2. Waar de lantaarnwachter is, is iedereen veilig. De kruidenmenger kan één van de slachtoffers redden.
 3. De slotenmaker doet elke nacht één huis op slot, niet twee keer achter elkaar hetzelfde. Niemand kan erin of eruit, ook de wolven niet. Geesten gaan wel door de muur.
-4. 's Ochtends hoort iedereen wie er dood is en waar diegene gevonden is.
+4. De sterrenkijker volgt één speler en ziet waar die was: thuis, verstopt, in een ander huis of in de toren. De sterren zeggen nooit waarom. Een wolf op jacht ziet er dus net zo uit als iemand die op bezoek ging.
+5. De stroper kan zich elke nacht verstoppen zonder zijn stem te verliezen. Hij ziet wie er binnenkomt, ook de eerste wolf van de roedel, zonder te weten wie een wolf is. Eén keer per spel mag hij op een van hen schieten. Is dat een wolf op jacht, dan vlucht de roedel en sterft er niemand anders.
+6. Geliefden zijn elke nacht samen. Ze kiezen in wiens huis ze beginnen en maken samen één plan; wie het laatst kiest, bepaalt het. Eén goed antwoord is genoeg voor allebei. Gebruikt de een zijn gave, dan gaat de ander mee. Sterft er 's nachts één, dan sterft de ander ook. Stuurt het dorp er één weg, dan blijft de ander leven.
+7. 's Ochtends hoort iedereen wie er dood is en waar diegene gevonden is.
 
 ### Rustig begin
 

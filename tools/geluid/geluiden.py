@@ -157,11 +157,11 @@ def haan():
         t = T(d); u = t / d; f = np.interp(u, [0, .2, .6, 1], [f0, f1, f1 * .97, f2]) * (1 + .012 * np.sin(2 * np.pi * 27 * t)); ph = np.cumsum(f) / SR; z = (1 - (ph % 1)) ** 2 - .33 + R.normal(size=len(t)) * .1
         zet(x, sum(filt(z, 'bandpass', [c / 1.3, c * 1.3]) * g for c, g in ((900, .8), (1900, 1.1), (3000, .7))) * env(len(t), .03, d * .3), a, v)
     af('haan', x, .42, 3.4, .45)
-def valk():
-    x = leeg(3)
-    for a, d in ((0, .5), (.72, .42), (1.3, .75)):
-        t = T(d); u = t / d; f = np.interp(u, [0, .12, 1], [2300, 3150, 1950]) * (1 + .01 * np.sin(2 * np.pi * 38 * t)); ph = np.cumsum(f) / SR; zet(x, (np.sin(2 * np.pi * ph) + .5 * np.sin(4 * np.pi * ph) + ruis(d, 2000, 6000, 3) * .35) * env(len(t), .03, d * .6), a, 1, .3)
-    af('valk', x, .4, 3.6, .45)
+def schot():  # de pees van een kruisboog, de pijl door de lucht en een doffe klap in hout
+    x = leeg(2.2); t = T(.5); f = 150 * (1 + .6 * np.exp(-t * 40)); ph = 2 * np.pi * np.cumsum(f) / SR
+    zet(x, (np.sin(ph) + .6 * np.sin(2.02 * ph) + .35 * np.sin(3.05 * ph)) * np.exp(-t * 13), .02, .9); zet(x, ruis(.05, 900, 6000, 4) * env(int(.05 * SR), .001, .04), .015, .9)
+    zet(x, ruis(.24, 1800, 7000, 5) * env(int(.24 * SR), .08, .1), .07, .35, .2); zet(x, np.sin(2 * np.pi * 95 * T(.3)) * np.exp(-T(.3) * 22) + ruis(.3, 200, 1400, 6) * np.exp(-T(.3) * 30), .32, 1.1, .3)
+    t = T(.7); zet(x, np.sin(2 * np.pi * 62 * t + 3 * np.sin(2 * np.pi * 21 * t)) * np.exp(-t * 7), .34, .3, .3); af('schot', x, .6, 1.8, .3)
 
 
 # ---------- toverij en stemming ----------
@@ -244,7 +244,7 @@ def daglucht():
     x += b * .05 + nat(b, 2.2) * .07; lus('daglucht', x, 3, -31)
 
 
-ALLES = [huil, grom, gedaante, deur, slot, stappen, sluipen, poten, kraak, klok, gong, trom, omslag, uil, kraai, haan, valk, borrel, plop, sterren, lantaarn, lied, goed, weg, spook, zucht, keus, erbij, tik, pijl, knal, vuur, nachtlucht, daglucht]
+ALLES = [huil, grom, gedaante, deur, slot, stappen, sluipen, poten, kraak, klok, gong, trom, omslag, uil, kraai, haan, schot, borrel, plop, sterren, lantaarn, lied, goed, weg, spook, zucht, keus, erbij, tik, pijl, knal, vuur, nachtlucht, daglucht]
 if __name__ == '__main__':
     for f in ALLES:
         if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]: f()

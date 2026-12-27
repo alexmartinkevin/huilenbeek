@@ -1,4 +1,4 @@
-// Poppetjes, wolven en de valk.
+// Poppetjes en wolven.
 import * as THREE from 'three';
 import { Bouwer, VERF, verf, maakRng, sd, sdfGeo, lerp, klem, gloedSprite, fbm, glad } from './util.js';
 
@@ -105,6 +105,14 @@ export function maakSchim(nr, licht = true) {
 export const sleutel = (b, [x, y, z], h, kl = '#d9a94a', g = 0.08) => { b.balk([x, y, z], [x, y + h, z], h * 0.075, kl, { rond: true, z: 8, g }); b.voeg(new THREE.TorusGeometry(h * 0.17, h * 0.045, 8, 20), kl, { p: [x, y + h * 1.15, z], g }); for (const k of [0.04, 0.17]) b.doos(h * 0.2, h * 0.07, h * 0.07, kl, { p: [x + h * 0.1, y + h * k, z], g }); };
 export const ring = (b, [x, y, z]) => { b.voeg(new THREE.TorusGeometry(0.13, 0.018, 6, 20), '#c9ced8', { p: [x, y, z], r: [0.2, 0.3, 0] }); [-0.08, 0, 0.08].forEach((d, i) => { b.balk([x + d, y - 0.11, z + 0.02], [x + d * 1.6, y - 0.36 + i * 0.03, z + 0.05], 0.03, ['#c9ced8', '#e8c471', '#b08a5a'][i], { rond: true }); b.doos(0.07, 0.035, 0.02, ['#c9ced8', '#e8c471', '#b08a5a'][i], { p: [x + d * 1.6 + 0.03, y - 0.34 + i * 0.03, z + 0.05] }); }); };
 export const maakSlotenmaker = () => maakPop('#4d5f7c', 1, { hoed: 'pet', zoom: '#c9ced8', haar: '#8d8a88', armen: [[-0.46, 0.95, 0.42], [0.42, 1.12, 0.46]], extra(b) { ring(b, [-0.46, 0.8, 0.5]); sleutel(b, [0.42, 0.86, 0.52], 0.85); } });
+// Een kruisboog van de kolf `a` naar de punt `c`, met een pijl erop. `rol` kantelt hem om zijn eigen lengte.
+export const kruisboog = (b, a, c, rol = 0) => {
+  const A = new THREE.Vector3(...a), C = new THREE.Vector3(...c), D = C.clone().sub(A), Z = new THREE.Vector3(0, 1, 0).cross(D).normalize().applyAxisAngle(D.clone().normalize(), rol), H = D.clone().cross(Z).normalize(), op = (k, z = 0, h = 0) => A.clone().addScaledVector(D, k).addScaledVector(Z, z).addScaledVector(H, h).toArray();
+  b.balk(op(0), op(0.95), 0.1, '#6e4527', { rond: true, z: 8 }); b.balk(op(0), op(0.22), 0.16, '#59361f', { rond: true, z: 8 }); b.balk(op(0.42, 0, -0.02), op(0.4, 0, -0.16), 0.04, '#c9ced8', { rond: true });
+  for (const k of [-1, 1]) { b.balk(op(0.88), op(0.82, k * 0.26), 0.075, '#8a5a30', { rond: true }); b.balk(op(0.82, k * 0.26), op(0.68, k * 0.42), 0.055, '#8a5a30', { rond: true }); b.balk(op(0.68, k * 0.42), op(0.45, 0, 0.05), 0.018, '#f0e4c4', { rond: true }); }
+  b.balk(op(0.45, 0, 0.07), op(1.12, 0, 0.07), 0.03, '#e6cf9a', { rond: true, g: 0.15 }); b.balk(op(1.12, 0, 0.07), op(1.24, 0, 0.07), 0.075, '#dfe6f2', { rond: true, top: 0.005, g: 0.35 }); for (const k of [-1, 1]) b.balk(op(0.46, k * 0.02, 0.07), op(0.55, k * 0.05, 0.12), 0.03, '#d8483a', { rond: true });
+};
+export const maakStroper = () => maakPop('#4f6338', 2, { hoed: 'kap', kap: true, zoom: '#a58a55', armen: [[-0.2, 0.98, 0.5], [0.26, 0.96, 0.42]], extra: (b) => kruisboog(b, [0.3, 1.0, 0.2], [-0.22, 1.16, 1.0], 0.7) });
 export const vedel = (b, p = [-0.12, 1.12, 0.42]) => {
   const [x, y, z] = p; b.voeg(new THREE.SphereGeometry(0.17, 10, 7), '#a5502a', { p: [x, y, z], s: [1, 1.15, 0.4] }); b.voeg(new THREE.SphereGeometry(0.13, 10, 7), '#b55c30', { p: [x - 0.12, y + 0.17, z], s: [1, 1.1, 0.4] }); b.balk([x - 0.18, y + 0.25, z + 0.03], [x - 0.42, y + 0.6, z + 0.03], 0.055, '#2e1d18'); b.bol(0.05, '#2e1d18', { p: [x - 0.44, y + 0.62, z + 0.03] }); b.balk([x - 0.45, y - 0.1, z + 0.12], [x + 0.55, y + 0.22, z + 0.12], 0.025, '#e6d7b0');
 };
@@ -174,16 +182,6 @@ export function maakWolf(schaal = 1.15) {
       staart.rotation.x = gang === 2 ? 0.75 : 0.1 + Math.sin(t * 1.7) * 0.06; staart.rotation.y = Math.sin(t * 2.4) * 0.2;
     },
   };
-}
-
-export function maakValk(schaal = 1.5) {
-  const g = new THREE.Group(), b = new Bouwer(maakRng(8));
-  b.voeg(new THREE.SphereGeometry(0.2, 10, 8), '#8a5d3b', { s: [0.9, 0.85, 1.9], v: 0.08 }); b.voeg(new THREE.SphereGeometry(0.17, 10, 8), '#ecdcc0', { p: [0, -0.06, 0.1], s: [0.85, 0.8, 1.7], v: 0.06 }); b.voeg(new THREE.SphereGeometry(0.15, 10, 8), '#6b452c', { p: [0, 0.09, 0.42] }); b.voeg(new THREE.ConeGeometry(0.05, 0.16, 5), '#f0b93a', { p: [0, 0.06, 0.6], r: [1.9, 0, 0] }); [-1, 1].forEach((k) => b.bol(0.03, '#141214', { p: [k * 0.1, 0.13, 0.5] }));
-  for (let i = -2; i <= 2; i++) b.doos(0.09, 0.02, 0.5, i % 2 ? '#6b452c' : '#8a5d3b', { p: [i * 0.075, 0, -0.55], r: [0, i * 0.14, 0] });
-  g.add(b.mesh());
-  const vl = [-1, 1].map((k) => { const a = new THREE.Group(), w = new Bouwer(maakRng(9)); for (let i = 0; i < 9; i++) w.doos(0.17, 0.025, 0.55 - i * 0.02, i < 6 ? '#8a5d3b' : '#53341f', { p: [k * (0.1 + i * 0.14), 0, -0.08 - i * 0.03], r: [0, k * i * 0.07, 0], vh: 0.2 }); a.add(w.mesh()); a.position.x = k * 0.1; g.add(a); return a; });
-  g.scale.setScalar(schaal);
-  return { g, tik(t, slag = 1) { vl[0].rotation.z = Math.sin(t * 9) * 0.6 * slag - 0.1; vl[1].rotation.z = -Math.sin(t * 9) * 0.6 * slag + 0.1; } };
 }
 
 // Het verhoogje waarop het dorp zijn burgemeester kiest: ronde treden, een rode loper en twee vaandels.

@@ -6,14 +6,22 @@ const Kap = (t) => t[0].toUpperCase() + t.slice(1);
 // "bij Bram", "thuis" of "in de sterrentoren", gezien vanuit het slachtoffer zelf.
 export const waar = (plek, naam, zelf) => (plek === 'toren' ? 'in de sterrentoren' : plek === zelf ? 'in het eigen huis' : `in het huis van ${naam(plek)}`);
 
+// Wat de sterren over iemand vertellen: de plek, nooit de reden.
+const ster = (n, naam) => ({ thuis: n.plek === n.wie ? 'die sliep thuis' : `die sliep in het huis van ${naam(n.plek)}`, wakker: n.plek === n.wie ? 'die zat verstopt in het eigen huis' : `die zat verstopt in het huis van ${naam(n.plek)}`, huis: `die ging naar het huis van ${naam(n.plek)}`, toren: 'die ging naar de sterrentoren' })[n.deed];
+
 // Een notitie als zin, voor op de telefoon van wie hem bezit.
 export function zin(n, naam) {
   const w = Array.isArray(n.wie) ? rij(n.wie.map(naam)) : n.wie ? naam(n.wie) : '', mv = Array.isArray(n.wie) && n.wie.length > 1;
   switch (n.k) {
     case 'zweef': return `Je zweefde door de muur van het huis van ${w}.`;
     case 'hof': return 'Je bleef op het kerkhof.';
+    case 'samen': return `Jij en ${w} waren de hele nacht samen.`;
+    case 'mee': return `${Kap(w)} ging op jacht. Jij wachtte buiten in het donker.`;
+    case 'ster': return `De sterren volgden ${w}: ${ster(n, naam)}.`;
+    case 'schot': return `Je schoot je enige pijl op ${w}.`;
+    case 'gevlucht': return `Er kwam een pijl uit het donker. ${Kap(w)} werd geraakt en de roedel vluchtte.`;
     case 'thuis': return `Je sliep ${n.nest ? `in het huis van ${w}` : 'thuis'}${n.schrok ? ', tot je wakker schrok.' : ' en merkte niets.'}`;
-    case 'wakker': return 'Je verstopte je in je eigen huis en bleef de hele nacht wakker. Overdag slaap je, dus je stem telt dan niet.';
+    case 'wakker': { const h = n.nest ? `het huis van ${w}` : 'je eigen huis'; return n.loer ? `Je lag de hele nacht op de loer in ${h}.` : `Je verstopte je in ${h} en bleef de hele nacht wakker. Overdag slaap je, dus je stem telt dan niet.`; }
     case 'brief': return `Stembriefje van dag ${n.ronde}: ${w} ${n.op === null ? 'heeft niet gestemd. Dan bleef diegene die nacht wakker.' : n.op === '-' ? 'stemde op niemand.' : `stemde op ${naam(n.op)}.`}`;
     case 'bezoek': return `Je ging kijken in het huis van ${w}.`;
     case 'licht': return n.zelf ? 'Je bewaakte je eigen huis.' : `Je bewaakte het huis van ${w}.`;
@@ -24,7 +32,7 @@ export function zin(n, naam) {
     case 'toren': return 'Je was in de sterrentoren.';
     case 'weg': return `${Kap(w)} was nergens te zien.`;
     case 'erbij': return `Je zag daar ${w}.`;
-    case 'leeg': return 'Je zag helemaal niemand.';
+    case 'leeg': return n.samen ? 'Je zag daar verder niemand.' : 'Je zag helemaal niemand.';
     case 'langs': return `${Kap(w)} ${mv ? 'kwamen' : 'kwam'} binnen.`;
     case 'stil': return 'Er kwam niemand langs.';
     case 'schild': return n.slot ? 'Er krabde iets aan de deur, maar die zat op slot.' : 'Er krabde iets aan de deur, maar de lantaarn hield het buiten.';
@@ -50,7 +58,7 @@ export function hardop(n, naam) {
     case 'schild': return n.slot ? 'Er krabde iets aan mijn deur, maar die zat op slot.' : 'Er krabde iets aan de deur, maar er brandde een lantaarn.';
     case 'vlucht': return `De wolven vielen binnen ${waar(n.plek, naam)} toen ik daar was. Ik kon vluchten!`;
     case 'kras': return 'Er staan krassen op mijn deur. Ik was gelukkig weg.';
-    case 'ster': return n.wolf ? `De sterren zeggen: ${w} is een wolf!` : `Volgens de sterren is ${w} te vertrouwen.`;
+    case 'ster': return `De sterren volgden ${w}: ${ster(n, naam)}.`;
   }
   return '';
 }
@@ -70,14 +78,17 @@ export function verdenk(spel, id) {
     if (n.k === 'brief' && n.op === null && plek) plus(n.wie, eenling ? -2.5 : -0.9);
     // Wie achter een dichte deur zat, kon die nacht niet mee op jacht.
     if ((n.k === 'dicht' || n.k === 'slot') && !n.zelf) plus(n.wie, plek ? (eenling ? -2.5 : -0.9) : 0.5);
-    if (n.k === 'ster') plus(n.wie, n.wolf ? 5 : -3);
+    // De sterren zeggen waar iemand was. Dat telt pas als je weet waar de wolven toesloegen.
+    if (n.k === 'ster') {
+      const kras = (s.gezegd || []).find((z) => z.n.ronde === n.ronde && ['kras', 'schild'].includes(z.n.k)), hier = plek || (kras && (kras.n.plek || kras.van));
+      if (n.deed === 'toren') plus(n.wie, 6); else if (hier) plus(n.wie, n.plek !== hier ? (eenling ? -2.5 : -0.9) : n.deed === 'huis' ? 5 : 0); else plus(n.wie, n.deed === 'huis' ? 0.7 : -0.6);
+    }
   };
   for (const n of ik.notities || []) {
     weeg(n, 1);
     // Een geest zag ook de wolven staan. Wie een aanval in dat huis overleefde, is dus zeer verdacht.
     if (n.k === 'erbij' && geest(n.ronde) && raak(n.ronde) === n.plek) for (const x of n.wie) V[x] += 4;
   }
-  for (const g of ik.gezien || []) V[g.wie] += g.wolf ? 9 : -9;
   // Een raaf is een aanwijzing, maar dode wolven sturen er ook.
   const doden = s.spelers.filter((p) => !p.leeft), eerlijk = doden.length ? doden.filter((p) => p.rol !== 'wolf').length / doden.length : 0;
   for (const k of s.kroniek || []) for (const [x, n] of Object.entries(k.raven || {})) if (x in V) V[x] += 0.45 * n * (s.opties.toonRol ? eerlijk : 0.6);

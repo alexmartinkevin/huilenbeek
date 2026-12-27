@@ -11,6 +11,13 @@ for (let i = 0; i < 40; i++) SLEUTEL.push([-2.7 + i * 0.2, 0.16], [-2.7 + i * 0.
 for (const [x, h] of [[3.4, 1.7], [4.9, 1.35]]) for (let i = 1; i < 9; i++) SLEUTEL.push([x, (-h * i) / 8], [x + 0.35, (-h * i) / 8]);
 for (const p of SLEUTEL) { p[0] *= 1.75; p[1] *= 1.75; }
 
+// Omtrek van een gespannen boog, en van de pijl die erop ligt. De punt wijst naar rechts.
+const BOOG = [], PIJL = [];
+for (let i = 0; i <= 46; i++) { const a = (i / 46 - 0.5) * 2.5; BOOG.push([-3.4 + Math.cos(a) * 6.2, Math.sin(a) * 6.6]); }
+for (let i = 0; i <= 18; i++) for (const k of [-1, 1]) BOOG.push([-1.45 - (1 - i / 18) * 2.9, k * (i / 18) * 6.25]);
+for (let i = 0; i <= 44; i++) PIJL.push([-4.4 + i * 0.22, 0]);
+for (let i = 1; i < 6; i++) for (const k of [-1, 1]) PIJL.push([5.4 - i * 0.24, k * i * 0.17], [-4.4 - i * 0.16, k * i * 0.17], [-3.9 - i * 0.16, k * i * 0.17]);
+
 export const nachtscenes = {
   // Afwisseling: elk potje begint ergens anders en elke nacht schuift een plek op, dus nooit twee
   // nachten achter elkaar hetzelfde beeld.
@@ -146,5 +153,29 @@ export const nachtscenes = {
       if (d < 1 || dicht) return; dicht = true; this.ramen(0.35);
       for (let i = 0; i < 110; i++) W.fx.licht({ x: SLEUTEL[i][0], y: 17.5, z: -2, vy: -1.4 - Math.random() * 2, vx: R() * 2, wieg: 0.7, kleur: '#ffc862', maat: 0.5, maat2: 0.1, leven: 2.6, helder: 1.6 });
     }, (k) => k); this.ramen(0.85);
+  },
+
+  // De stroper ligt op de loer bij de hooibergen. Boven het dorp spant zich een boog van licht.
+  // In welk huis hij woont, blijft geheim.
+  async f_loer(s) {
+    const W = this.w, f = W.stroper, x = 16.5, z = 13.9, y = W.grond(x, z), e = W.extra;
+    await s.knip({ p: [x - 3.4, y + 1.7, z + 6.4], l: [x + 0.7, y + 1.2, z], f: 34 }, () => { this.schoon2(); W.zetLampen(0.6); W.vuurdoel = 0.6; f.g.visible = true; f.g.position.set(x, y, z); f.g.rotation.y = -0.75; });
+    this.ui.onder('Iemand ligt op de loer en houdt de adem in.'); this.g.speel('uil'); e.color.set('#a9c4ff'); e.position.set(x - 2.2, y + 2.8, z + 2.4); e.intensity = 9;
+    s.tween(4.8, (k) => { if (!f.g.visible) return; const t = k * 4.8; f.g.rotation.y = -0.75 + Math.sin(t * 0.9) * 0.35; f.g.position.y = y - 0.16 * klem(t - 1.4) + Math.sin(t * 2.4) * 0.012; }, (k) => k);
+    s.shot({ p: [x - 2.6, y + 1.4, z + 4.8], l: [x + 0.4, y + 1.15, z], f: 32 }, 4.8, (k) => k); await s.wacht(4.6);
+    await s.knip({ p: [-1, 12, 46], l: [0, 11.6, -6], f: 40 }, () => { e.intensity = 0; f.g.visible = false; }); this.ui.onder('Wie vannacht de verkeerde deur kiest, loopt gevaar.');
+    let vorig = 0, los = false;
+    await s.tween(5.4, (k) => {
+      if (W.t - vorig < 0.05) return; vorig = W.t; const zicht = klem(k * 3.4), weg = klem((k - 0.58) / 0.3), span = klem((k - 0.3) / 0.2) * (weg ? 0 : 1), a = klem((1 - k) * 7);
+      if (weg && !los) { los = true; this.g.speel('schot'); W.schud = 0.12; }
+      BOOG.forEach(([px, py], i) => { if (i < BOOG.length * zicht) W.fx.licht({ x: px - (i > 46 ? span * 1.1 * (1 - Math.abs(py) / 6.3) : 0) + R() * 0.1, y: 16.5 + py, z: -2, kleur: i > 46 ? '#cfe0ff' : '#9fd07a', maat: 0.58, maat2: 0.28, leven: 0.28, helder: 1.2, a: 0.8 * a }); });
+      if (weg < 1) PIJL.forEach(([px, py], i) => { if (i < PIJL.length * zicht) W.fx.licht({ x: px - span * 1.1 + weg * weg * 46, y: 16.5 + py + weg * 4 - weg * weg * 9, z: -2, kleur: '#ffdf9a', maat: 0.6, maat2: 0.2, leven: weg ? 0.5 : 0.28, helder: 1.6, a: 0.85 }); });
+    }, (k) => k);
+  },
+  // Een pijl vliegt door de deuropening van een huis naar buiten en blijft in de grond staan.
+  async pijl(s, F, h) {
+    const W = this.w; W.schud = 0.15; const [ax, ay, az] = F(1.4, 2.2, 3), [bx, by, bz] = F(-2.2, 0.35, 8.5);
+    await s.tween(0.3, (k) => W.fx.licht({ x: lerp(ax, bx, k), y: lerp(ay, by, k), z: lerp(az, bz, k), kleur: '#ffdf9a', maat: 0.7, maat2: 0.1, leven: 0.5, helder: 1.8 }), (k) => k);
+    W.fx.knal(bx, by, bz, ['#ffdf9a', '#c9a06a'], 18, 2.4);
   },
 };

@@ -142,6 +142,8 @@ button:focus-visible,input:focus-visible{outline:3px solid #8fb8ff;outline-offse
 .blad.film{display:block;padding:0;overflow:hidden;background:#0b1233;touch-action:none;user-select:none;-webkit-user-select:none}
 .film canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .film::after{content:'';position:absolute;inset:auto 0 0;height:44%;background:linear-gradient(#0b123300,#0b1233b8 46%,#0b1233f0);pointer-events:none}
+/* door de sterrenkijker: een rond beeld met een koperen rand */
+.film.kijker::before{content:'';position:absolute;z-index:1;left:50%;top:39%;width:min(94vw,64vh);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 5px #c79a45,0 0 0 9px #5b3d1c,0 0 0 100vmax #0b1233f2,inset 0 0 50px #0b1233;pointer-events:none}
 .film .regels{position:absolute;z-index:2;left:22px;right:22px;bottom:max(26px,env(safe-area-inset-bottom));font-size:20px;line-height:1.3;text-align:center;text-wrap:balance;text-shadow:0 2px 10px #050a22}
 .film .regels p{margin:8px 0 0;animation:regel .5s}
 .film .namen{position:absolute;inset:0;z-index:1;pointer-events:none}
