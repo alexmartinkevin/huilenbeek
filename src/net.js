@@ -12,9 +12,9 @@ export const nieuweCode = () => Array.from(crypto.getRandomValues(new Uint32Arra
 export const schoneCode = (s) => String(s || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
 
 async function kamer(code) {
-  const h = new Uint8Array(await sub().digest('SHA-256', te.encode('huilenbeek/1/' + code)));
-  const sleutel = await sub().importKey('raw', await sub().digest('SHA-256', te.encode('sleutel/' + code)), 'AES-GCM', false, ['encrypt', 'decrypt']);
-  return { topic: 'huilenbeek1/' + Array.from(h.slice(0, 9), (x) => x.toString(16).padStart(2, '0')).join(''), sleutel };
+  const h = new Uint8Array(await sub().digest('SHA-256', te.encode('huilenbeek-k7w3/1/' + code)));
+  const sleutel = await sub().importKey('raw', await sub().digest('SHA-256', te.encode('sleutel-k7w3/' + code)), 'AES-GCM', false, ['encrypt', 'decrypt']);
+  return { topic: 'huilenbeek-k7w3/' + Array.from(h.slice(0, 9), (x) => x.toString(16).padStart(2, '0')).join(''), sleutel };
 }
 async function dicht(k, o) { const iv = crypto.getRandomValues(new Uint8Array(12)); return b64(iv) + '.' + b64(await sub().encrypt({ name: 'AES-GCM', iv }, k, te.encode(JSON.stringify(o)))); }
 async function open(k, s) { const [iv, d] = s.split('.'); return JSON.parse(td.decode(await sub().decrypt({ name: 'AES-GCM', iv: on64(iv) }, k, on64(d)))); }
