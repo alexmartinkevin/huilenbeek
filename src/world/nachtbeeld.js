@@ -155,7 +155,7 @@ export class Nachtbeeld {
       W.forEach(({ f, x, z }, i) => { const u = klem((t - i * 0.15) / 1.4); f.loop = u < 1 ? 1 : 0; f.g.position.set(x, 0, lerp(z + 3, z, zacht(u))); f.g.rotation.y = Math.PI + x * 0.45; });
       for (const q of L) { if (s.wolven && !q.bang && t > 1.1) { q.pop.doe('schrik', w.t); q.bang = 1; } if (t < 1) q.bang = 0; if (!s.wolven && !s.schrik) { if (t > 1.5 && !q.groet) { q.groet = 1; if (!s.geest && s.huis === q.id) q.pop.doe('zwaai', w.t); } if (t < 1) q.groet = 0; } q.pop.blik = Math.sin(w.t * 0.7 + q.plek) * 0.25; }
       // De wolven vallen binnen terwijl jij er bent: het licht gaat uit en je ziet alleen ogen.
-      if (s.schrik && t > 2.3) { this.k.dim(0); this.k.lamp(0.05); w.schud = t < 3 ? 0.07 : 0; this.lampen[0].visible = false; for (const q of L) if (!q.bang) { q.bang = 1; q.pop.doe('schrik', w.t); } this.ogen(t); } else { this.lampen[0].visible = true; this.ogen(0); }
+      if (s.schrik && t > 2.3) { this.k.dim(0.18); this.k.lamp(0.3); w.schud = t < 3 ? 0.07 : 0; this.lampen[0].visible = false; for (const q of L) if (!q.bang) { q.bang = 1; q.pop.doe('schrik', w.t); } this.ogen(t); } else { this.lampen[0].visible = true; this.ogen(0); }
       const h2 = vol ? 0.9 : 0, v2 = vol ? 0.6 : 0; this.rijd([[-0.35, 2.5 + h2, 8.2 + v2], [0, 1.75 - v2 * 0.4, -1]], [[-0.15, 2.45 + h2, 6.9 + v2], [0, 1.6 - v2 * 0.4, -1]], zacht(k), [51]);
     };
   }
@@ -175,7 +175,7 @@ export class Nachtbeeld {
   // Je blaast de kaars uit en duikt weg achter het bed. Later zie je van daaruit wie er binnenkomt.
   b_verstop(s) {
     const q = this.mij; this.naarBinnen({ kleur: q.kleur, vuur: 0.9, lamp: 0 }); this.k.s.add(q.pop.g); const c = this.pad([-1.2, -1.9], [-0.2, -0.2], [0.7, 0.55], [1.35, 0.6]);
-    return (t, k) => { this.ga(q, c, (t - 0.5) / 1.6); if (t > 0.6) this.k.dim(0.1); if (t > 2.1) { const d = glad(2.1, 2.5, t); q.pop.g.position.y = -0.55 * d + Math.max(0, Math.sin((t - 2.6) * 2.4)) * 0.25 * d; q.pop.g.rotation.y = -0.4; } this.rijd([[-1.2, 2.5, 7.2], [0, 1.6, -1]], [[-0.6, 2.1, 5.4], [0.5, 1.4, -1]], zacht(k), [50]); };
+    return (t, k) => { this.ga(q, c, (t - 0.5) / 1.6); this.k.lamp(0.45); this.k.dim(t > 0.6 ? 0.4 : 0.9); if (t > 2.1) { const d = glad(2.1, 2.5, t); q.pop.g.position.y = -0.55 * d + Math.max(0, Math.sin((t - 2.6) * 2.4)) * 0.25 * d; q.pop.g.rotation.y = -0.4; } this.rijd([[-1.2, 2.5, 7.2], [0, 1.6, -1]], [[-0.6, 2.1, 5.4], [0.5, 1.4, -1]], zacht(k), [50]); };
   }
   b_gluur(s) {
     const q = this.mij, L = s.bij.map((id) => this.pop(id)).filter(Boolean), n = L.length; this.naarBinnen({ kleur: q.kleur, vuur: 0.12, lamp: 0 }); this.k.s.add(q.pop.g); q.pop.g.visible = true; L.forEach((p, i) => { this.k.s.add(p.pop.g); if (i < 3) this.geef(p, i); }); this.wijs = L.map((p, i) => ({ id: p.id, h: 2.35, t: 1 + i * 0.3 }));
