@@ -74,6 +74,13 @@ button:focus-visible,input:focus-visible{outline:3px solid #8fb8ff;outline-offse
 .verbinding{position:absolute;left:4.5%;bottom:1.6%;font-size:calc(var(--u)*1.25);color:#ffb9a3}
 .eind{position:absolute;inset:0;opacity:0;transition:opacity .9s;display:flex;flex-direction:column;justify-content:space-between;padding:4.5% 5%;background:linear-gradient(#070b2266,#070b2200 35%,#070b2200 50%,#070b22e6)}
 .eind.aan{opacity:1}
+.eind .weer{display:flex;justify-content:center;gap:calc(var(--u)*1.2);margin-top:calc(var(--u)*1.6);visibility:hidden}
+.eind.aan .weer{visibility:visible;pointer-events:auto}
+.tv .weer .knop,.stopvraag .knop{width:auto;font-size:max(16px,calc(var(--u)*1.5));padding:.6em 1.3em;min-height:48px}
+.stopvraag{position:absolute;inset:0;z-index:2000;display:grid;place-items:center;background:#070b22b8;pointer-events:auto}
+.stopvraag>div{display:grid;gap:14px;width:min(460px,90%);padding:28px;border-radius:22px;background:#141c4c;box-shadow:0 20px 60px #000a;text-align:center}
+.stopvraag h2{font-size:38px;line-height:1}
+.stopvraag p{font-size:18px;color:var(--zacht);margin-bottom:6px}
 .eind h1{font-size:calc(var(--u)*8.4);text-align:center;text-shadow:0 0 calc(var(--u)*3) #060a22,0 4px calc(var(--u)*1) #060a22}
 .eind .rij{display:flex;justify-content:center;gap:calc(var(--u)*.7)}
 .eind .rij>div{flex:0 1 calc(var(--u)*9);text-align:center;font-size:calc(var(--u)*1.35);line-height:1.15}
@@ -83,8 +90,10 @@ button:focus-visible,input:focus-visible{outline:3px solid #8fb8ff;outline-offse
 .eind .rij b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .eind .rij span{display:block;color:var(--vuur);font-size:.86em;overflow-wrap:anywhere}
 .eind .log{text-align:center;font-size:calc(var(--u)*1.9);min-height:3em;text-shadow:0 1px 6px #060a22}
-.tvknoppen{position:absolute;right:2%;bottom:3%;display:flex;gap:10px;opacity:0;transition:opacity .3s;pointer-events:auto}
-.tv.muis .tvknoppen{opacity:1}
+.tvknoppen{position:absolute;right:2%;bottom:3%;display:flex;gap:10px;pointer-events:auto}
+.tvknoppen button{opacity:0;transition:opacity .3s}
+.tvknoppen .stop{opacity:.6}
+.tv.muis .tvknoppen button,.tvknoppen button:focus-visible{opacity:1}
 .tvknoppen button{border:0;border-radius:10px;background:#0a1030d9;color:var(--room);padding:10px 16px;font-size:16px;min-height:44px}
 .gordijn{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(#0b1233aa,#0b123333 45%,#0b1233ee),url(img/dorp.webp) center/cover;transition:opacity 1s;text-align:center}
 .gordijn.weg{opacity:0;pointer-events:none}

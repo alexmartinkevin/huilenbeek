@@ -47,6 +47,8 @@ Elke nacht mag een geest een raaf sturen naar wie hij verdenkt. 's Ochtends zit 
 
 Computerspelers vertellen overdag op de tv wat ze zagen. Wolven liegen daarbij.
 
+Stoppen kan altijd: op de tv met de knop **Stoppen** rechtsonder, of als spelleider via **Menu** op de telefoon. Na afloop staan de knoppen voor een nieuw potje op de tv en op elke telefoon.
+
 Loopt het beeld niet soepel? Het spel verlaagt de kwaliteit zelf. Je kunt het ook forceren met `?beeld=laag`, `?beeld=midden` of `?beeld=hoog` achter het adres.
 
 ## Online zetten

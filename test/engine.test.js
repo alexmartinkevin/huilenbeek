@@ -291,3 +291,13 @@ test('het dorp kiest een burgemeester, en een nieuwe als die er niet meer is', (
   nacht(g, { kies: { p0: { wat: 'jacht', wie: 'p3' } } }); film(s); assert.equal(s.s.fase.naam, 'verkiezing'); assert.equal(s.openbaar().burgemeester, null);
   assert.equal(s.vraag('p3'), null, 'een geest kiest niet mee'); klok.t += 90000; s.tik(); film(s); assert.equal(s.s.fase.naam, 'dag'); assert.ok(s.burgemeester && s.burgemeester !== 'p3');
 });
+
+// ---------- stoppen en opnieuw ----------
+test('na afloop kan iedereen opnieuw beginnen, en de tv kan altijd stoppen of leegmaken', () => {
+  const g = maak(6, ['wolf', 'dorpeling', 'dorpeling', 'dorpeling', 'dorpeling', 'dorpeling']), { s } = g;
+  s.eind('dorp', []); assert.notEqual(s.leider, 'p3'); assert.ok(!s.leiderDoet('vreemd', { wat: 'opnieuw' })?.ok);
+  assert.equal(s.s.fase.naam, 'einde'); s.leiderDoet('p3', { wat: 'opnieuw' }); assert.equal(s.s.fase.naam, 'lobby'); assert.equal(s.s.spelers.length, 6);
+  assert.ok(s.start().ok); assert.ok(s.leiderDoet('p3', { wat: 'stop' }).fout, 'tijdens het spel alleen de spelleider'); s.s.valkWacht = ['p1'];
+  s.naarLobby(); assert.equal(s.s.fase.naam, 'lobby'); assert.deepEqual(s.s.valkWacht, []); assert.ok(s.start().ok);
+  s.leegmaken(); assert.equal(s.s.fase.naam, 'lobby'); assert.equal(s.s.spelers.length, 0); assert.ok(s.meedoen({ id: 'p0', naam: 'S0' }).ok);
+});

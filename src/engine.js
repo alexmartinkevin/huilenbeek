@@ -118,7 +118,7 @@ export class Spel {
     const { wolven, bijzonder, dorpelingen } = this.samenstelling();
     const beker = this.schud([...Array(wolven).fill('wolf'), ...bijzonder, ...Array(dorpelingen).fill('dorpeling')]);
     s.spelers.forEach((p, i) => Object.assign(p, { rol: beker[i], leeft: true, ...SCHOON() }));
-    Object.assign(s, { ronde: 0, geliefden: null, nest: null, laatsteLicht: null, drank: { red: true, gif: true }, kroniek: [], waar: {}, gezegd: [], wakker: [], burgemeester: null, log: [], winnaar: null });
+    Object.assign(s, { ronde: 0, geliefden: null, nest: null, laatsteLicht: null, drank: { red: true, gif: true }, kroniek: [], waar: {}, gezegd: [], wakker: [], burgemeester: null, log: [], winnaar: null, valkWacht: [] });
     this.ga('rollen', {}, 60);
     return { ok: true };
   }
@@ -126,9 +126,11 @@ export class Spel {
     const s = this.s;
     s.spelers = s.spelers.filter((p) => p.bot || p.online !== false);
     s.spelers.forEach((p) => Object.assign(p, { rol: null, leeft: true, ...SCHOON() }));
-    Object.assign(s, { ronde: 0, geliefden: null, nest: null, kroniek: [], waar: {}, gezegd: [], wakker: [], burgemeester: null, log: [], winnaar: null });
+    Object.assign(s, { ronde: 0, geliefden: null, nest: null, kroniek: [], waar: {}, gezegd: [], wakker: [], burgemeester: null, log: [], winnaar: null, valkWacht: [] });
     this.ga('lobby');
   }
+  // Alles afsluiten: iedereen gaat weg en het dorp begint leeg. De code blijft gelijk, dus telefoons kunnen meteen weer meedoen.
+  leegmaken() { this.s.spelers = []; this.naarLobby(); }
 
   // ---------- wat een speler nu mag kiezen ----------
   // Iedereen krijgt in elke nachtstap een vraag van dezelfde vorm. Zo verraadt
@@ -236,6 +238,8 @@ export class Spel {
 
   // Knoppen van de spelleider.
   leiderDoet(id, m) {
+    // Na afloop mag iedereen het volgende potje klaarzetten, ook als de spelleider al weg is.
+    if (m.wat === 'opnieuw' && this.s.fase.naam === 'einde' && this.speler(id)) return this.naarLobby();
     if (id !== this.leider) return { fout: 'Alleen de spelleider kan dat.' };
     const f = this.s.fase;
     if (m.wat === 'start') return this.start();
@@ -245,7 +249,6 @@ export class Spel {
     if (m.wat === 'stemmen' && f.naam === 'dag') return this.naarStemmen();
     if (m.wat === 'langer' && f.naam === 'dag') { f.eind = Math.max(f.eind, this.now()) + 60 * SEC; return this.meld(); }
     if (m.wat === 'verder' && f.eind && ['rollen', 'verkiezing', 'stem', 'valk'].includes(f.naam)) { f.eind = this.now(); return this.tik(); }
-    if (m.wat === 'opnieuw' && f.naam === 'einde') return this.naarLobby();
     if (m.wat === 'stop' && f.naam !== 'lobby') return this.naarLobby();
   }
   voegBot() {

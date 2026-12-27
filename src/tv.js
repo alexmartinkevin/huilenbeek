@@ -21,7 +21,8 @@ export class Tv {
     this.labels = mk('labels'); this.ballon = mk('ballon'); this.titelEl = mk('titel', el('b'), el('span')); this.onderEl = mk('onder'); this.klokEl = mk('klok', el('b'), el('span')); this.kaartEl = mk('kaart'); this.lobbyEl = mk('lobby'); this.eindEl = mk('eind'); this.verbEl = mk('verbinding');
     this.geluid = new Geluid(); this.wereld = new Wereld(cv, { kwaliteit: this.keuzeKwaliteit() }); this.regie = new Regie(this.wereld, this, this.geluid);
     this.knopGeluid = el('button', { onclick: () => { this.geluid.zetAan(!this.geluid.aan); this.knopGeluid.textContent = this.geluid.aan ? 'Geluid uit' : 'Geluid aan'; } }, 'Geluid uit');
-    w.append(el('div', { class: 'tvknoppen' }, this.knopGeluid, el('button', { onclick: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()?.catch(() => {})) }, 'Volledig scherm')));
+    this.knopStop = el('button', { class: 'stop', onclick: () => this.vraagStop() }, 'Stoppen');
+    w.append(el('div', { class: 'tvknoppen' }, this.knopGeluid, el('button', { onclick: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()?.catch(() => {})) }, 'Volledig scherm'), this.knopStop));
     w.addEventListener('pointermove', () => { w.classList.add('muis'); clearTimeout(this.mt); this.mt = setTimeout(() => w.classList.remove('muis'), 2500); });
     if (adres) { const q = qrcode(0, 'M'); q.addData(adres); q.make(); this.qr = q.createSvgTag({ cellSize: 4, margin: 10, scalable: true }).replace(/fill="white"/, 'fill="#f8ebcb"').replace(/fill="black"/, 'fill="#0b1233"'); this.adres = adres.replace(/^https?:\/\//, '').replace(/#.*/, '').replace(/\/$/, ''); }
     new ResizeObserver(() => this.maat()).observe(w); this.maat(); this.t = performance.now(); this.lage = 0; this.beelden = 0;
@@ -40,8 +41,20 @@ export class Tv {
   }
   vernieuw() {
     const st = (this.st = this.spel.openbaar()), f = st.fase; if (this.aantal != null && st.spelers.length > this.aantal && f.naam === 'lobby') this.geluid.speel('erbij'); this.aantal = st.spelers.length; this.regie.update(st); this.lobby(st); this.eind(st);
+    this.knopStop.textContent = f.naam === 'lobby' ? 'Dorp leegmaken' : 'Stoppen'; this.knopStop.hidden = f.naam === 'einde' || (f.naam === 'lobby' && !st.spelers.length); if (this.stopEl && (f.naam === 'einde' || f.naam === 'lobby') && f.id !== this.sf) this.stopEl.remove(); this.sf = f.id;
     this.klokEl.classList.toggle('aan', ['verkiezing', 'dag', 'stem', 'valk'].includes(f.naam)); const l = st.spelers.filter((p) => p.leeft).length; this.klokEl.children[1].textContent = f.naam === 'dag' ? `${st.klaar.length} van ${l} willen stemmen` : ['stem', 'verkiezing'].includes(f.naam) ? `${st.klaar.length} van ${l} hebben gestemd` : '';
     try { if (!this.code) return; localStorage.setItem('hb-spel', JSON.stringify({ code: this.code, t: Date.now(), s: this.spel.s })); } catch {}
+  }
+
+  // ---------- stoppen en opnieuw beginnen ----------
+  // Ook zonder telefoon van de spelleider moet je hier altijd uit kunnen komen.
+  knoppenOpnieuw() {
+    return [el('button', { class: 'knop', onclick: () => { this.stopEl?.remove(); this.spel.naarLobby(); } }, 'Nieuw potje, zelfde spelers'), el('button', { class: 'knop stil', onclick: () => { this.stopEl?.remove(); this.spel.leegmaken(); } }, 'Afsluiten en dorp leegmaken')];
+  }
+  vraagStop() {
+    this.stopEl?.remove(); const lobby = this.st.fase.naam === 'lobby', dicht = () => this.stopEl.remove(), [weer, leeg] = this.knoppenOpnieuw();
+    this.stopEl = el('div', { class: 'stopvraag', role: 'dialog', 'aria-modal': 'true', onclick: (e) => e.target === this.stopEl && dicht(), onkeydown: (e) => e.key === 'Escape' && dicht() }, el('div', {}, el('h2', {}, lobby ? 'Het dorp leegmaken?' : 'Dit potje stoppen?'), el('p', {}, lobby ? 'Alle spelers gaan weg. Daarna kan iedereen opnieuw meedoen.' : 'Het potje is dan voor iedereen voorbij.'), lobby ? null : weer, leeg, el('button', { class: 'knop stil', onclick: dicht }, lobby ? 'Terug' : 'Verder spelen')));
+    this.wortel.append(this.stopEl); this.stopEl.querySelector('.knop:last-child').focus();
   }
 
   // ---------- door de regie gebruikt ----------
@@ -66,7 +79,7 @@ export class Tv {
   }
   eind(st) {
     const aan = st.fase.naam === 'einde'; if (aan === this.ea) return; this.ea = aan; clearInterval(this.li); this.eindEl.classList.remove('aan'); if (!aan) return; const d = st.fase.data, log = el('div', { class: 'log' });
-    this.eindEl.replaceChildren(el('h1', {}, KANT[d.kant]), el('div', {}, log, el('div', { class: 'rij', style: `--n:${st.spelers.length}` }, st.spelers.map((p) => el('div', { class: d.winnaars.includes(p.id) ? null : 'uit', k: p.kleur }, el('div', { class: 'pf' }, el('img', { src: `img/rol-${p.rol}.webp`, alt: '' })), el('b', {}, p.naam), el('span', {}, ROLES[p.rol].naam))))));
+    this.eindEl.replaceChildren(el('h1', {}, KANT[d.kant]), el('div', {}, log, el('div', { class: 'rij', style: `--n:${st.spelers.length}` }, st.spelers.map((p) => el('div', { class: d.winnaars.includes(p.id) ? null : 'uit', k: p.kleur }, el('div', { class: 'pf' }, el('img', { src: `img/rol-${p.rol}.webp`, alt: '' })), el('b', {}, p.naam), el('span', {}, ROLES[p.rol].naam)))), el('div', { class: 'weer' }, this.knoppenOpnieuw())));
     this.zeg(KANT[d.kant]); setTimeout(() => this.ea && this.eindEl.classList.add('aan'), 1800); const r = st.log.map((l) => `Dag en nacht ${l.ronde}: ${l.tekst}`); if (d.speurneus) r.push(`Beste speurneus: ${st.spelers.find((p) => p.id === d.speurneus.id).naam} verdacht ${d.speurneus.raak} keer een echte wolf.`); let i = 0; const toon = () => { log.textContent = r[i++ % r.length] || ''; }; toon(); this.li = setInterval(toon, 4200);
   }
   zetLabels() {
