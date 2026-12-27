@@ -238,8 +238,6 @@ export class Spel {
 
   // Knoppen van de spelleider.
   leiderDoet(id, m) {
-    // Na afloop mag iedereen het volgende potje klaarzetten, ook als de spelleider al weg is.
-    if (m.wat === 'opnieuw' && this.s.fase.naam === 'einde' && this.speler(id)) return this.naarLobby();
     if (id !== this.leider) return { fout: 'Alleen de spelleider kan dat.' };
     const f = this.s.fase;
     if (m.wat === 'start') return this.start();
@@ -249,6 +247,7 @@ export class Spel {
     if (m.wat === 'stemmen' && f.naam === 'dag') return this.naarStemmen();
     if (m.wat === 'langer' && f.naam === 'dag') { f.eind = Math.max(f.eind, this.now()) + 60 * SEC; return this.meld(); }
     if (m.wat === 'verder' && f.eind && ['rollen', 'verkiezing', 'stem', 'valk'].includes(f.naam)) { f.eind = this.now(); return this.tik(); }
+    if (m.wat === 'opnieuw' && f.naam === 'einde') return this.naarLobby();
     if (m.wat === 'stop' && f.naam !== 'lobby') return this.naarLobby();
   }
   voegBot() {
