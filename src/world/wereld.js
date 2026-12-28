@@ -98,7 +98,7 @@ export class Wereld {
   tween(duur, fn, ease = inUit) { return new Promise((r) => this.tweens.push({ b: this.t, d: duur, fn, ease, r })); }
   naarTijd(naam, duur = 4) { const van = this.tijdNu; this.tijdNu = naam; if (van === naam) return Promise.resolve(); const z = this.zonY, m = this.maanY, Z = { dag: 0.165, dageraad: 0.115, schemer: 0.12 }[naam] ?? -0.1, M = naam === 'nacht' || naam === 'rood' ? 0.142 : -0.1;
     // Bij het vallen van de avond zakt de zon achter de bergen; daarna klimt de maan omhoog.
-    return this.tween(duur, (k) => { this.lucht.meng(van, naam, k); this.zonY = lerp(z, Z, k); this.maanY = lerp(m, M, klem(k * 1.6 - 0.6)); }, (x) => x); }
+    const n = (this.tijdNr = (this.tijdNr || 0) + 1); return this.tween(duur, (k) => { if (n !== this.tijdNr) return; this.lucht.meng(van, naam, k); this.zonY = lerp(z, Z, k); this.maanY = lerp(m, M, klem(k * 1.6 - 0.6)); }, (x) => x); }
   shot(s, duur = 3, ease = inUit) {
     if (typeof s === 'string') s = SHOTS[s];
     const id = (this.camId = (this.camId || 0) + 1), a = { p: this.camNu.p.clone(), l: this.camNu.l.clone(), f: this.camNu.f }, b = { p: new THREE.Vector3(...s.p), l: new THREE.Vector3(...s.l), f: s.f || 34 };
