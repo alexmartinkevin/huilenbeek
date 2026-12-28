@@ -1,4 +1,4 @@
-// Zestien eenvoudige huizen in de kleur van de speler, met een deur die open kan en ramen die aan en uit gaan.
+// Zestien eenvoudige huizen, met een deur die open kan en ramen die aan en uit gaan.
 import * as THREE from 'three';
 import { Bouwer, VERF, maakRng, lerp, klem, gloedSprite, terugveer } from './util.js';
 import { hoogte } from './land.js';
@@ -12,10 +12,10 @@ export const PLEKKEN = (() => {
   });
 })();
 
-// Een eenvoudig huisje in de kleur van de speler: gladde muren, een donker dak, een deur en een paar ramen.
+// Een eenvoudig huisje met rustige, lichte muren. De kleur van de speler zit in de deur, de luiken en de bloembak.
 export function maakHuis(nr, kleur) {
   const rng = maakRng(100 + nr * 17), g = new THREE.Group(), b = new Bouwer(rng), ruit = new Bouwer(rng), type = ['punt', 'trap', 'klok'][nr % 3];
-  const w = 3.7, d = 3.5, h = 2.75, dh = 2.15, front = d / 2, top = h, W = w / 2, wit = '#fff1d8', kl = new THREE.Color(kleur), muur = kl.clone().lerp(new THREE.Color('#ffffff'), 0.06), dak = kl.clone().multiplyScalar(0.36).lerp(new THREE.Color('#3a3550'), 0.45), glad1 = { v: 0.012, vh: 0 };
+  const w = 3.7, d = 3.5, h = 2.75, dh = 2.15, front = d / 2, top = h, W = w / 2, wit = '#fffaf0', kl = new THREE.Color(kleur), zacht = kl.clone().lerp(new THREE.Color('#b9a489'), 0.22), muur = new THREE.Color('#efe0c4').lerp(kl, 0.36), dak = new THREE.Color(['#7d6a62', '#8a6a5a', '#6f6a74'][nr % 3]).lerp(kl, 0.2), glad1 = { v: 0.012, vh: 0 };
   const vlak = (punten, dik, z, kleur2) => b.voeg(new THREE.ExtrudeGeometry(new THREE.Shape(punten.map((q) => new THREE.Vector2(...q))), { depth: dik, bevelEnabled: false }), kleur2, { p: [0, 0, z], ...glad1 });
   b.doos(w + 0.22, 0.36, d + 0.22, '#b8ab98', { p: [0, 0.1, 0], ...glad1 }); b.doos(w, h, d, muur, { p: [0, h / 2, 0], ...glad1 });
   // dak: twee gladde vlakken met een nok
@@ -36,13 +36,15 @@ export function maakHuis(nr, kleur) {
   // schoorsteen
   const sx = (nr % 2 ? -1 : 1) * W * 0.52, sy = top + dh * 0.62; b.doos(0.52, 1.5, 0.52, '#b98d72', { p: [sx, sy, -d * 0.2], ...glad1 }); b.doos(0.68, 0.14, 0.68, wit, { p: [sx, sy + 0.78, -d * 0.2], ...glad1 }); const rook = new THREE.Vector3(sx, sy + 1.1, -d * 0.2);
   // deur met lijst en stoep
-  const kant = nr % 2 ? 1 : -1, dx = kant * w * 0.22, HOUTD = '#7a4a2c', deurB = new Bouwer(rng);
-  deurB.doos(0.98, 1.72, 0.1, HOUTD, { p: [0.5, 0.88, 0], ...glad1 }); [0.45, 1.25].forEach((y) => deurB.doos(0.66, 0.5, 0.05, '#925c38', { p: [0.5, y, 0.05], ...glad1 })); deurB.bol(0.07, '#ffce5a', { p: [0.87, 0.88, 0.12], d: 2, g: 0.3 });
+  const kant = nr % 2 ? 1 : -1, dx = kant * w * 0.22, HOUTD = zacht, deurB = new Bouwer(rng);
+  deurB.doos(0.98, 1.72, 0.1, HOUTD, { p: [0.5, 0.88, 0], ...glad1 }); [0.45, 1.25].forEach((y) => deurB.doos(0.66, 0.5, 0.05, zacht.clone().multiplyScalar(0.84), { p: [0.5, y, 0.05], ...glad1 })); deurB.bol(0.07, '#ffce5a', { p: [0.87, 0.88, 0.12], d: 2, g: 0.3 });
   const deur = new THREE.Group(); deur.add(deurB.mesh()); deur.position.set(dx - 0.5, 0.2, vz + 0.08); g.add(deur);
   b.doos(1.0, 1.74, 0.05, '#1b1210', { p: [dx, 1.08, vz + 0.01] }); for (const k of [-1, 1]) b.doos(0.15, 1.86, 0.2, wit, { p: [dx + k * 0.58, 1.12, vz + 0.06], ...glad1 }); b.doos(1.44, 0.17, 0.24, wit, { p: [dx, 2.08, vz + 0.07], ...glad1 }); b.doos(1.6, 0.18, 0.72, '#cbbfad', { p: [dx, 0.1, vz + 0.4], ...glad1 });
   // ramen: één groot beneden en één klein in de top
   const raam = (x, y, rw, rh) => { b.doos(rw + 0.24, rh + 0.24, 0.1, wit, { p: [x, y, vz + 0.03], ...glad1 }); for (const i of [-1, 1]) for (const j of [-1, 1]) ruit.doos(rw / 2 - 0.05, rh / 2 - 0.05, 0.05, j > 0 ? '#ffbe62' : '#ffa544', { p: [x + (i * rw) / 4, y + (j * rh) / 4, vz + 0.08], g: 1.3, v: 0 }); b.doos(rw + 0.4, 0.12, 0.26, wit, { p: [x, y - rh / 2 - 0.12, vz + 0.12], ...glad1 }); };
-  raam(-kant * w * 0.22, 1.4, 1.05, 1.0); raam(0, top + dh * 0.3, 0.66, 0.72);
+  // de kleur van de speler zit in de deur, de luiken en de bloembak
+  for (const k of [-1, 1]) b.doos(0.3, 1.2, 0.08, zacht, { p: [-kant * w * 0.22 + k * 0.72, 1.4, vz + 0.05], ...glad1 }); b.doos(1.3, 0.2, 0.26, zacht, { p: [-kant * w * 0.22, 0.72, vz + 0.18], ...glad1 }); for (let i = 0; i < 6; i++) b.bol(0.1, i % 2 ? '#7fa258' : '#fff3e2', { p: [-kant * w * 0.22 - 0.5 + i * 0.2, 0.86, vz + 0.2], d: 1, v: 0 });
+  raam(-kant * w * 0.22, 1.4, 0.95, 0.95); raam(0, top + dh * 0.3, 0.66, 0.72);
   g.add(b.mesh()); const rmat = VERF.clone(), licht = { value: 0 }, aan = { value: 1 }; // eigen lichtstand per huis
   rmat.onBeforeCompile = (s) => { VERF.onBeforeCompile(s); s.uniforms.uLicht = licht; s.uniforms.uAan = aan;
     s.fragmentShader = 'uniform float uAan;\n' + s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(vec3(.03,.04,.08), diffuseColor.rgb, uAan);'); };

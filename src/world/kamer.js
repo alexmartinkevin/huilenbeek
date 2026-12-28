@@ -17,6 +17,15 @@ function uitzicht() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
+// Een zacht dekbed dat over het hele lichaam ligt, van de voeten tot net onder de kin, met een omgeslagen rand.
+function dekbed(k, bx, bz) {
+  const n = 22, m = 30, g = new THREE.PlaneGeometry(1, 1, n, m), q = g.attributes.position, z0 = bz - 1.0, z1 = bz + 1.22;
+  for (let i = 0; i < q.count; i++) {
+    const u = q.getX(i) * 2, v = 0.5 - q.getY(i), rand = 1 - Math.pow(Math.abs(u), 5), kop = Math.min(1, v * 14), voet = 1 - Math.pow(Math.max(0, (v - 0.86) / 0.14), 3);
+    const top = lerp(1.2, 0.98, Math.min(1, v * 1.15)) + Math.sin(v * 9 + u * 2) * 0.012 + Math.sin(u * 7 + v * 4) * 0.01; q.setXYZ(i, bx + u * (0.7 + 0.08 * (1 - rand)), lerp(0.5, top, Math.pow(rand, 0.55) * (0.72 + 0.28 * kop) * (0.35 + 0.65 * voet)), lerp(z0, z1, v));
+  }
+  g.computeVertexNormals(); k.voeg(g, '#ffffff', { v: 0.012 }); k.doos(1.5, 0.3, 2.2, '#e8e8e8', { p: [bx, 0.6, bz + 0.12], v: 0.02 });
+}
 export function maakKamer() {
   const s = new THREE.Scene(), rng = maakRng(314), b = new Bouwer(rng), vuurstof = new Bouwer(rng); s.background = new THREE.Color('#070a1c'); s.fog = new THREE.FogExp2('#101838', 0.012);
   // vloer van brede planken, muren van leem met balken
@@ -25,14 +34,13 @@ export function maakKamer() {
   vak(-B, raam.x - raam.w / 2, 0, H); vak(raam.x + raam.w / 2, B, 0, H); vak(raam.x - raam.w / 2, raam.x + raam.w / 2, 0, raam.y - raam.h / 2); vak(raam.x - raam.w / 2, raam.x + raam.w / 2, raam.y + raam.h / 2, H);
   for (const k of [-1, 1]) b.doos(0.3, H, D + 7, muur, { p: [k * (B + 0.15), H / 2, (7 - D) / 2], n: [1, 6, 12], v: 0.05 });
   b.doos(B * 2, 0.2, D + 7, '#6b4a34', { p: [0, H + 0.1, (7 - D) / 2], n: [8, 1, 8], v: 0.1 }); for (let i = 0; i < 6; i++) b.balk([-B, H - 0.15, -D + 0.5 + i * 1.7], [B, H - 0.15 + (rng() - 0.5) * 0.08, -D + 0.5 + i * 1.7], 0.3, HOUT, { v: 0.08 });
-  for (const x of [-B + 0.1, -0.15, B - 0.1]) b.balk([x, 0, -D + 0.03], [x + (rng() - 0.5) * 0.08, H, -D + 0.03], 0.22, HOUT, { v: 0.07 }); b.balk([-B, 1.15, -D + 0.02], [0.2, 1.15, -D + 0.02], 0.16, HOUT); b.balk([-B, 3.45, -D + 0.02], [B, 3.45, -D + 0.02], 0.2, HOUT); b.balk([-B, 3.4, -D + 0.02], [-0.15, 1.2, -D + 0.02], 0.13, HOUT);
-  for (const k of [-1, 1]) for (const z of [-1.4, 1, 3.4]) b.balk([k * (B - 0.03), 0, z], [k * (B - 0.03), H, z], 0.22, HOUT, { v: 0.07 }); for (const k of [-1, 1]) b.doos(0.1, 0.32, D + 7, HOUT, { p: [k * (B - 0.03), 0.16, (7 - D) / 2] });
+  for (const x of [-B + 0.1, -0.15]) b.balk([x, 0, -D + 0.03], [x + (rng() - 0.5) * 0.08, H, -D + 0.03], 0.22, HOUT, { v: 0.07 }); b.balk([-B, 1.15, -D + 0.02], [0.2, 1.15, -D + 0.02], 0.16, HOUT); b.balk([-B, 3.45, -D + 0.02], [0.2, 3.45, -D + 0.02], 0.2, HOUT); b.balk([-B, 3.4, -D + 0.02], [-0.15, 1.2, -D + 0.02], 0.13, HOUT);
+  // rechts van het raam is de muur leeg: met balken leek het net een deur achter het bed
+  for (const k of [-1, 1]) for (const z of k > 0 ? [1.6, 3.8] : [-1.4, 1, 3.4]) b.balk([k * (B - 0.03), 0, z], [k * (B - 0.03), H, z], 0.22, HOUT, { v: 0.07 }); for (const k of [-1, 1]) b.doos(0.1, 0.32, D + 7, HOUT, { p: [k * (B - 0.03), 0.16, (7 - D) / 2] });
   // raamkozijn, roeden, vensterbank en gordijnen
   const { x: rx, y: ry, w: rw, h: rh } = raam; for (const k of [-1, 1]) { b.doos(0.12, rh + 0.2, 0.42, HOUT, { p: [rx + k * (rw / 2 + 0.02), ry, -D - 0.08] }); b.doos(rw + 0.26, 0.12, 0.42, HOUT, { p: [rx, ry + k * (rh / 2 + 0.02), -D - 0.08] }); } b.doos(0.06, rh, 0.07, HOUT, { p: [rx, ry, -D - 0.12] }); b.doos(rw, 0.06, 0.07, HOUT, { p: [rx, ry + 0.12, -D - 0.12] }); b.doos(rw + 0.5, 0.1, 0.5, '#6b4630', { p: [rx, ry - rh / 2 - 0.08, -D + 0.12] });
   b.balk([rx - rw / 2 - 0.5, ry + rh / 2 + 0.28, -D + 0.22], [rx + rw / 2 + 0.5, ry + rh / 2 + 0.28, -D + 0.22], 0.06, '#c79a4a', { rond: true });
   b.buis(0.13, 0.1, 0.2, '#b5653f', { p: [rx - 0.4, ry - rh / 2 + 0.07, -D + 0.16] }); for (let i = 0; i < 7; i++) b.balk([rx - 0.4, ry - rh / 2 + 0.15, -D + 0.16], [rx - 0.4 + Math.sin(i * 0.9) * 0.2, ry - rh / 2 + 0.42 + (i % 3) * 0.07, -D + 0.16 + Math.cos(i * 0.9) * 0.1], 0.04, '#5f8a4a', { rond: true, top: 0.005 });
-  // een schilderijtje boven het bed
-  b.doos(0.86, 0.7, 0.08, '#c79a4a', { p: [B - 0.82, 2.35, -D + 0.08] }); b.doos(0.7, 0.54, 0.05, '#7fb0c8', { p: [B - 0.82, 2.35, -D + 0.12] }); b.doos(0.7, 0.2, 0.05, '#6f9a58', { p: [B - 0.82, 2.18, -D + 0.13] }); b.bol(0.09, '#ffe2a0', { p: [B - 0.66, 2.48, -D + 0.14], s: [1, 1, 0.2], d: 2 });
   // haard met schouw tegen de linkermuur
   const hx = -B + 0.55, hz = -1.7; for (let y = 0; y < 8; y++) for (const z of [-0.95, 0.95]) b.doos(1.05, 0.24, 0.42, '#8b8190', { p: [hx, 0.13 + y * 0.25, hz + z + (y % 2) * 0.03], vh: 0.35 }); for (let i = 0; i < 9; i++) b.doos(0.12, 0.24, 0.26, '#6f6676', { p: [hx - 0.45, 0.14 + (i % 3) * 0.6 + 0.2, hz - 0.6 + i * 0.15], vh: 0.4 });
   b.doos(1.02, 2, 1.6, '#1a1416', { p: [hx - 0.6, 1, hz], v: 0.02 }); b.doos(1.25, 0.2, 2.6, '#6b4630', { p: [hx + 0.05, 2.12, hz] }); b.voeg(new THREE.CylinderGeometry(0.62, 1.32, H - 2.2, 4, 3), '#a58f7a', { p: [hx - 0.15, 2.2 + (H - 2.2) / 2, hz], r: [0, Math.PI / 4, 0], s: [0.72, 1, 1.05], v: 0.06 }); b.doos(1.5, 0.08, 2.5, '#77707f', { p: [hx + 0.2, 0.03, hz], v: 0.09 });
@@ -41,7 +49,7 @@ export function maakKamer() {
   b.balk([hx + 0.15, 1.85, hz], [hx + 0.15, 1.35, hz], 0.03, '#2b2a33', { rond: true }); b.voeg(new THREE.SphereGeometry(0.3, 14, 9, 0, 6.3, 1.1, 2), '#2b2a33', { p: [hx + 0.15, 1.2, hz] }); b.voeg(new THREE.TorusGeometry(0.27, 0.03, 6, 18), '#3b3a46', { p: [hx + 0.15, 1.33, hz], r: [Math.PI / 2, 0, 0] });
   [['#d9a94a', 0.2, -0.9], ['#6f8fb5', 0.26, -0.5], ['#b5653f', 0.18, 0.45], ['#e8dcc0', 0.3, 0.85]].forEach(([k, h, z]) => b.buis(0.1, 0.12, h, k, { p: [hx + 0.28, 2.22 + h / 2, hz + z], z: 10 }));
   // bed langs de rechterwand, met kussen
-  const bx = B - 0.85, bz = -1.75; for (const [z, h] of [[-1.72, 1.35], [1.3, 0.85]]) { b.doos(1.55, h, 0.14, HOUT, { p: [bx, h / 2, bz + z] }); for (const k of [-1, 1]) { b.balk([bx + k * 0.75, 0, bz + z], [bx + k * 0.75, h + 0.18, bz + z], 0.15, DONKER, { rond: true }); b.bol(0.11, '#c79a4a', { p: [bx + k * 0.75, h + 0.25, bz + z], d: 2 }); } } for (const k of [-1, 1]) b.doos(0.1, 0.32, 3, HOUT, { p: [bx + k * 0.72, 0.42, bz - 0.2] });
+  const bx = B - 0.85, bz = -1.75; for (const [z, h] of [[-1.72, 1.02], [1.3, 0.72]]) { b.doos(1.55, h - 0.3, 0.12, '#a5714a', { p: [bx, h / 2 + 0.15, bz + z], v: 0.02 }); for (const k of [-1, 1]) { b.balk([bx + k * 0.75, 0, bz + z], [bx + k * 0.75, h + 0.18, bz + z], 0.13, '#8a5b3a', { rond: true }); b.bol(0.09, '#c79a4a', { p: [bx + k * 0.75, h + 0.24, bz + z], d: 2 }); } } for (const k of [-1, 1]) b.doos(0.1, 0.32, 3, '#8a5b3a', { p: [bx + k * 0.72, 0.42, bz - 0.2] });
   b.doos(1.36, 0.28, 2.95, '#e6dcc6', { p: [bx, 0.6, bz - 0.2], n: [4, 1, 6] }); b.voeg(new THREE.SphereGeometry(0.5, 16, 10), '#f3ead6', { p: [bx, 0.86, bz - 1.3], s: [1.1, 0.34, 0.6], v: 0.02 });
   // tafeltje met kaars, brood en kruik; krukje; ton; kist
   const tx = -1.65, tz = -2.85; b.buis(0.62, 0.62, 0.1, '#80543a', { p: [tx, 0.92, tz], z: 18 }); b.buis(0.1, 0.16, 0.9, HOUT, { p: [tx, 0.45, tz] }); b.voeg(new THREE.SphereGeometry(0.2, 12, 8), '#c98a4a', { p: [tx + 0.2, 1.03, tz + 0.2], s: [1.2, 0.6, 0.8] }); b.buis(0.12, 0.15, 0.34, '#7a93b5', { p: [tx - 0.3, 1.13, tz - 0.05], z: 12 }); b.buis(0.05, 0.05, 0.24, '#f4ead0', { p: [tx + 0.12, 1.1, tz - 0.22], g: 0.25 });
@@ -52,7 +60,7 @@ export function maakKamer() {
   s.add(b.mesh(VERF)); const kool = VERF.clone(); kool.onBeforeCompile = VERF.onBeforeCompile; const gm = vuurstof.mesh(VERF, { schaduw: false }); s.add(gm);
   // alles in de kleur van de bewoner: kleed, deken, gordijnen
   const kleurmat = new THREE.MeshStandardMaterial({ roughness: 0.95, vertexColors: true }), k = new Bouwer(maakRng(5));
-  k.voeg(new THREE.CylinderGeometry(1.75, 1.75, 0.03, 40), '#ffffff', { p: [0.05, 0.02, 0.2], v: 0.03 }); k.voeg(new THREE.SphereGeometry(0.78, 24, 12, 0, 6.3, 0, 1.57), '#ffffff', { p: [bx, 0.7, bz + 0.12], s: [0.94, 0.46, 1.42], v: 0.03 }); k.doos(1.5, 0.34, 2.3, '#ffffff', { p: [bx, 0.6, bz + 0.1], n: [3, 2, 5], v: 0.04 });
+  k.voeg(new THREE.CylinderGeometry(1.75, 1.75, 0.03, 40), '#ffffff', { p: [0.05, 0.02, 0.2], v: 0.03 }); dekbed(k, bx, bz);
   for (const z of [-1, 1]) for (let i = 0; i < 5; i++) k.buis(0.085, 0.1, rh + 0.55, '#ffffff', { p: [rx + z * (rw / 2 + 0.08 + i * 0.09), ry - 0.02, -D + 0.2 + (i % 2) * 0.06], z: 8, vh: 0.25 });
   const stof = k.mesh(kleurmat); s.add(stof);
   const r = new Bouwer(maakRng(6)); for (const [q, d, kl] of [[1.5, 0.05, '#f1e4c4'], [1.1, 0.03, '#f1e4c4'], [0.5, 0.05, '#f1e4c4']]) r.voeg(new THREE.TorusGeometry(q, d, 4, 44), kl, { p: [0.05, 0.035, 0.2], r: [Math.PI / 2, 0, 0], s: [1, 1, 0.3] }); s.add(r.mesh());

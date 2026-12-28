@@ -89,7 +89,7 @@ De kant-en-klare site staat in `docs/`. Zet in GitHub bij **Settings > Pages** d
 | `src/telefoon.js`, `src/tv.js` | de twee schermen |
 | `src/geluid.js` | speelt de muziek en geluiden uit `geluid/` af |
 | `src/nachtfilm.js` | de nachtfilm op de telefoon: welk beeld, tekst en naamkaartjes |
-| `src/world/` | het dorp; `regie.js` en `nachtscenes.js` bevatten de scènes op de tv, `nachtbeeld.js` en `kamer.js` die op de telefoon, `lampions.js` de lampions en het hart |
+| `src/world/` | het dorp; `regie.js` en `nachtscenes.js` bevatten de scènes op de tv, `nachtbeeld.js` en `kamer.js` die op de telefoon, `bollen.js` de lichtbollen bij de stemming en het hart |
 
 ## Bronnen van het geluid
 

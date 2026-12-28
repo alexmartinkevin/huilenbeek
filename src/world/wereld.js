@@ -14,7 +14,7 @@ import { maakPop, maakSchim } from './pop.js';
 import { maakLucht, MAAN, OCHTENDZON } from './lucht.js';
 import { maakAankleding, AANKLEED_PLEK } from './aankleding.js';
 import { maakFx } from './fx.js';
-import { Lampions, Hart } from './lampions.js';
+import { Bollen, Hart } from './bollen.js';
 
 const KLEURPAS = {
   uniforms: { tDiffuse: { value: null }, t: { value: 0 }, px: { value: new THREE.Vector2() }, scherp: { value: 1 }, midden: { value: 0.52 }, vig: { value: 1 }, dicht: { value: 0 }, bloed: { value: 0 }, nacht: { value: 1 }, bron: { value: new THREE.Vector2() }, straal: { value: 0 }, straalkl: { value: new THREE.Color() }, stappen: { value: 14 } },
@@ -66,7 +66,7 @@ export class Wereld {
     this.huizen = PLEKKEN.map((_, i) => null); this.poppen = new Map(); this.figuren = new Set();
     // vaste nachtfiguranten
     this.wolven = [1.2, 1.12, 1.05, 1.1, 1.08, 1.15].map((k) => maakWolf(k)); this.wolven.forEach((w) => { w.g.visible = false; s.add(w.g); });
-    this.schimmen = []; this.lampions = new Lampions(s); this.hart = new Hart(s); this.zonY = 0.12; this.maanY = MAAN.y;
+    this.schimmen = []; this.bollen = new Bollen(s); this.hart = new Hart(s); this.zonY = 0.12; this.maanY = MAAN.y;
     this.beeld = maakSterrenbeeld(); s.add(this.beeld.g);
     this.podium = maakPodium(); this.podium.g.position.set(0, 0.14, PODIUM_Z); s.add(this.podium.g);
     this.raven = [];
@@ -207,7 +207,7 @@ export class Wereld {
       if (w.loop !== 2 && Math.sin(t * 2.6 + i * 2) > 0.55 && Math.random() < dt * 22) { const v = w.nek.getWorldPosition(this.tmp ||= new THREE.Vector3()); this.fx.rook({ x: v.x + Math.sin(r) * 0.8 * s, y: v.y - 0.1, z: v.z + Math.cos(r) * 0.8 * s, vx: Math.sin(r) * 0.9, vz: Math.cos(r) * 0.9, vy: 0.3, rem: 1.4, kleur: '#c9c3e6', maat: 0.14, maat2: 0.8, leven: 1.1, a: 0.045, vorm: 1, draai: Math.random() * 6 }); } }); this.raven.forEach((r) => r.tik(t)); this.vertrek?.forEach((r) => r.tik(t));
     this.beeld.tik(t); this.kleed.tik(t, n);
     this.fx.H(this.h * this.renderer.getPixelRatio() / (2 * Math.tan((this.cam.fov * Math.PI) / 360))); this.fx.tik(dt, t, n, this.wind, this.cam.position);
-    if (!this.staand) { L.u.zd.value.set(0.17, this.zonY, -1).normalize(); L.u.maan.value.set(-0.25, this.maanY, -1).normalize(); } this.lampions.tik(dt, t); this.hart.tik(t);
+    if (!this.staand) { L.u.zd.value.set(0.17, this.zonY, -1).normalize(); L.u.maan.value.set(-0.25, this.maanY, -1).normalize(); } this.bollen.tik(t); this.hart.tik(t);
     L.pas(this.scene, t, this.renderer, LICHT.uRand.value); L.u.bloed.value = this.scherm.bloed;
     // camera met lichte ademhaling
     const c = this.camNu, d = this.drift, a = c.p.distanceTo(c.l) * 0.012 * d; this.cam.position.set(c.p.x + Math.sin(t * 0.21) * a * 2.2, c.p.y + Math.sin(t * 0.17 + 1) * a, c.p.z + Math.cos(t * 0.13) * a);

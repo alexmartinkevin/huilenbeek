@@ -122,8 +122,8 @@ export class Nachtbeeld {
   b_bed(s) { return this.slaap(s, 1); }
   b_droom(s) { return this.slaap(s, 0); }
   slaap(s, vuur) {
-    const q = this.mij, h = this.pop(s.met) || q, b = this.k.bed; this.naarBinnen({ kleur: (this.pop(s.huis) || q).kleur, vuur: vuur ? 0.8 : 0.18, lamp: 0 }); const g = q.pop.g; this.k.s.add(g); g.visible = true; q.loop = 0; if (h !== q) { this.k.s.add(h.pop.g); h.pop.g.visible = true; }
-    const lig = (p, dx) => { p.g.scale.setScalar(0.92); p.g.rotation.set(-Math.PI / 2 + 0.16, 0, 0); p.g.position.set(b.x + dx, 0.74, b.z + 1.42); p.blik = 0; p.slaapt = true; };
+    const q = this.mij, h = this.pop(s.met) || q, b = this.k.bed; this.naarBinnen({ kleur: (this.pop(s.huis) || q).kleur, vuur: vuur ? 0.8 : 0.3, lamp: 0.42 }); this.k.voor.position.set(b.x - 1.5, 2.3, b.z + 1.5); const g = q.pop.g; this.k.s.add(g); g.visible = true; q.loop = 0; if (h !== q) { this.k.s.add(h.pop.g); h.pop.g.visible = true; }
+    const lig = (p, dx) => { p.g.scale.setScalar(0.92); p.g.rotation.set(-Math.PI / 2 + 0.2, 0, 0); p.g.position.set(b.x + dx, 0.6, b.z + 1.42); p.blik = 0; p.slaapt = true; };
     return (t, k) => { lig(q.pop, h !== q ? 0.3 : 0); if (h !== q) lig(h.pop, -0.3); if (vuur && t > 1.6) this.k.dim(0.2); this.zzz(t); if (vuur) this.rijd([[-1.5, 2.7, 4.8], [1.15, 1.0, -2]], [[-0.7, 2.5, 3.0], [1.75, 0.85, -2]], zacht(k), [54, 52]); else this.rijd([[0.3, 2.9, 0.9], [2.2, 0.75, -2.7]], [[-0.1, 3.1, 1.9], [1.9, 1.1, -2.8]], zacht(k), [56]); };
   }
   zzz(t) {

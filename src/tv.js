@@ -17,7 +17,7 @@ export class Tv {
     this.spel = spel; this.code = code; this.botTempo = botTempo; const w = (this.wortel = wortel); w.classList.add('tv');
     const cv = el('canvas'); this.laag = el('div', { class: 'laag' }); w.append(cv, this.laag);
     const mk = (c, ...k) => { const e = el('div', { class: c }, ...k); this.laag.append(e); return e; };
-    this.labels = mk('labels'); this.titelEl = mk('titel', el('b'), el('span')); this.onderEl = mk('onder'); this.klokEl = mk('klok', el('b'), el('span')); this.kaartEl = mk('kaart'); this.bordEl = mk('bord'); this.lobbyEl = mk('lobby'); this.eindEl = mk('eind'); this.verbEl = mk('verbinding');
+    this.labels = mk('labels'); this.titelEl = mk('titel', el('b'), el('span')); this.onderEl = mk('onder'); this.klokEl = mk('klok', el('b'), el('span')); this.kaartEl = mk('kaart'); this.lobbyEl = mk('lobby'); this.eindEl = mk('eind'); this.verbEl = mk('verbinding');
     this.geluid = new Geluid(); this.wereld = new Wereld(cv, { kwaliteit: this.keuzeKwaliteit() }); this.regie = new Regie(this.wereld, this, this.geluid);
     this.knopGeluid = el('button', { onclick: () => { this.geluid.zetAan(!this.geluid.aan); this.knopGeluid.textContent = this.geluid.aan ? 'Geluid uit' : 'Geluid aan'; } }, 'Geluid uit');
     this.knopStop = el('button', { class: 'stop', onclick: () => this.vraagStop() }, 'Stoppen');
@@ -58,7 +58,7 @@ export class Tv {
 
   // ---------- door de regie gebruikt ----------
   gezien(id) { this.spel.gezien(id); }
-  leeg() { clearTimeout(this.tt); this.titelEl.classList.remove('aan'); this.onderEl.classList.remove('aan'); this.kaart(null); this.bord(null); this.tel = null; }
+  leeg() { clearTimeout(this.tt); this.titelEl.classList.remove('aan'); this.onderEl.classList.remove('aan'); this.kaart(null); this.tel = null; }
   titel(a, b = '', duur = 4) { this.titelEl.children[0].textContent = a; this.titelEl.children[1].textContent = b; this.titelEl.classList.add('aan'); clearTimeout(this.tt); if (duur) this.tt = setTimeout(() => this.titelEl.classList.remove('aan'), duur * 1000); this.zeg(`${a}. ${b}`); }
   onder(t) { this.onderEl.textContent = t; this.onderEl.classList.add('aan'); this.zeg(t); }
   zeg(t) { if (!this.st?.opties.voorlezen || !window.speechSynthesis || !this.geluid.aan) return; const u = new SpeechSynthesisUtterance(t); u.lang = 'nl-NL'; u.rate = 0.92; u.pitch = 0.85; const s = speechSynthesis.getVoices().find((v) => v.lang.startsWith('nl')); if (s) u.voice = s; u.onstart = () => this.geluid.demp(true); u.onend = u.onerror = () => { if (this.spr === u) this.geluid.demp(false); }; this.spr = u; speechSynthesis.cancel(); speechSynthesis.speak(u); }
@@ -68,12 +68,6 @@ export class Tv {
     this.kaartEl.replaceChildren(el('i', { k: k.kleur }), el('h2', {}, k.naam), el('p', {}, k.tekst)); this.kaartEl.classList.add('aan'); this.titelEl.classList.remove('aan'); this.zeg(`${k.naam}. ${k.tekst}`);
   }
   tellers(t) { this.tel = t; }
-  // Het scorebord bij de stemming: elke persoon met stemmen een eigen rij, elke lampion is één stem.
-  bord(ids) {
-    if (!ids) return this.bordEl.classList.remove('aan'); const l = ids.map((id) => this.st.spelers.find((p) => p.id === id)); this.rijen = {};
-    this.bordEl.replaceChildren(...l.map((p) => (this.rijen[p.id] = el('div', { class: 'rij', k: p.kleur }, el('img', { src: `img/pop-${p.plek}.webp`, alt: '' }), el('b', {}, p.naam), el('span', {}), el('em', {}, '0'))))); this.bordEl.classList.toggle('twee', l.length > 5); this.bordEl.classList.add('aan');
-  }
-  bordStand(t, weg, klaar) { for (const [id, r] of Object.entries(this.rijen || {})) { const n = t[id] || 0, v = r.children[2]; while (v.children.length < n) v.append(el('i')); r.children[3].textContent = n; if (klaar) { r.classList.toggle('weg', id === weg); r.classList.toggle('dof', !!weg && id !== weg); } } }
 
   // ---------- lagen ----------
   lobby(st) {
@@ -91,10 +85,10 @@ export class Tv {
     for (const p of st.spelers) {
       const q = W.poppen.get(p.id); let v = null; if (!q || !wijze || (f === 'uitslag' && W.cam.position.z > 33)) continue; if (wijze === 'huis' && q.huis.groei > 0.6) v = V.copy(q.huis.groep.position).setY(q.huis.groep.position.y + q.huis.hoog + 0.9); if (wijze === 'pop' && q.pop.g.visible) v = V.copy(q.pop.g.position).setY(q.pop.g.position.y + 2.95); if (!v) continue;
       const s = W.naarScherm(v); if (s.z > 1 || s.x < (f === 'lobby' ? W.w * 0.35 : -50) || s.x > W.w + 50) continue; gebruikt.add(p.id); let e = this.lm?.get(p.id); if (!e) { (this.lm ||= new Map()).set(p.id, (e = el('div', { class: 'label', k: p.kleur }, el('i'), el('span'), el('em')))); this.labels.append(e); }
-      if (e.children[1].textContent !== p.naam) e.children[1].textContent = p.naam; const n = this.tel?.[p.id]; const nt = n ? String(n) : ''; if (e.children[2].textContent !== nt) e.children[2].textContent = nt; e.children[2].style.display = n ? '' : 'none'; e.classList.toggle('burg', st.burgemeester === p.id && (f !== 'gekozen' || q.pop.keten.visible)); e.classList.toggle('klaar', ['rollen', 'verkiezing', 'koppel', 'dag', 'stem'].includes(f) && st.klaar.includes(p.id));
+      if (e.children[1].textContent !== p.naam) e.children[1].textContent = p.naam; const n = this.tel?.[p.id]; const nt = n ? String(n) : ''; if (e.children[2].textContent !== nt) e.children[2].textContent = nt; e.children[2].style.display = n ? '' : 'none'; e.classList.toggle('telt', !!n); e.classList.toggle('burg', st.burgemeester === p.id && (f !== 'gekozen' || q.pop.keten.visible)); e.classList.toggle('klaar', ['rollen', 'verkiezing', 'koppel', 'dag', 'stem'].includes(f) && st.klaar.includes(p.id));
       const sc = dichtbij(s.d), br = (e.b && e.bn === e.textContent ? e.b : ((e.bn = e.textContent), (e.b = e.offsetWidth))) * sc + 6, ho = e.offsetHeight * sc + 4; let hy = s.y;
-      for (let r = 0; r < 4; r++) { const bots = vast.find((o) => Math.abs(o.x - s.x) < (o.b + br) / 2 && Math.abs(o.y - hy) < ho); if (!bots) break; hy = bots.y - ho; } vast.push({ x: s.x, y: hy, b: br }); e.hy = e.hy == null || Math.abs(e.hy - hy) > 200 ? hy : e.hy + (hy - e.hy) * 0.2; s.y = e.hy;
-      e.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) translate(-50%,-100%) scale(${dichtbij(s.d).toFixed(3)})`; e.style.zIndex = Math.round(1000 - s.d * 5); e.style.opacity = W.scherm.dicht > 0.3 || this.bordEl.classList.contains('aan') || (this.kaartEl.classList.contains('aan') && s.x > W.w * 0.6) ? 0 : 1;
+      for (let r = 0; r < 14; r++) { const bots = vast.find((o) => Math.abs(o.x - s.x) < (o.b + br) / 2 && Math.abs(o.y - hy) < ho); if (!bots) break; hy = bots.y - ho - 1; } vast.push({ x: s.x, y: hy, b: br }); e.hy = e.hy == null || Math.abs(e.hy - hy) > 200 ? hy : e.hy + (hy - e.hy) * 0.2; s.y = e.hy;
+      e.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) translate(-50%,-100%) scale(${dichtbij(s.d).toFixed(3)})`; e.style.zIndex = Math.round(1000 - s.d * 5); e.style.opacity = W.scherm.dicht > 0.3 || (this.kaartEl.classList.contains('aan') && s.x > W.w * 0.6) ? 0 : 1;
     }
     this.lm?.forEach((e, id) => { if (!gebruikt.has(id)) { e.style.opacity = 0; if (!st.spelers.some((p) => p.id === id)) { e.remove(); this.lm.delete(id); } } });
   }
