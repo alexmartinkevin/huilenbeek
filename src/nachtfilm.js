@@ -27,7 +27,7 @@ export function scenes({ notities: N, ik, geest, roedel = 1 }) {
   // 1. de nacht begint
   S.push(thuis ? { beeld: 'bed', huis: basis, met, regels: [...saam, thuis] } : { beeld: 'vertrek', huis: mij, lamp: !jacht, regels: [] });
   // 2. waar je heen ging, 3. wat je daar zag
-  if (jacht) S.push({ beeld: 'roedel', n: roedel, regels: [] }, jacht.hoe !== 'slot' ? { beeld: 'kijk', huis: jacht.plek, bij: jacht.raak || [], wolven: Math.min(3, roedel), donker: jacht.hoe !== 'raak', regels: [jacht] } : { beeld: 'afgeweerd', huis: jacht.plek, hoe: 'slot', n: roedel, regels: [jacht] });
+  if (jacht) S.push({ beeld: 'roedel', n: roedel, regels: [] }, jacht.hoe !== 'slot' ? { beeld: 'kijk', huis: jacht.plek, bij: jacht.er || jacht.raak || [], wolven: Math.min(3, roedel), donker: jacht.hoe === 'leeg', regels: [jacht] } : { beeld: 'afgeweerd', huis: jacht.plek, hoe: 'slot', n: roedel, regels: [jacht] });
   else if (heb('toren')) S.push({ beeld: 'sterrenkamer', huis: 'toren', regels: alle('toren') }, { beeld: 'sterren', wie: ster?.wie, regels: [...alle('ster', 'beschermd'), ...rest] });
   else if (dicht) S.push({ beeld: 'aankomst', huis: dicht.wie, wie: [mij], slot: true, regels: [dicht] }, { beeld: 'terug', regels: [...rest, ...alle('beschermd')] });
   else if (op) {

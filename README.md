@@ -36,11 +36,11 @@ Is iemand dood of weggestemd, dan is dat huis dicht en kan niemand het nog kieze
 De rollen, en de volgorde waarin het spel de nacht uitrekent:
 
 1. **Slotenmaker**: doet elke nacht één huis op slot. Niemand kan erin of eruit, ook de wolven niet. Elk huis mag maar één keer per spel.
-2. **Weerwolf**: de roedel kiest samen één huis, ook dat van een wolf, of de sterrentoren. De meeste stemmen tellen. Iedereen die daar is sterft, behalve wolven, wie zich verstopte en wie beschermd wordt.
+2. **Weerwolf**: de roedel kiest samen één huis, ook dat van een wolf, of de sterrentoren. De meeste stemmen tellen. Iedereen die daar is sterft, behalve wolven, wie zich verstopte en wie beschermd wordt. De roedel ziet bij naam wie er was, ook wie beschermd werd. Alleen wie zich verstopte, zien ze niet.
 3. **Beschermer** (in de code `lantaarnwachter`): kiest elke nacht één ander die niet dood kan gaan, waar die ook is. Iedereen mag maar één keer per spel.
 4. **Geliefden**, gekozen door de **Liefdesmaker** (in de code `speelman`): kiezen elke nacht elk voor zich of ze thuis slapen of bij de ander. Samen overleven ze de eerste aanval. Gaat de één dood of weg, dan gaat de ander mee. Een verliefde wolf houdt zijn gewone keuzes.
 5. **Stroper**: grijpen de wolven hem, dan sleept hij één jagende wolf mee, zolang er meer dan één wolf leeft.
-6. **Sterrenkijker**: ziet vanuit de toren de rol van één speler.
+6. **Sterrenkijker**: kiest één speler en ziet diens rol. Die nacht is hij vanzelf in de sterrentoren.
 7. **Kruidenmenger**: ziet wie er door de aanval is gedood, zonder rol. Kan één keer één van hen redden, ook per ongeluk een wolf, en één keer iemand vergiftigen.
 
 's Ochtends hoort iedereen wie er dood is en waar diegene gevonden is. De wolven winnen als ze met meer zijn dan de rest, of als er nog één wolf en één ander over zijn.

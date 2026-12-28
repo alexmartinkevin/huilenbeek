@@ -3,7 +3,7 @@
 import { SPECIALS, KLEUREN, MIN_SPELERS, MAX_SPELERS, wolvenVoor, standaardRollen } from './roles.js';
 import { verdenk } from './notities.js';
 
-const SEC = 1000;
+const SEC = 1000, opsom = (l) => (l.length < 2 ? l[0] || '' : `${l.slice(0, -1).join(', ')} en ${l.at(-1)}`);
 export const STANDAARD = {
   rollen: null, // null = automatisch op basis van het aantal spelers
   wolven: null,
@@ -372,7 +372,7 @@ export class Spel {
     const prooi = er.filter((id) => id !== veilig && !gespaard.includes(id));
     // 6. De stroper sleept één jagende wolf mee, zolang er meer dan één wolf leeft.
     const wolven = l.filter((p) => p.rol === 'wolf').length, val = prooi.some((id) => this.speler(id).rol === 'stroper') && wolven > 1 ? jagers[Math.floor(this.rng() * jagers.length)].id : null, mee = val === veilig ? null : val;
-    if (doel) this.noteer('wolf', `De roedel sloop naar ${doel === 'toren' ? 'de sterrentoren' : 'het huis van ' + this.naam(doel)}${prooi.length ? '' : slot === doel ? ', maar de deur zat op slot' : er.length ? ', maar kreeg niemand te pakken' : ', maar vond daar niemand'}.`);
+    if (doel) this.noteer('wolf', `De roedel sloop naar ${doel === 'toren' ? 'de sterrentoren' : 'het huis van ' + this.naam(doel)}${prooi.length ? '' : slot === doel ? ', maar de deur zat op slot' : er.length ? `. ${opsom(er.map((x) => this.naam(x)))} ${er.length > 1 ? 'waren' : 'was'} daar, maar niemand kon dood` : ', maar vond daar niemand'}.`);
     if (mee) this.noteer('stroper', `${this.naam(prooi.find((id) => this.speler(id).rol === 'stroper'))} sleepte ${this.naam(mee)} mee.`);
     // 7. De sterrenkijker ziet de rol van de gekozen speler.
     const st = l.find((p) => p.rol === 'sterrenkijker'), ster = st && wat[st.id] === 'toren' ? { van: st.id, wie: plan[st.id].wie, rol: this.speler(plan[st.id].wie).rol } : null;
@@ -391,7 +391,7 @@ export class Spel {
     const s = this.s, l = this.levend, waar = s.waar;
     for (const p of l) {
       const id = p.id, w = wat[id], h = waar[id], lief = this.isGeliefd(id) ? this.geliefdeVan(id) : null, schrijf = (k, o = {}) => p.notities.push({ k, ronde: s.ronde, ...o });
-      if (w === 'jacht') { schrijf('jacht', { plek: doel, hoe: prooi.length ? 'raak' : slot === doel ? 'slot' : er.length ? 'mis' : 'leeg', raak: prooi }); continue; }
+      if (w === 'jacht') { schrijf('jacht', { plek: doel, hoe: prooi.length ? 'raak' : slot === doel ? 'slot' : er.length ? 'mis' : 'leeg', raak: prooi, er: this.schud(er), vrij: er.filter((x) => !prooi.includes(x)) }); continue; }
       const verstopt = w === 'wakker', bij = l.filter((q) => q.id !== id && waar[q.id] === h && (!jagers.includes(q.id) || verstopt || q.id === h) && !s.wakker.includes(q.id)).map((q) => q.id);
       if (w === 'toren') { schrijf('toren'); if (ster) schrijf('ster', { wie: ster.wie, rol: ster.rol }); }
       if (w === 'licht') schrijf('licht', { wie: veilig });
