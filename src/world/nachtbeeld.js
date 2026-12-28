@@ -1,7 +1,7 @@
 // De nachtfilm op de telefoon: hetzelfde dorp als op de tv, staand in beeld, met een eigen camera per scène.
 // Elke scène is een functie die iets klaarzet en een functie `(t, k)` teruggeeft die elk beeldje bijwerkt.
 import { THREE, Wereld, hoogte, beekZ, PAD_X, HOF, ROTS, PLEKKEN } from './wereld.js';
-import { maakSpook } from './figuren.js';
+import { maakSpook, laadFiguur } from './pop.js';
 import { maakKamer } from './kamer.js';
 import { Bouwer, VERF, gloedSprite, glad, klem, lerp, maakRng } from './util.js';
 import { sleutel } from './figuren.js';
@@ -11,7 +11,7 @@ const zij0 = (x) => (x > 0 ? 1 : -1), FILM = 3.8, V = (...a) => new THREE.Vector
 // Een lantaarn die aan de hand van een poppetje hangt.
 function maakLicht() {
   const g = new THREE.Group(), b = new Bouwer(maakRng(3)); b.balk([0, 0, 0], [0, -0.16, 0], 0.025, '#2b2a33'); b.voeg(new THREE.ConeGeometry(0.16, 0.14, 6), '#2b2a33', { p: [0, -0.2, 0] }); b.buis(0.105, 0.085, 0.23, '#ffc163', { p: [0, -0.38, 0], z: 6, g: 2.4 }); b.buis(0.12, 0.12, 0.04, '#2b2a33', { p: [0, -0.52, 0], z: 6 });
-  const gl = gloedSprite('#ffb04a', 2, 0.5); gl.position.y = -0.38; g.add(b.mesh(VERF, { schaduw: false }), gl); g.position.set(0.42, 1.12, 0.5); return g;
+  const gl = gloedSprite('#ffb04a', 2, 0.5); gl.position.y = -0.38; g.add(b.mesh(VERF, { schaduw: false }), gl); g.position.set(0.39, 1.23, 0.45); return g;
 }
 function maakSlot() {
   const g = new THREE.Group(), b = new Bouwer(maakRng(4)); b.doos(0.42, 0.36, 0.14, '#d9a94a', { g: 0.35 }); b.voeg(new THREE.TorusGeometry(0.15, 0.04, 8, 18, Math.PI), '#c9ced8', { p: [0, 0.18, 0], g: 0.2 }); b.buis(0.05, 0.05, 0.16, '#2b2a33', { p: [0, 0.02, 0.01], r: [Math.PI / 2, 0, 0] }); b.doos(1.5, 0.14, 0.1, '#5f6577', { p: [0, 0.02, -0.12], g: 0.05 });
@@ -27,8 +27,8 @@ export class Nachtbeeld {
   }
   // Nieuwe bewoners krijgen één voor één een huis, met steeds een adempauze ertussen.
   async zetSpelers(l) {
-    const w = this.w, weg = [...w.poppen.keys()].filter((id) => !l.some((p) => p.id === id)), nieuw = () => l.find((p) => !w.poppen.has(p.id)); if (weg.length) { this.opruimen(); w.zetSpelers(l.filter((p) => w.poppen.has(p.id)), true); }
-    for (let p; (p = nieuw()); ) { const n = [...l.filter((q) => w.poppen.has(q.id)), p]; w.zetSpelers(n, true); const q = w.poppen.get(p.id), h = q.huis; q.deur = h.groep.worldToLocal(h.voor.clone()); await new Promise((r) => setTimeout(r, 30)); }
+    const w = this.w, weg = [...w.poppen.keys()].filter((id) => !l.some((p) => p.id === id)), nieuw = () => l.find((p) => !w.poppen.has(p.id)); l.forEach((p) => laadFiguur('pop-' + p.plek).catch(() => {})); if (weg.length) { this.opruimen(); w.zetSpelers(l.filter((p) => w.poppen.has(p.id)), true); }
+    for (let p; (p = nieuw()); ) { const n = [...l.filter((q) => w.poppen.has(q.id)), p]; w.zetSpelers(n, true); const q = w.poppen.get(p.id), h = q.huis; q.deur = h.groep.worldToLocal(h.voor.clone()); await Promise.race([q.pop.klaar, new Promise((r) => setTimeout(r, 5000))]); await new Promise((r) => setTimeout(r, 30)); }
     // De eerste film mag niet haperen: laat de videokaart zijn werk vast voorbereiden.
     if (!this.warm && l.length) { this.warm = true; for (const q of [this.dorp, this.k.s]) await w.renderer.compileAsync?.(q, w.cam).catch(() => {}); }
   }
@@ -52,7 +52,7 @@ export class Nachtbeeld {
   // Zet een pop op een punt van een pad, afhankelijk van de tijd. Loopt of staat hij, dan beweegt hij daarnaar.
   ga(q, c, k, om) { const u = klem(k), p = c.getPointAt(u), d = c.getTangentAt(klem(u, 0.001, 0.999)), g = (q.pop || q).g; g.visible = true; g.position.set(p.x, this.binnen ? 0 : this.w.grond(p.x, p.z), p.z); q.loop = k > 0 && k < 1 ? 1 : 0; g.rotation.y = Math.atan2(d.x, d.z) + (om || 0); }
   pad(...p) { return new THREE.CatmullRomCurve3(p.map(([x, z]) => V(x, 0, z)), false, 'centripetal'); }
-  geef(q, i = 0) { q.pop.lijf.add(this.lampen[i]); q.pop.doe('wijs', this.w.t); }
+  geef(q, i = 0) { this.lampen[i].position.set((q.pop.schouder || 0.2) * 1.12 + 0.155, 1.23, 0.45); q.pop.lijf.add(this.lampen[i]); q.pop.doe('wijs', this.w.t); }
   lampbij(q, sterk = 9) { const p = q.pop.g.position, a = q.pop.g.rotation.y, e = this.w.extra; e.color.set('#ffb25a'); e.position.set(p.x + Math.sin(a) * 1.3 - Math.cos(a) * -0.6, p.y + 1.1, p.z + Math.cos(a) * 1.3 - Math.sin(a) * 0.6); e.intensity = sterk; }
   spook(p) { let s = this.spoken.get(p.id); if (!s) { s = maakSpook(p.kleur, p.plek); this.dorp.add(s.g); this.spoken.set(p.id, s); } s.g.visible = true; (this.binnen ? this.k.s : this.dorp).add(s.g); return s; }
   naarBinnen(o) { this.binnen = true; this.k.zet(o); }
@@ -166,8 +166,8 @@ export class Nachtbeeld {
   b_droom(s) { return this.slaap(s, 0); }
   slaap(s, vuur) {
     const q = this.mij, h = this.pop(s.met) || q, b = this.k.bed; this.naarBinnen({ kleur: (this.pop(s.huis) || q).kleur, vuur: vuur ? 0.8 : 0.18, lamp: 0 }); const g = q.pop.g; this.k.s.add(g); g.visible = true; q.loop = 0; if (h !== q) { this.k.s.add(h.pop.g); h.pop.g.visible = true; }
-    const lig = (p, dx) => { p.g.scale.setScalar(0.92); p.g.rotation.set(-Math.PI / 2 + 0.16, 0, 0); p.g.position.set(b.x + dx, 0.88, b.z + 1.32); p.blik = 0; p.slaapt = true; };
-    const w = this.w; return (t, k) => { lig(q.pop, h !== q ? 0.3 : 0); if (h !== q) lig(h.pop, -0.34); if (vuur && t > 1.6) this.k.dim(0.2); if (s.onrust && t > 1.4) { this.k.dim(0.05); this.ogen(0); if (t < 2.6) w.schud = 0.035; } else this.ogen(0); w.fx; this.zzz(t); if (vuur) this.rijd([[-1.5, 2.7, 4.8], [1.15, 1.0, -2]], [[-0.7, 2.5, 3.0], [1.75, 0.85, -2]], zacht(k), [54, 52]); else this.rijd([[0.3, 2.9, 0.9], [2.2, 0.75, -2.7]], [[-0.1, 3.1, 1.9], [1.9, 1.1, -2.8]], zacht(k), [56]); };
+    const lig = (p, dx) => { p.g.scale.setScalar(0.92); p.g.rotation.set(-Math.PI / 2 + 0.16, 0, 0); p.g.position.set(b.x + dx, 0.74, b.z + 1.42); p.blik = 0; p.slaapt = true; };
+    const w = this.w; return (t, k) => { lig(q.pop, h !== q ? 0.3 : 0); if (h !== q) lig(h.pop, -0.3); if (vuur && t > 1.6) this.k.dim(0.2); if (s.onrust && t > 1.4) { this.k.dim(0.05); this.ogen(0); if (t < 2.6) w.schud = 0.035; } else this.ogen(0); w.fx; this.zzz(t); if (vuur) this.rijd([[-1.5, 2.7, 4.8], [1.15, 1.0, -2]], [[-0.7, 2.5, 3.0], [1.75, 0.85, -2]], zacht(k), [54, 52]); else this.rijd([[0.3, 2.9, 0.9], [2.2, 0.75, -2.7]], [[-0.1, 3.1, 1.9], [1.9, 1.1, -2.8]], zacht(k), [56]); };
   }
   zzz(t) {
     this.zs ||= [0, 1, 2].map(() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.font = '700 52px Lees, sans-serif'; x.textAlign = 'center'; x.fillStyle = '#e6edff'; x.fillText('z', 32, 46); const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); this.k.s.add(s); return s; });

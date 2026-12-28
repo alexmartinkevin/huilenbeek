@@ -68,6 +68,7 @@ De kant-en-klare site staat in `docs/`. Zet in GitHub bij **Settings > Pages** d
 - `node tools/speeltest.mjs` speelt een heel potje met een tv en vijf telefoons via een lokale berichtenserver
 - `node tools/balans.mjs` speelt duizenden potjes en telt wie er wint
 - `node tools/tvkijk.mjs` maakt foto's van het tv-scherm
+- `node tools/figuren/bak.mjs` maakt de mensen in `figuren/` opnieuw (`node tools/figuren/bak.mjs pop-3` voor één figuur). Hun uiterlijk staat in `tools/figuren/figuur.js`, hun beweging in `src/world/pop.js`
 - `node tools/portretten.mjs` maakt de afbeeldingen op de kaarten opnieuw
 - `node tools/filmkijk.mjs` zet de nachtfilms van de telefoon op één vel en meet of ze ongeveer even helder zijn (`node tools/filmkijk.mjs bezoek,raak` voor een paar)
 - `python3 tools/geluid/klank.py`, `muziek.py` en `geluiden.py` maken de muziek en geluiden in `geluid/` opnieuw
