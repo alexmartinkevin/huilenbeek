@@ -59,6 +59,8 @@ Elke nacht mag een geest een raaf sturen naar wie hij verdenkt. 's Ochtends zit 
 
 Computerspelers zijn alleen bedoeld om te testen. Zij praten niet mee.
 
+Wil je iets uitproberen? Dan zet de spelleider onderaan bij de spelregels **Testpotje** aan en kiest per speler een rol, ook voor zichzelf. Wie geen rol krijgt, laat het lot beslissen. Iedereen ziet dat het een testpotje is, maar alleen de spelleider ziet wie wat krijgt.
+
 Stoppen kan altijd: op de tv met de knop **Stoppen** rechtsonder, of als spelleider via **Menu** op de telefoon. Na afloop staan de knoppen voor een nieuw potje op de tv en op de telefoon van de spelleider.
 
 Loopt het beeld niet soepel? Het spel verlaagt de kwaliteit zelf. Je kunt het ook forceren met `?beeld=laag`, `?beeld=midden` of `?beeld=hoog` achter het adres.

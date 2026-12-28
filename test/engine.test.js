@@ -299,3 +299,28 @@ test('wie een jagende wolf overleeft, weet alleen dat er een wolf was, niet wie'
   const g = potje(W, D, B, D, D, D, D), { s } = g; assert.deepEqual(nacht(g, { kies: { p0: ['jacht', 'p0'], p1: ['bezoek', 'p0'], p2: ['licht', 'p1'] } }), []);
   assert.ok(nota(s, 'p1', 'wolfin') && nota(s, 'p1', 'weg')); assert.ok(!nota(s, 'p1', 'erbij'), 'de jager wordt niet bij naam genoemd'); assert.match(zin(nota(s, 'p1', 'wolfin'), (x) => s.naam(x)), /^Een weerwolf kwam op bezoek\.$/);
 });
+
+// ---------- testpotje ----------
+test('testpotje: de spelleider kiest rollen, alleen de spelleider ziet welke', () => {
+  const { s } = maak(8), L0 = (m) => s.leiderDoet('p0', m), wens = (wie, rol) => L0({ wat: 'wens', wie, rol });
+  wens('p1', W); assert.ok(!s.speler('p1').wens, 'zonder testpotje valt er niets te kiezen');
+  L0({ wat: 'opties', opties: { testen: true } }); s.leiderDoet('p1', { wat: 'wens', wie: 'p1', rol: W }); assert.ok(!s.speler('p1').wens, 'alleen de spelleider kiest');
+  wens('p0', L); wens('p1', W); wens('p2', K); wens('p3', K); wens('p4', 'onzin'); wens('p5', 'constructor');
+  assert.deepEqual(s.voorSpeler('p0').ik.wensen, { p0: L, p1: W, p3: K }, 'een bijzondere rol verhuist');
+  assert.ok(!('wensen' in s.voorSpeler('p1').ik)); assert.ok(!JSON.stringify(s.voorSpeler('p1')).includes('wens')); assert.ok(!JSON.stringify(s.openbaar()).includes('wens'));
+  const sam = s.samenstelling(); assert.equal(sam.wolven + sam.bijzonder.length + sam.dorpelingen, 8); assert.equal(sam.wolven, 2);
+  assert.ok(L0({ wat: 'start' }).ok); assert.deepEqual(['p0', 'p1', 'p3'].map((i) => s.speler(i).rol), [L, W, K]); assert.deepEqual(s.telling(), sam);
+  s.naarLobby(); assert.equal(s.speler('p0').wens, L, 'keuzes blijven staan voor het volgende potje');
+  L0({ wat: 'opties', opties: { testen: false } }); assert.ok(s.s.spelers.every((p) => !p.wens));
+});
+test('testpotje: elke mix van keuzes klopt met de aantallen, en te gekke mixen starten niet', () => {
+  for (let i = 0; i < 2000; i++) {
+    const n = 4 + (i % 13), { s } = maak(n, null, i), r = rngVan(i + 5); s.zetOpties({ testen: true });
+    for (const p of s.s.spelers) if (r() < 0.6) s.zetWens(p.id, [W, D, D, Z, K, B, S, M, L][Math.floor(r() * 9)]);
+    const w = Object.fromEntries(s.s.spelers.map((p) => [p.id, p.wens])), sam = s.samenstelling(), uit = s.start();
+    assert.equal(sam.wolven + sam.bijzonder.length + sam.dorpelingen, n);
+    if (!uit.ok) { assert.ok(uit.fout && (!sam.wolven || sam.wolven * 2 >= n)); assert.equal(s.s.fase.naam, 'lobby'); continue; }
+    assert.deepEqual(s.telling(), sam); for (const p of s.s.spelers) { assert.ok(p.rol); if (w[p.id]) assert.equal(p.rol, w[p.id]); }
+  }
+});
+test('er zijn zestien verschillende computernamen', () => { const s = new Spel(); for (let i = 0; i < 16; i++) assert.ok(s.voegBot().ok); assert.equal(new Set(s.s.spelers.map((p) => p.naam)).size, 16); assert.ok(s.s.spelers.every((p) => !/\d/.test(p.naam))); });

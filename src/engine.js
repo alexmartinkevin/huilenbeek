@@ -1,6 +1,6 @@
 // Spelregels, zonder scherm of netwerk. De hele toestand is gewone JSON, zodat
 // de tv na een herstart verder kan waar hij was.
-import { SPECIALS, KLEUREN, MIN_SPELERS, MAX_SPELERS, wolvenVoor, standaardRollen } from './roles.js';
+import { ROLES, SPECIALS, KLEUREN, MIN_SPELERS, MAX_SPELERS, wolvenVoor, standaardRollen } from './roles.js';
 import { verdenk } from './notities.js';
 
 const SEC = 1000, opsom = (l) => (l.length < 2 ? l[0] || '' : `${l.slice(0, -1).join(', ')} en ${l.at(-1)}`);
@@ -9,6 +9,7 @@ export const STANDAARD = {
   wolven: null,
   praattijd: 180, stemtijd: 45, nachttijd: 80,
   toonRol: true, voorlezen: false,
+  testen: false, // de spelleider deelt zelf rollen uit; iedereen ziet dat dit een testpotje is
 };
 // Een nachtstap gaat pas door als het filmpje op tv uit is, zodat tempo niets
 // verraadt. Zonder tv-seintje wachten we minstens zo lang.
@@ -98,15 +99,47 @@ export class Spel {
   zetOpties(o) {
     if (this.s.fase.naam !== 'lobby') return;
     const q = this.s.opties;
-    if ('rollen' in o) q.rollen = o.rollen ? SPECIALS.filter((r) => o.rollen.includes(r)) : null;
+    if ('rollen' in o) {
+      q.rollen = o.rollen ? SPECIALS.filter((r) => o.rollen.includes(r)) : null;
+      // Zet je een rol uit, dan vervalt ook de keuze voor wie die rol zou krijgen.
+      if (q.rollen) for (const p of this.s.spelers) if (SPECIALS.includes(p.wens) && !q.rollen.includes(p.wens)) p.wens = null;
+    }
     if ('wolven' in o) q.wolven = o.wolven ? Math.max(1, Math.min(6, o.wolven | 0)) : null;
     if ([60, 120, 180, 300, 420].includes(o.praattijd)) q.praattijd = o.praattijd;
     if (typeof o.toonRol === 'boolean') q.toonRol = o.toonRol;
     if (typeof o.voorlezen === 'boolean') q.voorlezen = o.voorlezen;
+    if (typeof o.testen === 'boolean') { q.testen = o.testen; if (!o.testen) for (const p of this.s.spelers) p.wens = null; }
+    this.meld();
+  }
+  // Voor een testpotje: deze speler krijgt straks deze rol. null = het lot beslist.
+  // Van elke bijzondere rol is er maar één, dus die verhuist naar wie hem het laatst kreeg.
+  zetWens(id, rol) {
+    const p = this.speler(id);
+    if (!p || this.s.fase.naam !== 'lobby' || !this.s.opties.testen) return;
+    if (rol && !Object.hasOwn(ROLES, rol)) return;
+    if (SPECIALS.includes(rol)) for (const q of this.s.spelers) if (q.wens === rol) q.wens = null;
+    p.wens = rol || null;
     this.meld();
   }
   // Welke rollen er straks in de beker gaan. Dit is openbaar.
   samenstelling() {
+    const b = this.beker(), tel = (r) => b.alles.filter((x) => x === r).length;
+    return { wolven: tel('wolf'), bijzonder: SPECIALS.filter((r) => tel(r)), dorpelingen: tel('dorpeling') };
+  }
+  // `alles` zijn alle rollen van dit potje, `rest` is wat het lot nog verdeelt.
+  beker() {
+    const { wolven, bijzonder, dorpelingen } = this.gewoneBeker();
+    const rest = [...Array(wolven).fill('wolf'), ...bijzonder, ...Array(dorpelingen).fill('dorpeling')];
+    const gekozen = this.s.opties.testen ? this.s.spelers.map((p) => p.wens).filter(Boolean) : [];
+    // Eerst alles eruit wat er al in zit, daarna pas maken de extra rollen plaats.
+    const extra = gekozen.filter((r) => { const i = rest.indexOf(r); if (i < 0) return true; rest.splice(i, 1); return false; });
+    for (const _ of extra) {
+      const i = rest.lastIndexOf('dorpeling'), j = rest.findLastIndex((r) => r !== 'wolf');
+      rest.splice(i >= 0 ? i : j >= 0 ? j : rest.length - 1, 1);
+    }
+    return { alles: [...gekozen, ...rest], rest };
+  }
+  gewoneBeker() {
     const n = this.s.spelers.length, o = this.s.opties;
     const wolven = Math.max(1, Math.min(o.wolven ?? wolvenVoor(n), Math.max(1, Math.floor((n - 1) / 2))));
     const bijzonder = (o.rollen ?? standaardRollen(n)).slice(0, Math.max(0, n - wolven));
@@ -116,9 +149,11 @@ export class Spel {
     const s = this.s;
     if (s.fase.naam !== 'lobby') return { fout: 'Het spel loopt al.' };
     if (s.spelers.length < MIN_SPELERS) return { fout: `Je hebt minstens ${MIN_SPELERS} spelers nodig.` };
-    const { wolven, bijzonder, dorpelingen } = this.samenstelling();
-    const beker = this.schud([...Array(wolven).fill('wolf'), ...bijzonder, ...Array(dorpelingen).fill('dorpeling')]);
-    s.spelers.forEach((p, i) => Object.assign(p, { rol: beker[i], leeft: true, ...SCHOON() }));
+    const { alles, rest } = this.beker(), wolven = alles.filter((r) => r === 'wolf').length;
+    if (!wolven) return { fout: 'Er is nog geen weerwolf. Geef iemand die rol.' };
+    if (wolven * 2 >= alles.length) return { fout: 'Er zijn te veel weerwolven. Het moeten er minder zijn dan de rest.' };
+    const beker = this.schud(rest);
+    s.spelers.forEach((p) => Object.assign(p, { rol: (s.opties.testen && p.wens) || beker.pop(), leeft: true, ...SCHOON() }));
     Object.assign(s, BEGIN());
     this.ga('rollen', {}, 60);
     return { ok: true };
@@ -262,6 +297,7 @@ export class Spel {
     if (m.wat === 'opties') return this.zetOpties(m.opties || {});
     if (m.wat === 'weg') return this.vertrek(m.wie);
     if (m.wat === 'bot') return this.voegBot();
+    if (m.wat === 'wens') return this.zetWens(m.wie, m.rol);
     if (m.wat === 'stemmen' && f.naam === 'dag') return this.naarStemmen();
     if (m.wat === 'langer' && f.naam === 'dag') { f.eind = Math.max(f.eind, this.now()) + 60 * SEC; return this.meld(); }
     if (m.wat === 'verder' && f.eind && ['rollen', 'verkiezing', 'koppel', 'stem', 'opvolger'].includes(f.naam)) { f.eind = this.now(); return this.tik(); }
@@ -269,8 +305,8 @@ export class Spel {
     if (m.wat === 'stop' && f.naam !== 'lobby') return this.naarLobby();
   }
   voegBot() {
-    const namen = ['Griet', 'Joris', 'Aagje', 'Bram', 'Fenna', 'Kobus', 'Lijsbet', 'Teun', 'Mina', 'Wolfert', 'Neel', 'Dirk', 'Saar', 'Huib', 'Roos', 'Gijs'];
-    const vrij = namen.filter((n) => !this.s.spelers.some((p) => p.naam === n));
+    const namen = ['Guido', 'Joeri', 'Tasja', 'Farah', 'Laura', 'Iris', 'Niels', 'Hans', 'Angelique', 'José', 'Michaël', 'Jeanine', 'Lola', 'Ward', 'Wieta', 'Wenda'];
+    const vrij = namen.filter((n) => !this.s.spelers.some((p) => p.naam.toLowerCase() === n.toLowerCase()));
     return this.meedoen({ id: 'bot-' + Math.floor(this.rng() * 1e9).toString(36), naam: vrij[0], bot: true });
   }
 
@@ -574,6 +610,8 @@ export class Spel {
     if (!p) return { ...o, ik: null };
     const ik = { id, rol: p.rol, leeft: p.leeft, vraag: this.vraag(id), keus: f.keus?.[id] || null, klaar: !!f.klaar?.[id] };
     if (p.leeft && this.isWakker(id) && f.naam === 'stem') ik.slaapt = true;
+    // Alleen de spelleider ziet welke rollen er voor een testpotje zijn uitgedeeld.
+    if (f.naam === 'lobby' && s.opties.testen && id === this.leider) ik.wensen = Object.fromEntries(s.spelers.filter((q) => q.wens).map((q) => [q.id, q.wens]));
     if (p.rol === 'wolf') {
       ik.roedel = this.metRol('wolf').map((q) => q.id);
       if (f.naam === 'kies' && p.leeft) ik.roedelKeus = Object.fromEntries(this.levend.filter((q) => q.rol === 'wolf' && f.keus[q.id]?.wat === 'jacht').map((q) => [q.id, f.keus[q.id].wie]));
