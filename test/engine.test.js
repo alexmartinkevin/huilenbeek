@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Spel, botZet, TIK } from '../src/engine.js';
 import { zin, hardop } from '../src/notities.js';
 import { scene } from '../src/nachtfilm.js';
-import { daden, bladen } from '../src/verslag.js';
+import { daden, bladen, plekVan, lot } from '../src/verslag.js';
 
 // Rollen heten in de code nog lantaarnwachter (op het scherm: Beschermer) en speelman (Liefdesmaker).
 function rngVan(seed) {
@@ -63,6 +63,7 @@ test('duizend botpotjes lopen allemaal af, met kloppende zinnen en filmpjes', ()
     }
     const V = s.openbaar().verslag; assert.equal(V.length, s.s.ronde); assert.deepEqual(bladen(s.openbaar()), [...V.map((_, i) => i + 1), 'stem']);
     for (const v of V) for (const p of s.s.spelers) { const z = daden(v, p.id, (x) => s.naam(x)); assert.ok(z.length && z.every((x) => x.tekst && !/undefined|\?|null/.test(x.tekst)), JSON.stringify([z, v.doen[p.id]])); }
+    for (const v of V) for (const p of s.s.spelers) { const plek = plekVan(v, p.id); assert.ok(['toren', 'plein'].includes(plek) || s.speler(plek), `geen plek voor ${JSON.stringify(v.doen[p.id])}`); const l = lot(v, p.id); assert.ok(l.every(([k, t]) => k && t)); if ((v.dood || []).some((d) => d.id === p.id)) assert.ok(l.some(([k]) => ['klauw', 'gif', 'boog', 'breuk'].includes(k))); }
     assert.equal(V.flatMap((v) => [...(v.dood || []).map((d) => d.id), ...(v.uit || [])]).length, s.geesten.length, 'elke dode staat één keer in het verslag');
     const k = s.s.winnaar.kant; winst[k] = (winst[k] || 0) + 1;
   }
@@ -343,4 +344,10 @@ test('eerst kiezen, dan zien wat je deed, dan pas de tv, de ochtend, het briefje
 test('sliep de geliefde van een wolf bij die wolf, dan ziet die alleen of de ander er was', () => {
   const zie = (wolf) => { const g = potje(W, W, L, D, D, D, D, D); nacht(g, { stel: ['p0', 'p3'], kies: { p0: wolf, p3: { bed: 'p0' }, p1: ['thuis'] } }); return g.s.speler('p3').notities.map((n) => zin(n, (x) => (x === 'p3' ? 'jou' : g.s.naam(x)))); };
   assert.deepEqual(zie(['thuis']), ['Jij en S0 sliepen vannacht samen.']); assert.deepEqual(zie(['jacht', 'p5']), ['S0 was er vannacht niet.']);
+});
+
+test('de plaat van de nacht zet iedereen op de plek waar hij echt was', () => {
+  const g = potje(W, W, S, K, B, M, D, D, Z), { s } = g; nacht(g, { kies: { p0: ['jacht', 'p2'], p3: ['bezoek', 'p2'], p4: ['licht', 'p2'], p5: ['slot', 'p6'], p6: ['bezoek', 'p7'], p8: ['toren', 'p0'] }, brouw: { p3: { knop: 'gif', doel: 'p7' } } });
+  const v = s.s.dossier[0], ziel = (id) => lot(v, id).map((x) => x[1]); for (const p of s.s.spelers) if (p.leeft || v.dood.some((d) => d.id === p.id)) assert.equal(plekVan(v, p.id), s.s.waar[p.id], p.id);
+  assert.deepEqual(ziel('p2'), ['Beschermd', 'Overleefde de aanval']); assert.deepEqual(ziel('p3'), ['Gedood door de wolven']); assert.deepEqual(ziel('p0'), ['Meegenomen door de stroper']); assert.deepEqual(ziel('p7'), ['Vergiftigd']); assert.equal(v.slot, 'p6');
 });

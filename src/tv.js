@@ -6,7 +6,7 @@ import { Geluid } from './geluid.js';
 import { Spel, botZet } from './engine.js';
 import { ROLES } from './roles.js';
 import { el } from './telefoon.js';
-import { verslag } from './verslag.js';
+import { verslag, pas } from './verslag.js';
 
 const KANT = { dorp: 'Het dorp is veilig', wolven: 'De wolven winnen', };
 // Filmpjes lopen iets sneller dan ze geschreven zijn, met alles erin mee.
@@ -34,7 +34,7 @@ export class Tv {
     setInterval(() => { spel.tik(); this.bots(); }, 250);
   }
   keuzeKwaliteit() { const q = new URLSearchParams(location.search).get('beeld'); if (q) return { laag: 0, midden: 1, hoog: 2 }[q] ?? 2; try { const v = localStorage.getItem('hb-beeld'); if (v != null) return +v; } catch {} return 2; }
-  maat() { const r = this.wortel.getBoundingClientRect(); if (r.width > 10) this.wereld.maat(Math.round(r.width), Math.round(r.height)); }
+  maat() { const r = this.wortel.getBoundingClientRect(); if (r.width > 10) this.wereld.maat(Math.round(r.width), Math.round(r.height)); if (this.verslagEl) pas(this.verslagEl); }
 
   beeld(vast) {
     const nu = performance.now(), dt = vast ?? Math.min(window.__maxdt || 0.06, ((nu - this.t) / 1000) * (window.__snel || 1)), echt = nu - this.t; this.t = nu; this.tempo = (this.tempo || 1) + ((FILMS.includes(this.st.fase.naam) ? VLOT : 1) - (this.tempo || 1)) * Math.min(1, dt * 2); this.wereld.stap(dt * this.tempo); if (!window.__blind) this.wereld.teken(); this.zetLabels(); this.zetKlok();
@@ -79,7 +79,7 @@ export class Tv {
     this.lobbyEl.replaceChildren(el('div', { class: 'links' }, el('h1', {}, el('small', {}, 'Nacht over'), 'Huilenbeek'), this.qr ? qr : null, el('div', { class: 'wie' }, n === 0 ? 'Het dorp is nog leeg. Wie komt er wonen?' : n < 4 ? el('span', {}, el('b', {}, `${n} ${n === 1 ? 'bewoner' : 'bewoners'}`), `, er ${4 - n === 1 ? 'moet er nog 1' : `moeten er nog ${4 - n}`} bij.`) : el('span', {}, el('b', {}, `${n} bewoners`), `, met onder hen ${rol.slice(0, -1).join(', ')} en ${rol[rol.length - 1]}.`)), st.opties.testen ? el('div', { class: 'wie' }, el('span', {}, el('b', {}, 'Testpotje.'), ' De spelleider kan rollen kiezen.')) : null));
   }
   eind(st) {
-    const aan = st.fase.naam === 'einde', blad = (aan && st.fase.data.blad) ?? null; if (blad !== this.bl) { this.bl = blad; this.verslagEl.classList.toggle('aan', !!blad); this.verslagEl.replaceChildren(...(blad ? [verslag(st, blad, (x) => this.spel.zetBlad(x))] : [])); }
+    const aan = st.fase.naam === 'einde', blad = (aan && st.fase.data.blad) ?? null; if (blad !== this.bl) { this.bl = blad; this.verslagEl.classList.toggle('aan', !!blad); this.verslagEl.replaceChildren(...(blad ? [verslag(st, blad, (x) => this.spel.zetBlad(x), true)] : [])); pas(this.verslagEl); document.fonts?.ready.then(() => pas(this.verslagEl)); }
     if (aan === this.ea) return; this.ea = aan; this.eindEl.classList.remove('aan'); if (!aan) return; const d = st.fase.data;
     this.eindEl.replaceChildren(el('h1', {}, KANT[d.kant]), el('div', {}, el('div', { class: 'rij', style: `--n:${st.spelers.length}` }, st.spelers.map((p) => el('div', { class: d.winnaars.includes(p.id) ? null : 'uit', k: p.kleur }, el('div', { class: 'pf' }, el('img', { src: `img/rol-${p.rol}.webp`, alt: '' })), el('b', {}, p.naam), el('span', {}, ROLES[p.rol].naam)))), el('div', { class: 'weer' }, el('button', { class: 'knop', onclick: () => this.spel.zetBlad(st.verslag[0]?.ronde ?? 'stem') }, 'Bekijk alle nachten en stemmen'), this.knoppenOpnieuw().map((k) => (k.classList.add('stil'), k)))));
     this.zeg(KANT[d.kant]); setTimeout(() => this.ea && this.eindEl.classList.add('aan'), 1800);
