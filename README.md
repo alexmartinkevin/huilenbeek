@@ -37,7 +37,7 @@ Een wolf kiest alleen tussen slapen en jagen.
 
 Is iemand dood of weggestemd, dan is dat huis dicht en kan niemand het nog kiezen.
 
-**Deel 2: jouw nacht.** Zodra iedereen klaar is, ziet iedereen op de telefoon de de eigen nacht in één beeld. Je staat er zelf bij, behalve als je verstopt zit. Komt er een wolf, dan ziet iedereen in dat huis hetzelfde beeld, met eronder of je werd gedood of de aanval overleefde. De kruidenmenger kan een gebetene daarna nog redden. Daarna zegt iedereen op de eigen telefoon wie die verdenkt, behalve de wolven: die krijgen een tikopdracht. De kruidenmenger kiest ook een drankje en geesten sturen een raaf. Aan het eind wordt bekend wie het vaakst een echte wolf verdacht: de beste speurneus.
+**Deel 2: jouw nacht.** Zodra iedereen klaar is, ziet iedereen op de telefoon de de eigen nacht in één beeld. Je staat er zelf bij, behalve als je verstopt zit. Komt er een wolf, dan ziet iedereen in dat huis hetzelfde beeld en dezelfde tekst. Wie het overleefde, blijkt pas in de ochtend. Daarna zegt iedereen op de eigen telefoon wie die verdenkt, behalve de wolven: die krijgen een tikopdracht. De kruidenmenger kiest ook een drankje en geesten sturen een raaf. Aan het eind wordt bekend wie het vaakst een echte wolf verdacht: de beste speurneus.
 
 De rollen, en de volgorde waarin het spel de nacht uitrekent:
 

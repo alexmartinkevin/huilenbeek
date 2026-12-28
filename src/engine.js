@@ -420,8 +420,8 @@ export class Spel {
       if (w === 'wakker') { schrijf('wakker'); if (!gast.length && !wolf) schrijf('stil'); if (slot === h) schrijf('sleutel'); }
       if (w === 'bezoek') { if (bij.length) schrijf('erbij', { wie: bij, plek: h }); if (!bij.length && !wolf) schrijf('leeg', { wie: h }); else if (!bij.includes(h)) schrijf('weg', { wie: h }); }
       else if (gast.length && w !== 'toren') schrijf('langs', { wie: gast, plek: h });
-      // Of je beschermd bent, zie je niet aan het beeld. Eronder staat wel of je de aanval overleefde.
-      if (wolf) schrijf('wolfin', p.rol === 'wolf' ? {} : { lot: !prooi.includes(id) ? 'leeft' : p.rol === 'kruidenmenger' && s.drank.red ? 'beet' : 'dood' });
+      // Of iemand het overleeft, staat er bij niemand. Dat blijkt pas in de ochtend, want de kruidenmenger kiest nog.
+      if (wolf) schrijf('wolfin');
       if (doel === h && slot === h) schrijf('schild');
       if (doel === id && h !== id && !l.some((q) => waar[q.id] === id && !jagers.includes(q.id))) schrijf('kras');
     }

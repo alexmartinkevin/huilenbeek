@@ -35,7 +35,7 @@ export function zin(n, naam) {
     case 'erbij': return `Je zag ${w} ${waar(n.plek, naam)}.`;
     case 'leeg': return `Je zag niemand ${waar(n.wie, naam)}.`;
     case 'langs': return `${Kap(w)} ${mv ? 'kwamen' : 'kwam'} binnen.`;
-    case 'wolfin': return 'Een weerwolf kwam op bezoek.' + ({ dood: ' Je werd gedood.', leeft: ' Je overleefde de aanval.', beet: ' Je werd gebeten. Met je drankje kun je jezelf nog redden.' }[n.lot] || '');
+    case 'wolfin': return 'Een weerwolf kwam op bezoek.';
     case 'stil': return 'Er kwam niemand langs.';
     case 'schild': return 'Er krabde iets aan de deur, maar die zat op slot.';
     case 'kras': return 'Er staan diepe krassen op je voordeur. Gelukkig was er niemand binnen.';
