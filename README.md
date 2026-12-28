@@ -10,9 +10,18 @@ Een weerwolvenspel voor 4 tot 16 spelers. Iedereen speelt op zijn eigen telefoon
 
 Niemand hoeft zijn ogen dicht te doen. 's Nachts tikt iedereen op de telefoon. Wie niets te kiezen heeft, krijgt een willekeurige tikopdracht zonder gevolgen. Zo valt niemand op. De tv laat 's nachts alleen zien hoeveel mensen er op pad waren en hoeveel wolven er joegen, nooit wie.
 
+### Zo verloopt een nacht
+
+1. Iedereen kiest op de telefoon wat hij doet. Dat mag hooguit 1 minuut duren.
+2. **Wat deed jij vannacht?** Iedereen bekijkt op de telefoon wat er gebeurde, zegt wie hij verdenkt en tikt op **Gezien**. Hiervoor is hooguit 30 seconden. In deze stap kiest de kruidenmenger ook of die iemand redt of vergiftigt.
+3. De tv laat zien hoeveel mensen er op straat waren en of er gejaagd is.
+4. Het wordt ochtend. De burgemeester leest een stem van gisteren, daarna praat het dorp en daarna wordt er gestemd.
+
+Na afloop staat er een verslag op de tv en op de telefoons, met één pagina per nacht (op de tv het dorp zelf, met bij elk huis wie daar was) en een pagina met alle stemmen en de beste speurneus.
+
 ### De burgemeester
 
-Voor de eerste nacht kiest het dorp op de telefoon een burgemeester. Bij een gelijke stand beslist het lot. Na elke stemming ziet de burgemeester op de eigen telefoon het briefje van één willekeurige andere speler. Gaat de burgemeester dood of moet die weg, dan kiest die zelf een levende speler als opvolger. Kiest die niet binnen 45 seconden, dan loot het spel.
+Voor de eerste nacht kiest het dorp op de telefoon een burgemeester. Bij een gelijke stand beslist het lot. Elke ochtend na een stemming leest de burgemeester op de eigen telefoon eerst het briefje van één willekeurige andere speler. Pas als die op **Gezien** tikt, begint het praten. Gaat de burgemeester dood of moet die weg, dan kiest die zelf een levende speler als opvolger. Kiest die niet binnen 45 seconden, dan loot het spel.
 
 ### Het koppel
 
@@ -20,7 +29,7 @@ Doet de liefdesmaker mee, dan kiest die overdag op het plein een koppel, nog voo
 
 ### Stemmen
 
-Stemmen is anoniem. De tv laat alleen zien hoeveel stemmen iemand kreeg. Je stemt op een ander of op niemand. Bij een gelijke stand blijft iedereen. Wie zich de nacht ervoor verstopte, kan wel tikken, maar die stem telt niet. Dat hoort niemand, behalve de burgemeester als die net dat briefje krijgt. Wie te laat stemt, wordt nooit aan de burgemeester getoond. 'Heeft niet gestemd' betekent dus altijd dat iemand zich verstopte.
+Stemmen is anoniem tot het einde van het spel. Dan ziet iedereen in het verslag wie op wie stemde. De tv laat alleen zien hoeveel stemmen iemand kreeg. Je stemt op een ander of op niemand. Bij een gelijke stand blijft iedereen. Wie zich de nacht ervoor verstopte, kan wel tikken, maar die stem telt niet. Dat hoort niemand, behalve de burgemeester als die net dat briefje krijgt. Wie te laat stemt, wordt nooit aan de burgemeester getoond. 'Heeft niet gestemd' betekent dus altijd dat iemand zich verstopte.
 
 ### De nacht
 

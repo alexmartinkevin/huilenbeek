@@ -39,6 +39,7 @@ const KLEURPAS = {
 
 export const SHOTS = {
   dorp: { p: [-1, 12.5, 47], l: [0, 6.4, -8], f: 35 },
+  verslag: { p: [3.5, 15, 54], l: [3.5, 4.6, -8], f: 34 },
   lobby: { p: [-13, 11, 47], l: [-7.5, 6.4, -8], f: 38 },
   plein: { p: [0, 7.8, 26], l: [0, 2.9, -4], f: 39 },
   kring: { p: [1.5, 4.6, 17.5], l: [0, 2.2, -2], f: 38 },
@@ -97,7 +98,7 @@ export class Wereld {
   tween(duur, fn, ease = inUit) { return new Promise((r) => this.tweens.push({ b: this.t, d: duur, fn, ease, r })); }
   naarTijd(naam, duur = 4) { const van = this.tijdNu; this.tijdNu = naam; if (van === naam) return Promise.resolve(); const z = this.zonY, m = this.maanY, Z = { dag: 0.165, dageraad: 0.115, schemer: 0.12 }[naam] ?? -0.1, M = naam === 'nacht' || naam === 'rood' ? 0.142 : -0.1;
     // Bij het vallen van de avond zakt de zon achter de bergen; daarna klimt de maan omhoog.
-    return this.tween(duur, (k) => { this.lucht.meng(van, naam, k); this.zonY = lerp(z, Z, k); this.maanY = lerp(m, M, klem(k * 1.6 - 0.6)); }, (x) => x); }
+    const n = (this.tijdNr = (this.tijdNr || 0) + 1); return this.tween(duur, (k) => { if (n !== this.tijdNr) return; this.lucht.meng(van, naam, k); this.zonY = lerp(z, Z, k); this.maanY = lerp(m, M, klem(k * 1.6 - 0.6)); }, (x) => x); }
   shot(s, duur = 3, ease = inUit) {
     if (typeof s === 'string') s = SHOTS[s];
     const id = (this.camId = (this.camId || 0) + 1), a = { p: this.camNu.p.clone(), l: this.camNu.l.clone(), f: this.camNu.f }, b = { p: new THREE.Vector3(...s.p), l: new THREE.Vector3(...s.l), f: s.f || 34 };
@@ -106,7 +107,7 @@ export class Wereld {
     return this.tween(duur, (k) => { if (this.camId !== id) return; this.camNu.p.lerpVectors(a.p, b.p, k); this.camNu.p.y += Math.sin(k * Math.PI) * boog; this.camNu.l.lerpVectors(a.l, b.l, k); this.camNu.f = lerp(a.f, b.f, k); }, ease);
   }
   snij() { this.camId = (this.camId || 0) + 1; }
-  async zwart(aan, duur = 0.6) { const a = this.scherm.dicht; await this.tween(duur, (k) => (this.scherm.dicht = lerp(a, aan ? 1 : 0, k))); }
+  async zwart(aan, duur = 0.6) { const a = this.scherm.dicht, n = (this.zwartNr = (this.zwartNr || 0) + 1); await this.tween(duur, (k) => { if (n === this.zwartNr) this.scherm.dicht = lerp(a, aan ? 1 : 0, k); }); } // alleen de laatste overgang telt
 
   // ---------- dorpelingen ----------
   grond(x, z) { return Math.max(hoogte(x, z), Math.abs(x - PAD_X) < 1.8 ? this.brug.hoogte(z) : -9, Math.hypot(x, z) < 9.8 ? 0.14 : -9, this.podium.g.visible ? this.podiumHoogte(Math.hypot(x, z - PODIUM_Z)) : -9); }

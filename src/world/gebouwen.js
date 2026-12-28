@@ -43,8 +43,8 @@ export function maakKerk() {
   // toren
   b.doos(3.4, 10.5, 3.4, muur, { p: [-1.6, 5.25, 0.6], n: [3, 9, 3], k: (x, y) => 0.62 + 0.38 * glad(0, 4, y) });
   for (const x of [-3.2, 0]) for (const z of [-1, 2.2]) for (let y = 0.3; y < 10.4; y += 0.6) b.doos(0.62, 0.5, 0.62, '#c2b397', { p: [x, y, z], vh: 0.25 });
-  [3.8, 7.4, 10.5].forEach((y) => b.doos(3.95, 0.28, 3.95, '#c9bb9f', { p: [-1.6, y, 0.6] }));
-  boograam(b, l, -1.6, 4.6, 2.33, 0.8, 1.7, 0); boograam(b, l, -1.6, 8, 2.33, 1.1, 1.8, 0, '#3a2c28', 0); boograam(b, l, 0.12, 8, 0.6, 1.1, 1.8, Math.PI / 2, '#3a2c28', 0); boograam(b, l, -3.32, 8, 0.6, 1.1, 1.8, -Math.PI / 2, '#3a2c28', 0);
+  [3.8, 8.05, 10.5].forEach((y) => b.doos(3.95, 0.28, 3.95, '#c9bb9f', { p: [-1.6, y, 0.6] }));
+  boograam(b, l, -1.6, 4.25, 2.33, 0.75, 0.95, 0); boograam(b, l, -1.6, 8.4, 2.33, 1.0, 1.25, 0, '#3a2c28', 0); boograam(b, l, 0.12, 8.4, 0.6, 1.0, 1.25, Math.PI / 2, '#3a2c28', 0); boograam(b, l, -3.32, 8.4, 0.6, 1.0, 1.25, -Math.PI / 2, '#3a2c28', 0);
   const bs = new Bouwer(rng); leien(bs, rng, 2.75, 7.2, 10.6, '#4b5870', 4, 11);
   bs.vervorm((v) => { const t = klem((v.y - 10.6) / 7.2), k = 1 - 0.32 * Math.sin(t * Math.PI); v.x *= k; v.z *= k; });
   bs.vervorm((v) => { v.x -= 1.6; v.z += 0.6; }); g.add(bs.mesh());
@@ -52,10 +52,10 @@ export function maakKerk() {
   // deur
   b.doos(1.5, 2.3, 0.2, '#5a3926', { p: [-1.6, 1.15, 2.35] }); b.voeg(new THREE.CylinderGeometry(0.75, 0.75, 0.2, 12, 1, false, 0, Math.PI), '#5a3926', { p: [-1.6, 2.3, 2.35], r: [Math.PI / 2, Math.PI / 2, 0] });
   // wijzerplaat
-  l.voeg(new THREE.CylinderGeometry(0.95, 0.95, 0.1, 20), '#ffe0a0', { p: [-1.6, 6.65, 2.36], r: [Math.PI / 2, 0, 0], g: 0.75, v: 0 });
-  b.voeg(new THREE.TorusGeometry(0.98, 0.1, 5, 20), '#3b3230', { p: [-1.6, 6.65, 2.4] });
-  const wijzer = (len, dik) => { const w = new Bouwer(rng); w.doos(dik, len, 0.05, '#2a2020', { p: [0, len / 2 - 0.1, 0] }); const m = w.mesh(); m.position.set(-1.6, 6.65, 2.46); g.add(m); return m; };
-  const uur = wijzer(0.6, 0.12), min = wijzer(0.88, 0.08);
+  l.voeg(new THREE.CylinderGeometry(0.84, 0.84, 0.1, 32), '#ffe0a0', { p: [-1.6, 6.78, 2.36], r: [Math.PI / 2, 0, 0], g: 0.75, v: 0 });
+  b.voeg(new THREE.TorusGeometry(0.87, 0.09, 6, 32), '#3b3230', { p: [-1.6, 6.78, 2.4] });
+  const wijzer = (len, dik) => { const w = new Bouwer(rng); w.doos(dik, len, 0.05, '#2a2020', { p: [0, len / 2 - 0.1, 0] }); const m = w.mesh(); m.position.set(-1.6, 6.78, 2.46); g.add(m); return m; };
+  const uur = wijzer(0.52, 0.11), min = wijzer(0.77, 0.07);
   const klok = new THREE.Group(), kb = new Bouwer(rng);
   kb.voeg(new THREE.LatheGeometry([[0.05, 0], [0.3, -0.05], [0.36, -0.5], [0.55, -0.85], [0.5, -0.88]].map((q) => new THREE.Vector2(...q)), 12), '#c08f3c'); kb.bol(0.12, '#6a4a22', { p: [0, -0.9, 0] }); klok.add(kb.mesh()); klok.position.set(-1.6, 9.7, 1.9); g.add(klok);
   const mat = lichtMat(); g.add(b.mesh(), l.mesh(mat, { schaduw: false }));
