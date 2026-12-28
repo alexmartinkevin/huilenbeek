@@ -9,8 +9,8 @@ export function scene({ notities: N, ik, geest, roedel = 1 }) {
   if (geest) return erbij || leeg ? { beeld: 'kijk', huis: erbij?.plek ?? leeg.wie, bij: erbij?.wie || [], ontmaskerd: heb('ontmaskerd')?.wie || [], geest: true, donker: !erbij } : { beeld: 'maan', huis: mij };
   if (jacht) return jacht.hoe === 'slot' ? { beeld: 'dicht', huis: jacht.plek } : { beeld: 'kijk', huis: jacht.plek, bij: jacht.er || [], wolven: Math.min(3, roedel), donker: jacht.hoe === 'leeg' };
   if (heb('ster')) return { beeld: 'sterren', wie: heb('ster').wie, rol: heb('ster').rol };
-  // Op bezoek: je staat zelf op de drempel en ziet wie er zijn.
-  if (erbij || leeg || (weg && wolf)) return { beeld: 'kijk', huis: erbij?.plek ?? (leeg || weg).wie, bij: erbij?.wie || [], bezoek: true, wolf, donker: !erbij };
+  // Op bezoek: je staat er zelf bij, net als thuis.
+  if (erbij || leeg || (weg && wolf)) return { beeld: 'kijk', huis: erbij?.plek ?? (leeg || weg).wie, bij: [mij, ...(erbij?.wie || [])], wolf, donker: !erbij };
   // Thuis komt er iemand binnen: dan sta je er zelf bij, behalve als je verstopt zit.
   const samen = heb('samen'), apart = heb('apart'), basis = samen?.plek ?? apart?.wie ?? mij, verstopt = !!heb('wakker');
   if (langs || wolf || verstopt) return { beeld: 'kijk', huis: langs?.plek ?? basis, bij: [...(verstopt ? [] : [mij]), ...(samen ? [samen.wie] : []), ...(langs?.wie || [])], wolf, donker: verstopt && !langs };

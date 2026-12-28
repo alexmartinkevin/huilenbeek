@@ -80,8 +80,16 @@ function pop(naam, nr, o = {}) {
 }
 export const maakPop = (kleur, nr = 0, o = {}) => pop('pop-' + (nr % 16), nr, o);
 export const maakKruidenvrouw = () => pop('kruiden', 20, { lui: true }), maakWachter = () => pop('wachter', 21, { lui: true }), maakStroper = () => pop('stroper', 22, { lui: true }), maakSlotenmaker = () => pop('slotenmaker', 23, { lui: true }), maakSpeelman = () => pop('speelman', 24, { lui: true });
-// Naamloze wandelaars met een diepe kap: zo kan iedereen het zijn.
-export function maakSchim(nr, licht = true) { const f = pop(licht ? 'schim' : 'mantel', 30 + nr, { tint: ['#ffffff', '#f2c4c8', '#dcecb8', '#f5d0a8', '#ffd9ee'][nr % 5] }); f.g.scale.setScalar(1 + (nr % 3) * 0.04); return f; }
+// Naamloze wandelaars: één zwarte mantel tot op de grond met een diepe kap. Ze zijn allemaal precies gelijk,
+// dus aan de vorm is niet te zien wie het is of wat iemand draagt.
+let mantel;
+export function maakSchim(nr) {
+  const g = new THREE.Group(), lijf = new THREE.Group(), M = new THREE.MeshBasicMaterial({ color: '#05060c' });
+  mantel ||= new THREE.LatheGeometry([[0.44, 0], [0.43, 0.25], [0.37, 0.8], [0.31, 1.15], [0.29, 1.34], [0.2, 1.46], [0.21, 1.56], [0.245, 1.7], [0.225, 1.86], [0.13, 1.99], [0, 2.05]].map((q) => new THREE.Vector2(...q)), 20);
+  const m = new THREE.Mesh(mantel, M); m.castShadow = true; const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.07, 0.2, 8), new THREE.MeshBasicMaterial({ color: '#ffc566' })), kapje = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.1, 8), M), arm = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.1, 0.42, 8), M), gl = gloedSprite('#ffb04a', 1.15, 0.7);
+  arm.position.set(0.3, 1.14, 0.22); arm.rotation.set(1.15, 0, -0.5); lamp.position.set(0.4, 0.9, 0.42); kapje.position.set(0.4, 1.05, 0.42); gl.position.copy(lamp.position); lijf.add(m, arm, lamp, kapje, gl); g.add(lijf);
+  return { g, lijf, tik(t, loop) { const u = t * (loop ? 7 : 1.6) + nr * 1.7; lijf.position.y = loop ? Math.abs(Math.sin(u)) * 0.045 : 0; lijf.rotation.z = Math.sin(u) * (loop ? 0.035 : 0.01); } };
+}
 export function maakSpook(kleur, nr) {
   const u = { k: { value: new THREE.Color('#a9c8ff') }, a: { value: 1 }, voet: { value: 0 }, maat: { value: 1 } };
   const M = new THREE.ShaderMaterial({ transparent: true, uniforms: u, vertexColors: true,

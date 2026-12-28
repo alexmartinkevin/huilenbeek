@@ -81,7 +81,7 @@ export class Nachtbeeld {
     const { x, z, zij } = this.zetHuis(s.huis, 0.3); this.slot.visible = true; this.slot.position.set(x, PLEK.y + 1.25, z - 1.35); this.w.extra.color.set('#ffcf8a'); this.w.extra.position.set(x + zij * 0.8, PLEK.y + 2.4, z + 1.2);
     return (t, k) => { this.w.extra.intensity = 5; this.slot.gl.material.opacity = 0.6 + 0.3 * Math.sin(t * 2.4); this.rijd([[x - zij * 1.4, 2.1, z + 10.6], [x + zij * 0.3, 3, z - 2]], [[x - zij * 0.8, 1.9, z + 7], [x + zij * 0.1, 1.95, z - 2]], zacht(k), [50, 48]); };
   }
-  // Je blijft als geest op het kerkhof hangen en zweeft naar de maan.
+  // Je blijft als geest buiten zweven, onder naar de maan.
   b_maan(s) {
     const { q, x, z, zij } = this.zetHuis(s.huis, 0), sp = this.spook(this.o.ik); this.maan.set(zij * -0.1, 0.5, -1).normalize(); q.huis.zetLicht(0.05, true);
     const pad = new THREE.CatmullRomCurve3([V(x - 2.6, 3, z + 3), V(x - 1.4, 4.8, z + 2.8), V(x + 0.2, 6.6, z + 2.4), V(x + 1.6, 8.6, z + 1)]);
@@ -108,9 +108,8 @@ export class Nachtbeeld {
     this.wijs = L.map((q, i) => ({ id: q.id, g: q.echt, h: vol && i >= rij[0] ? 0.62 : s.ontmaskerd?.includes(q.id) ? 1.75 : 2.35, t: 0.9 + i * (1.1 / Math.max(3, n)), wolf: s.ontmaskerd?.includes(q.id) }));
     const W = (s.wolven ? w.wolven.slice(0, s.wolven) : []).map((f, i, l) => { this.k.s.add(f.g); f.g.visible = true; f.g.scale.setScalar(0.62); return { f, x: l.length === 1 ? -1.05 : [-1.2, 1.15, 0.05][i], z: [2.9, 2.6, 4.3][i] }; });
     const f = s.wolf && w.wolven[0], wp = this.pad([-4.2, 3.2], [-2.6, 2.1], [vol ? -1.75 : n > 2 ? -1.65 : -1.35, 1.0]); if (f) { this.k.s.add(f.g); f.g.scale.setScalar(0.72); }
-    const sp = s.geest && this.spook(this.o.ik), ik = s.bezoek && this.mij; if (ik) { this.k.s.add(ik.pop.g); this.geef(ik); } const c = this.pad([1.2, 7], [0.95, 3.6]);
+    const sp = s.geest && this.spook(this.o.ik);
     return (t, k) => {
-      if (ik) { this.ga(ik, c, t / 1.3); ik.pop.g.rotation.y = Math.PI + 0.25; const p = ik.pop.g.position; this.k.voor.position.set(p.x - 0.5, 1.5, p.z - 1); }
       if (sp) { sp.g.position.set(lerp(2.4, 1.05, glad(0, 1.4, t)), 0.05 + Math.sin(t * 2) * 0.1, 3.2); sp.g.rotation.y = Math.PI + 0.35; sp.tik(t, 0); sp.zet(0.85, 0.3, 1); this.k.voor.position.set(-0.6, 2, 3); }
       W.forEach(({ f, x, z }, i) => { const u = klem((t - i * 0.15) / 1.4); f.loop = u < 1 ? 1 : 0; f.g.position.set(x, 0, lerp(z + 3, z, zacht(u))); f.g.rotation.y = Math.PI + x * 0.45; });
       if (f) { const u = klem((t - 0.4) / 1.7), p = wp.getPointAt(u), d = wp.getTangentAt(klem(u, 0.01, 0.99)); f.g.visible = true; f.loop = u > 0 && u < 1 ? 1 : 0; f.g.position.set(p.x, 0, p.z); f.g.rotation.y = lerp(Math.atan2(d.x, d.z), 0.5, glad(0.8, 1, u)); }

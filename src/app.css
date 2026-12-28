@@ -218,3 +218,17 @@ button:focus-visible,input:focus-visible{outline:3px solid #8fb8ff;outline-offse
 /* Overdag is de lucht licht: een donkere rand houdt de tekst leesbaar */
 .tv .titel span,.tv .onder{text-shadow:0 0 3px #0a1030,0 1px 6px #0a1030,0 0 18px #0a1030;font-weight:700}
 .tv .label em{font-size:2em}
+/* Scorebord bij de stemming */
+.bord{position:absolute;left:50%;bottom:calc(var(--u)*10);transform:translateX(-50%);display:grid;gap:calc(var(--u)*.7);width:calc(var(--u)*52);max-width:92%;padding:calc(var(--u)*1.6);border-radius:calc(var(--u)*1.6);background:#141a44e8;box-shadow:0 calc(var(--u)*1.2) calc(var(--u)*4) #03051a99;opacity:0;transition:opacity .4s;pointer-events:none}
+.bord.aan{opacity:1}
+.bord.twee{grid-template-columns:1fr 1fr;width:calc(var(--u)*84)}
+.bord .rij{display:grid;grid-template-columns:calc(var(--u)*5) calc(var(--u)*11) 1fr calc(var(--u)*3.4);align-items:center;gap:calc(var(--u)*1.1);padding:calc(var(--u)*.45) calc(var(--u)*1) calc(var(--u)*.45) calc(var(--u)*.45);border-radius:calc(var(--u)*1);background:#26307a;transition:background .4s,opacity .4s}
+.bord img{width:calc(var(--u)*5);height:calc(var(--u)*5);object-fit:cover;border-radius:calc(var(--u)*.7);background:var(--k)}
+.bord b{font-size:calc(var(--u)*2.3);line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bord span{display:flex;flex-wrap:wrap;gap:calc(var(--u)*.35)}
+.bord span i{width:calc(var(--u)*1.7);height:calc(var(--u)*2.1);border-radius:45%;background:linear-gradient(#ffc94d 14%,#e8402f 14% 44%,#ffc94d 44% 54%,#e8402f 54% 86%,#ffc94d 86%);animation:lampin .35s cubic-bezier(.2,1.5,.4,1)}
+.bord em{font:600 calc(var(--u)*3.4)/1 Gotisch,serif;color:#ffd98a;text-align:right}
+.bord .weg{background:#a52a22}
+.bord .dof{opacity:.5}
+@keyframes lampin{from{transform:scale(0)}}
+@media (prefers-reduced-motion:reduce){.bord span i{animation:none}}

@@ -140,14 +140,14 @@ export class Telefoon {
   f_kies(b, ik) {
     const geest = !ik.leeft, v = ik.vraag, k = ik.keus || {}, naam = (id) => (id === ik.id ? 'jezelf' : id === 'toren' ? 'de sterrentoren' : this.p(id)?.naam), stuur = (o) => this.stuur({ soort: 'invoer', fase: b.fase.id, ...o });
     const huis = (id) => (id === 'toren' ? 'de sterrentoren' : id === ik.id ? 'je eigen huis' : `het huis van ${naam(id)}`), Kap = (t) => t[0].toUpperCase() + t.slice(1), kop = (t, u) => el('div', {}, el('h2', {}, t), u && el('p', { class: 'uitleg', style: 'margin-top:8px;min-height:0' }, u));
-    const lief = v.bed && naam(ik.geliefde), bed = k.bed || ik.id, slaap = lief ? `Slapen in ${huis(bed)}` : geest ? 'Op het kerkhof blijven' : 'Slapen';
+    const lief = v.bed && naam(ik.geliefde), bed = k.bed || ik.id, slaap = lief ? `Slapen in ${huis(bed)}` : geest ? 'Buiten blijven zweven' : 'Slapen';
     const plan = { thuis: slaap, wakker: 'Verstopt thuis kijken', bezoek: `Naar ${huis(k.wie)}`, toren: `In de sterrentoren de rol van ${naam(k.wie)} bekijken`, licht: `${naam(k.wie)} beschermen`, slot: `${Kap(huis(k.wie))} op slot`, jacht: `Op jacht in ${huis(k.wie)}` }[k.wat] + (lief && ['licht', 'slot'].includes(k.wat) ? `, en ${slaap.toLowerCase()}` : '');
     const roedel = Object.entries(ik.roedelKeus || {}).filter(([w]) => w !== ik.id), klaar = b.klaar.filter((x) => this.p(x)?.leeft).length, levend = b.spelers.filter((p) => p.leeft).length;
     if (ik.klaar) return el('main', {}, kop('Je plan ligt klaar', ik.vast ? 'De hele roedel tikte op Klaar. De keuze staat vast.' : 'Zolang nog niet iedereen klaar is, mag je wisselen.'), el('button', { type: 'button', class: 'strook', disabled: ik.vast, onclick: () => { this.wat = null; stuur({ klaar: false }); } }, el('span', {}, 'Jouw plan: ', el('b', {}, plan)), ik.vast ? null : el('em', {}, 'Wijzig')), el('p', { class: 'staat' }, `${klaar} van ${levend} zijn klaar. Zodra iedereen zover is, zie je hoe jouw nacht verliep.`));
     const nu = this.wat ?? k.wat, wie = nu === k.wat ? k.wie : null, stand = {};
     for (const [w, op] of roedel) stand[op] = stand[op] ? `${stand[op]}, ${naam(w)}` : naam(w);
     const T = {
-      thuis: geest ? ['Blijf op het kerkhof', 'Je ziet vannacht niets.'] : lief ? ['Alleen slapen', 'Je gebruikt je gave vannacht niet.'] : ['Blijf slapen', v.prooi ? 'Dan heb je een alibi.' : 'Je ziet wie er bij jou binnenkomt. Komen de wolven, dan sterf je.'],
+      thuis: geest ? ['Blijf buiten zweven', 'Je ziet vannacht niets.'] : lief ? ['Alleen slapen', 'Je gebruikt je gave vannacht niet.'] : ['Blijf slapen', v.prooi ? 'Dan heb je een alibi.' : 'Je ziet wie er bij jou binnenkomt. Komen de wolven, dan sterf je.'],
       wakker: ['Verstop je in je eigen huis', 'Dit mag één keer per spel. Je bent veilig, niemand ziet jou en jij ziet wie er binnenkomt. Je stem telt morgen niet.'],
       bezoek: geest ? ['Zweef ergens naar binnen', 'Je ziet wie er vannacht zijn, en wie daarvan een wolf is. Niemand ziet jou.'] : ['Ga naar het huis van een ander', 'Je ziet wie er thuis is en wie er nog meer langskomt. Komen de wolven daar ook, dan sterf je.'],
       toren: ['Bekijk iemands rol', 'Je kiest één speler en ziet welke rol die heeft. Je bent vannacht dan vanzelf in de sterrentoren. Komen de wolven daar, dan sterf je.'],
@@ -206,7 +206,7 @@ export class Telefoon {
     m.append(el('p', { class: 'staat' }, ik.klaar ? 'Je keuze staat vast zodra de zon opkomt.' : 'Lees, en kies daarna.')); return m;
   }
   weetNiet(aan, tik) { return el('button', { type: 'button', class: 'knop stil', disabled: aan, onclick: tik }, aan ? 'Je weet het nog niet' : 'Ik weet het nog niet'); }
-  f_ochtend(b, ik) { return ik.leeft ? this.kijk('De zon komt op', 'Kijk naar de tv. Vertel straks wat je zag, of juist niet.') : this.dood(b, ik); }
+  f_ochtend(b, ik) { return ik.leeft ? el('main', {}, el('div', { class: 'midden' }, el('h2', {}, 'De zon komt op'), el('p', {}, 'Kijk naar de tv. Vertel straks wat je zag, of juist niet.')), this.boekje(b, ik)) : this.dood(b, ik); }
   f_dag(b, ik) {
     if (!ik.leeft) return this.dood(b, ik); const l = b.spelers.filter((p) => p.leeft).length, kl = b.klaar.length, leider = b.leider === ik.id;
     return el('main', {}, el('div', { class: 'midden' }, el('p', {}, 'Nog te praten'), el('div', { class: 'tijd', 'data-tijd': true }, ''), el('p', {}, `${kl} van de ${l} willen stemmen`), leider ? el('button', { class: 'knop stil', onclick: () => this.stuur({ soort: 'leider', wat: 'langer' }) }, 'Een minuut langer') : null), this.ravenRegel(b), this.boekje(b, ik), el('div', { class: 'voet' }, el('button', { class: 'knop', onclick: () => this.stuur({ soort: 'invoer', fase: b.fase.id, klaar: !ik.klaar }) }, ik.klaar ? 'Toch nog even praten' : 'Ik ben klaar om te stemmen'), leider ? el('button', { class: 'knop stil', onclick: () => this.stuur({ soort: 'leider', wat: 'stemmen' }) }, 'Nu stemmen, voor iedereen') : null));

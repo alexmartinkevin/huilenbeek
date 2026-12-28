@@ -19,7 +19,7 @@ export function zin(n, naam) {
   const w = Array.isArray(n.wie) ? rij(n.wie.map(naam)) : n.wie ? naam(n.wie) : '', mv = Array.isArray(n.wie) && n.wie.length > 1;
   switch (n.k) {
     case 'ontmaskerd': return `Als geest zie je het: ${w} ${mv ? 'zijn weerwolven' : 'is een weerwolf'}.`;
-    case 'hof': return 'Je bleef op het kerkhof.';
+    case 'hof': return 'Je bleef buiten zweven.';
     case 'samen': return `Jij en ${w} sliepen vannacht samen.`;
     case 'apart': return `${Kap(w)} was er vannacht niet.`;
     case 'ster': return `De sterren tonen het: ${w} is ${ster(n)}.`;
@@ -35,11 +35,11 @@ export function zin(n, naam) {
     case 'erbij': return `Je zag ${w} ${waar(n.plek, naam)}.`;
     case 'leeg': return `Je zag niemand ${waar(n.wie, naam)}.`;
     case 'langs': return `${Kap(w)} ${mv ? 'kwamen' : 'kwam'} binnen.`;
-    case 'wolfin': return 'Er kwam een wolf binnen! Je kon niet zien wie het was.';
+    case 'wolfin': return 'Een weerwolf kwam op bezoek.' + ({ dood: ' Je werd gedood.', leeft: ' Je overleefde de aanval.', beet: ' Je werd gebeten. Met je drankje kun je jezelf nog redden.' }[n.lot] || '');
     case 'stil': return 'Er kwam niemand langs.';
     case 'schild': return 'Er krabde iets aan de deur, maar die zat op slot.';
     case 'kras': return 'Er staan diepe krassen op je voordeur. Gelukkig was er niemand binnen.';
-    case 'eigenfles': return 'Je werd wakker met een bittere smaak in je mond. Iemand heeft je gered.';
+    case 'eigenfles': return 'Iemand gaf je een drankje. Je leeft nog!';
     case 'jacht': return (n.plek === 'toren' ? 'Jullie slopen naar de sterrentoren' : `Jullie slopen naar het huis van ${naam(n.plek)}`) + { raak: daar(n, naam), leeg: ', maar daar was niemand.', slot: ', maar de deur zat op slot.', mis: daar(n, naam) }[n.hoe];
     case 'alibi': return 'De roedel ging zonder jou op jacht.';
   }

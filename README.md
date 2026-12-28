@@ -37,7 +37,7 @@ Een wolf kiest alleen tussen slapen en jagen.
 
 Is iemand dood of weggestemd, dan is dat huis dicht en kan niemand het nog kiezen.
 
-**Deel 2: jouw nacht.** Zodra iedereen klaar is, ziet iedereen op de telefoon de de eigen nacht in één beeld. Komt er een wolf, dan ziet iedereen in dat huis hetzelfde, of je nu beschermd bent of niet. Daarna zegt iedereen op de eigen telefoon wie die verdenkt, behalve de wolven: die krijgen een tikopdracht. De kruidenmenger kiest ook een drankje en geesten sturen een raaf. Aan het eind wordt bekend wie het vaakst een echte wolf verdacht: de beste speurneus.
+**Deel 2: jouw nacht.** Zodra iedereen klaar is, ziet iedereen op de telefoon de de eigen nacht in één beeld. Je staat er zelf bij, behalve als je verstopt zit. Komt er een wolf, dan ziet iedereen in dat huis hetzelfde beeld, met eronder of je werd gedood of de aanval overleefde. De kruidenmenger kan een gebetene daarna nog redden. Daarna zegt iedereen op de eigen telefoon wie die verdenkt, behalve de wolven: die krijgen een tikopdracht. De kruidenmenger kiest ook een drankje en geesten sturen een raaf. Aan het eind wordt bekend wie het vaakst een echte wolf verdacht: de beste speurneus.
 
 De rollen, en de volgorde waarin het spel de nacht uitrekent:
 
@@ -75,6 +75,7 @@ De kant-en-klare site staat in `docs/`. Zet in GitHub bij **Settings > Pages** d
 - `node tools/balans.mjs` speelt duizenden potjes en telt wie er wint
 - `node tools/tvkijk.mjs` maakt foto's van het tv-scherm
 - `node tools/figuren/bak.mjs` maakt de mensen in `figuren/` opnieuw (`node tools/figuren/bak.mjs pop-3` voor één figuur). Hun uiterlijk staat in `tools/figuren/figuur.js`, hun beweging in `src/world/pop.js`
+- `node tools/achtergronden.mjs` maakt de achtergronden van de telefoon opnieuw
 - `node tools/portretten.mjs` maakt de afbeeldingen op de kaarten opnieuw
 - `node tools/filmkijk.mjs` zet de nachtfilms van de telefoon op één vel en meet of ze ongeveer even helder zijn (`node tools/filmkijk.mjs bezoek,raak` voor een paar)
 - `python3 tools/geluid/klank.py`, `muziek.py` en `geluiden.py` maken de muziek en geluiden in `geluid/` opnieuw
@@ -88,7 +89,7 @@ De kant-en-klare site staat in `docs/`. Zet in GitHub bij **Settings > Pages** d
 | `src/telefoon.js`, `src/tv.js` | de twee schermen |
 | `src/geluid.js` | speelt de muziek en geluiden uit `geluid/` af |
 | `src/nachtfilm.js` | de nachtfilm op de telefoon: welk beeld, tekst en naamkaartjes |
-| `src/world/` | het dorp; `regie.js` en `nachtscenes.js` bevatten de scènes op de tv, `nachtbeeld.js` en `kamer.js` die op de telefoon, `lampions.js` de stemlampions en het hart |
+| `src/world/` | het dorp; `regie.js` en `nachtscenes.js` bevatten de scènes op de tv, `nachtbeeld.js` en `kamer.js` die op de telefoon, `lampions.js` de lampions en het hart |
 
 ## Bronnen van het geluid
 

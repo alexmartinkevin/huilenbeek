@@ -124,12 +124,3 @@ export function maakRaaf(schaal = 0.95, nr = 0) {
   } };
 }
 
-export function maakGraf(kleur, nr) {
-  const rng = maakRng(700 + nr), g = new THREE.Group(), b = new Bouwer(rng);
-  const s = new THREE.Shape(); s.moveTo(-0.36, 0); s.lineTo(0.36, 0); s.lineTo(0.36, 0.7); s.quadraticCurveTo(0.36, 1.1, 0, 1.1); s.quadraticCurveTo(-0.36, 1.1, -0.36, 0.7);
-  b.voeg(new THREE.ExtrudeGeometry(s, { depth: 0.18, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 1 }), '#9a9a9f', { r: [-0.07, 0, (rng() - 0.5) * 0.12], v: 0.07 });
-  b.doos(0.4, 0.09, 0.05, kleur, { p: [0, 0.72, 0.19], r: [-0.07, 0, 0], g: 0.25 }); b.doos(0.09, 0.32, 0.05, kleur, { p: [0, 0.68, 0.19], r: [-0.07, 0, 0], g: 0.25 });
-  b.voeg(new THREE.SphereGeometry(0.5, 10, 5, 0, 6.3, 0, 1.57), '#5a4a38', { p: [0, 0, 0.75], s: [0.85, 0.35, 1.35] });
-  b.buis(0.06, 0.07, 0.2, '#f1e7cf', { p: [0.42, 0.1, 0.35] }); b.voeg(new THREE.ConeGeometry(0.035, 0.12, 5), '#ffb03a', { p: [0.42, 0.27, 0.35], g: 3 });
-  g.add(b.mesh()); const gl = gloedSprite('#ff9a3c', 1.6, 0.9); gl.position.set(0.42, 0.3, 0.4); g.add(gl); return g;
-}

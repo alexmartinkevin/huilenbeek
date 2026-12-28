@@ -37,8 +37,8 @@ export const nachtscenes = {
           gaan(i, W.omVuur([[-kant * X * begin, z - schuin * 0.5], [0, z], [kant * X, z + schuin * 0.5]]), 2.1 + this.lot(60 + i) * 0.9);
         }
       });
-      licht(n > 1 ? 1 : 0, 11);
-      this.ui.onder(n === 1 ? 'Eén iemand gaat stilletjes de straat op.' : this.kies(['Overal gaan stille lichtjes de straat op.', `${n} lichtjes glippen naar buiten.`, 'Deuren gaan open. Niemand zegt iets.'], 5));
+      licht(n > 1 ? 1 : 0, 7);
+      this.ui.onder(n === 1 ? 'Eén iemand gaat stilletjes de straat op.' : this.kies(['Overal gaan mensen stilletjes de straat op.', `${n} mensen glippen naar buiten.`, 'Deuren gaan open. Niemand zegt iets.'], 5));
       this.g.speel('deur'); this.g.speel('sluipen'); await s.shot(b, 6, (k) => k);
     }
     W.extra.intensity = 0;
@@ -59,12 +59,13 @@ export const nachtscenes = {
   },
 
   // Zijn er wolven op jacht, dan staan er precies zoveel op de rots. Wie het zijn, blijft geheim.
+  // Joeg er niemand, dan is de rots leeg.
   async f_huil(s, n) {
-    const W = this.w, wl = W.wolven.slice(0, n), een = n === 1, rx = ROTS.x + 0.5, rz = ROTS.z + 2, ry = hoogte(rx, rz) + 0.1, A = 24, wijd = een ? 0 : 5, plaats = [[0, 0, 1.25], [-2.3, 1.1, 1.0], [2.2, 1.0, 1.0], [-3.9, 2.4, 0.9], [3.7, 2.2, 0.92], [0.4, 2.6, 0.86]], cam = [rx + 0.25 * A, ry + 2.3 - 0.142 * A, rz + A];
-    this.g.muziek('wolven');
-    await s.knip({ p: cam, l: [rx, ry + 1.7, rz], f: 21 + wijd }, () => { this.schoon2(); W.naarTijd('rood', 1.5); wl.forEach((w, i) => { const [a, b, g] = plaats[i], x = rx + a, q = rz + b; w.loopId = (w.loopId || 0) + 1; w.loop = 0; w.g.visible = true; w.g.scale.setScalar(g); w.g.position.set(x, hoogte(x, q) + 0.05, q); w.g.rotation.y = 1.25 - Math.sign(a) * 0.5; if (i % 2) w.zetZit(1); }); });
-    this.ui.onder('Er is vannacht gejaagd.');
-    s.shot({ p: cam, l: [rx, ry + 2, rz], f: 16.5 + wijd }, 6.5, (k) => k); await s.wacht(1); this.g.speel('huil'); wl.forEach((w, i) => W.wacht(i * 0.45).then(() => s.nu() && w.zetHuil(1)));
+    const W = this.w, wl = W.wolven.slice(0, n), een = n === 1, rx = ROTS.x + 0.5, rz = ROTS.z + 2, ry = hoogte(rx, rz) + 0.1, A = 24, wijd = n < 2 ? 0 : 5, plaats = [[0, 0, 1.25], [-2.3, 1.1, 1.0], [2.2, 1.0, 1.0], [-3.9, 2.4, 0.9], [3.7, 2.2, 0.92], [0.4, 2.6, 0.86]], cam = [rx + 0.25 * A, ry + 2.3 - 0.142 * A, rz + A];
+    this.g.muziek(n ? 'wolven' : 'nacht');
+    await s.knip({ p: cam, l: [rx, ry + 1.7, rz], f: 21 + wijd }, () => { this.schoon2(); if (n) W.naarTijd('rood', 1.5); wl.forEach((w, i) => { const [a, b, g] = plaats[i], x = rx + a, q = rz + b; w.loopId = (w.loopId || 0) + 1; w.loop = 0; w.g.visible = true; w.g.scale.setScalar(g); w.g.position.set(x, hoogte(x, q) + 0.05, q); w.g.rotation.y = 1.25 - Math.sign(a) * 0.5; if (i % 2) w.zetZit(1); }); });
+    this.ui.onder(n ? 'Er is vannacht gejaagd.' : 'Er is vannacht niet gejaagd.');
+    s.shot({ p: cam, l: [rx, ry + 2, rz], f: 16.5 + wijd }, 6.5, (k) => k); await s.wacht(1); this.g.speel(n ? 'huil' : 'uil'); wl.forEach((w, i) => W.wacht(i * 0.45).then(() => s.nu() && w.zetHuil(1)));
     await s.wacht(3.9); wl.forEach((w) => w.zetHuil(0)); await s.wacht(1.2); this.g.muziek('nacht');
   },
 };

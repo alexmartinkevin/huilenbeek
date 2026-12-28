@@ -1,5 +1,4 @@
-// Stemmen als papieren lampions. Iedereen laat er één op, ze mengen zich in een kring, en vliegen dan
-// één voor één naar iemand toe. Daar stapelen ze zich op: zoveel lampions, zoveel stemmen.
+// Eén papieren lampion per persoon: het teken dat iedereen gestemd heeft. De telling zelf staat op een bord (tv.js).
 import * as THREE from 'three';
 import { Bouwer, VERF, gloedSprite, klem, maakRng, inUit } from './util.js';
 
@@ -10,21 +9,18 @@ function maakLampion(i) {
   const gl = gloedSprite('#ffb84a', 1.0, 0.3); g.add(b.mesh(VERF, { schaduw: false }), gl); g.visible = false; return g;
 }
 export class Lampions {
-  constructor(scene) { this.scene = scene; this.l = []; this.t = 0; this.R = { x: 0, y: 5.4, z: 0, r: 1.6, maat: 1 }; }
-  // Elke lampion volgt een doel dat mag bewegen, en vliegt er met een boogje naartoe.
-  naar(q, doel, duur = 1, boog = 0.8) { q.van = q.g.position.clone(); q.doel = doel; q.b = this.t; q.d = duur; q.boog = boog; return q; }
-  kring(q, i, n) { return (t) => { const R = this.R, a = t * 0.9 + (i * 6.283) / n; return [R.x + Math.sin(a) * R.r, R.y + Math.sin(t * 1.6 + i * 2.1) * 0.12, R.z + Math.cos(a) * R.r]; }; }
-  op(bronnen, z = 0) {
-    this.weg(); const n = bronnen.length; Object.assign(this.R, { x: 0, y: 5.4, z, r: Math.max(1.9, n * 0.2), maat: 1 });
-    this.nu = bronnen.map((p, i) => { let q = this.l[i]; if (!q) { q = this.l[i] = { g: maakLampion(i) }; this.scene.add(q.g); } q.g.position.set(p.x, p.y + 1.3, p.z); q.maat = 0; q.wil = 1; q.vrij = true; q.g.visible = true; this.naar(q, this.kring(q, i, n), 1.7, 0.9); q.b = this.t + i * 0.07; return q; });
-  }
-  // Eén willekeurige lampion uit de kring gaat naar dit doel.
-  stuur(doel, duur) { const v = (this.nu || []).filter((q) => q.vrij), q = v[Math.floor(Math.random() * v.length)]; if (!q) return null; q.vrij = false; return this.naar(q, doel, duur, 1.1); }
-  // De lampions waar `welke` voor geldt, stijgen op en verdwijnen.
-  laatLos(welke = () => true) { for (const q of (this.nu || []).filter(welke)) { const p = q.g.position.clone(), v = Math.random() * 3 - 1.5; this.naar(q, () => [p.x + v, p.y + 9, p.z - 3], 2.6, 0); q.wil = 0; q.traag = 1; } }
+  constructor(scene) { this.scene = scene; this.nu = []; this.l = []; this.t = 0; }
+  pak(i, p) { let q = this.l[i]; if (!q) { q = this.l[i] = { g: maakLampion(i) }; this.scene.add(q.g); } q.g.position.set(p.x, p.y, p.z); q.g.visible = true; q.maat = 0; q.wil = 1; q.traag = 0; return q; }
+  // Een lampion volgt een doel dat mag bewegen, en vliegt er rustig naartoe.
+  naar(q, doel, duur = 1) { q.van = q.g.position.clone(); q.doel = doel; q.b = this.t; q.d = duur; return q; }
+  // Boven ieder hoofd stijgt er één recht omhoog, van links naar rechts.
+  op(bronnen) { this.weg(); this.nu = bronnen.map((p, i) => { const q = this.pak(i, { x: p.x, y: p.y + 2, z: p.z }); this.naar(q, () => [p.x, p.y + 5, p.z], 1.3); q.b = this.t + i * 0.06; return q; }); }
+  // Eén lampion uit het vuur.
+  een(p) { this.weg(); const q = this.pak(0, p); this.nu = [q]; return this.naar(q, () => [p.x, p.y + 3.6, p.z], 1.3); }
+  laatLos(welke = () => true) { for (const q of this.nu.filter(welke)) { const p = q.g.position.clone(); this.naar(q, () => [p.x, p.y + 5, p.z], 2.2); q.wil = 0; q.traag = 1; } }
   weg() { for (const q of this.l) { q.g.visible = false; q.traag = 0; } this.nu = []; }
   tik(dt, t) {
-    this.t = t; for (const q of this.nu || []) { const u = klem((t - q.b) / q.d), e = inUit(u), D = q.doel(t), p = q.g.position; p.set(q.van.x + (D[0] - q.van.x) * e, q.van.y + (D[1] - q.van.y) * e + Math.sin(e * Math.PI) * q.boog, q.van.z + (D[2] - q.van.z) * e); if (t >= q.b) q.maat += (q.wil - q.maat) * Math.min(1, dt * (q.traag ? 1.1 : 5)); q.g.scale.setScalar(Math.max(0.001, q.maat * this.R.maat * 1.7)); q.g.rotation.z = Math.sin(t * 2 + q.d * 9 + q.van.x) * 0.08; }
+    this.t = t; for (const q of this.nu) { const u = klem((t - q.b) / q.d), e = inUit(u), D = q.doel(t); q.g.position.set(q.van.x + (D[0] - q.van.x) * e, q.van.y + (D[1] - q.van.y) * e + Math.sin(t * 1.5 + q.van.x) * 0.05 * e, q.van.z + (D[2] - q.van.z) * e); if (t >= q.b) q.maat += (q.wil - q.maat) * Math.min(1, dt * (q.traag ? 1.6 : 5)); q.g.scale.setScalar(Math.max(0.001, q.maat * 1.7)); }
   }
 }
 

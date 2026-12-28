@@ -401,7 +401,7 @@ export class Spel {
 
   // Wie zag wie? Iedereen ziet bij naam wie er in hetzelfde huis is, of je nu op bezoek bent, thuis slaapt of
   // je verstopt. Alleen wie zich verstopt, wordt zelf niet gezien. Komt er een wolf, dan ziet iedereen daar
-  // hetzelfde: een wolf, zonder naam. Of je beschermd bent, merk je dus pas als je de ochtend haalt.
+  // hetzelfde beeld: een wolf, zonder naam.
   schrijfNotities({ plan, wat, stuk, doel, prooi, er, slot, veilig, ster, jagers }) {
     const s = this.s, l = this.levend, waar = s.waar;
     for (const p of l) {
@@ -420,7 +420,8 @@ export class Spel {
       if (w === 'wakker') { schrijf('wakker'); if (!gast.length && !wolf) schrijf('stil'); if (slot === h) schrijf('sleutel'); }
       if (w === 'bezoek') { if (bij.length) schrijf('erbij', { wie: bij, plek: h }); if (!bij.length && !wolf) schrijf('leeg', { wie: h }); else if (!bij.includes(h)) schrijf('weg', { wie: h }); }
       else if (gast.length && w !== 'toren') schrijf('langs', { wie: gast, plek: h });
-      if (wolf) schrijf('wolfin');
+      // Of je beschermd bent, zie je niet aan het beeld. Eronder staat wel of je de aanval overleefde.
+      if (wolf) schrijf('wolfin', p.rol === 'wolf' ? {} : { lot: !prooi.includes(id) ? 'leeft' : p.rol === 'kruidenmenger' && s.drank.red ? 'beet' : 'dood' });
       if (doel === h && slot === h) schrijf('schild');
       if (doel === id && h !== id && !l.some((q) => waar[q.id] === id && !jagers.includes(q.id))) schrijf('kras');
     }
