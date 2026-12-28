@@ -225,3 +225,60 @@ button:focus-visible,input:focus-visible{outline:3px solid #8fb8ff;outline-offse
 .tv .titel span,.tv .onder{text-shadow:0 0 3px #0a1030,0 1px 6px #0a1030,0 0 18px #0a1030;font-weight:700}
 /* Bij de stemming staat het aantal stemmen groot achter de naam */
 .label.telt em{font:700 1.15em/1 Lees,"Alegreya Sans",sans-serif;min-width:1.55em;margin:-.3em -.35em -.3em .1em;padding:.24em .35em .28em;border-radius:.45em;background:#ffc94d;color:#1a1636;text-align:center}
+
+/* Resttijd op de telefoon */
+.rest{text-align:center;color:var(--zacht);font-weight:700;margin:0}
+.rest b{font:600 34px/1 Gotisch,serif;font-variant-numeric:tabular-nums;color:var(--room);margin-left:4px}
+.rest .haast{color:#ff8d6e}
+/* Het verslag na afloop, op telefoon en tv */
+.verslag{display:grid;gap:14px}
+.verslag nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.verslag nav button{border:0;border-radius:10px;background:#28346b;color:var(--room);min-height:44px;padding:0 13px;font-weight:700}
+.verslag nav .gekozen{background:var(--vuur);color:#2a1408}
+.verslag .vkop{margin:0 0 12px;line-height:1.35}
+.daden{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.daden li{display:flex;gap:10px;background:#1a2354;box-shadow:inset 4px 0 0 var(--k);border-radius:12px;padding:9px 12px}
+.daden img{flex:none;width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--k)}
+.daden small{color:var(--zacht);font-size:.86em;margin-left:7px}
+.daden .wolf small{color:#ff8d6e;font-weight:700}
+.daden .geest img{opacity:.5}
+.daden p{margin:2px 0 0;line-height:1.25}
+.daden .lot{color:#ffb38a;font-weight:700}
+.speur{background:#4a3410;border-radius:12px;padding:12px 14px;margin-bottom:14px}
+.speur h3{margin:0 0 6px;font-size:1.35em}
+.speur p{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.speur span{display:inline-flex;align-items:center;gap:7px}
+.speur img{width:38px;height:38px;border-radius:50%;object-fit:cover;background:var(--k)}
+.tabel{overflow-x:auto;border-radius:12px;background:#1a2354}
+.tabel table{border-collapse:collapse;width:100%;text-align:left}
+.tabel th,.tabel td{padding:8px 11px;border-top:1px solid #2c3873;white-space:nowrap}
+.tabel thead th{border-top:0;color:var(--zacht);font-weight:700}
+.tabel tbody th,.tabel thead th:first-child,.tabel tfoot th{position:sticky;left:0;background:#1a2354}
+.tabel tbody th{box-shadow:inset 4px 0 0 var(--k)}
+.tabel small{display:block;color:var(--zacht);font-weight:400;font-size:.82em}
+.tabel .raak{color:#ff8d6e;font-weight:700}
+.tabel .uit,.tabel .moe{color:var(--zacht)}
+.tabel tfoot th,.tabel tfoot td{border-top:2px solid #45539b;font-weight:700}
+.vleg{color:var(--zacht);margin:8px 0 0}
+.verslag footer{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;position:sticky;bottom:0;padding:12px 0 4px;background:linear-gradient(#0f174000,#0f1740 35%)}
+.verslag footer .knop{width:100%;padding-left:4px;padding-right:4px}
+.blader{position:absolute;inset:0;background:#0b1233f2;opacity:0;visibility:hidden;transition:opacity .35s}
+.blader.aan{opacity:1;visibility:visible;pointer-events:auto}
+.blader .verslag{position:absolute;inset:3.2% 3.5%;grid-template-rows:auto 1fr auto;gap:calc(var(--u)*1.1);font-size:calc(var(--u)*1.45)}
+.blader header{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*2)}
+.blader h2{font-size:calc(var(--u)*4.4);line-height:1;white-space:nowrap}
+.blader nav{margin:0;justify-content:flex-end;gap:calc(var(--u)*.6)}
+.blader nav button{font-size:calc(var(--u)*1.4);min-height:calc(var(--u)*3.2);padding:0 calc(var(--u)*1.1);border-radius:calc(var(--u)*.7)}
+.blader .inhoud{min-height:0;overflow:auto}
+.blader .vkop{font-size:calc(var(--u)*1.8);margin-bottom:calc(var(--u)*1)}
+.blader .daden{grid-template-columns:repeat(4,1fr);gap:calc(var(--u)*.7)}
+.blader .daden li{padding:calc(var(--u)*.75) calc(var(--u)*.9);gap:calc(var(--u)*.8);border-radius:calc(var(--u)*.8)}
+.blader .daden img{width:calc(var(--u)*3.6);height:calc(var(--u)*3.6)}
+.blader .speur{display:flex;align-items:center;gap:calc(var(--u)*1.6);padding:calc(var(--u)*.7) calc(var(--u)*1.2);margin-bottom:calc(var(--u)*.9)}
+.blader .speur h3{margin:0}.blader .speur img{width:calc(var(--u)*2.8);height:calc(var(--u)*2.8)}
+.blader .tabel{font-size:calc(var(--u)*clamp(1,2.35 - var(--n)*.075,1.5))}
+.blader .tabel th,.blader .tabel td{padding:calc(var(--u)*.32) calc(var(--u)*.9)}
+.blader .tabel small{display:inline;margin-left:.5em}
+.blader .vleg{margin:calc(var(--u)*.5) 0 0}
+.blader footer{display:flex;justify-content:center;position:static;background:none;padding:0;gap:calc(var(--u)*1)}
+.blader footer .knop{width:calc(var(--u)*15)}
