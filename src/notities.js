@@ -11,6 +11,9 @@ export const waar = (plek, naam, zelf) => (plek === 'toren' ? 'in de sterrentore
 // Wat de sterren over iemand vertellen: de rol.
 const ster = (n) => (n.rol === 'dorpeling' ? 'een gewone dorpeling' : `de ${ROLES[n.rol].naam.toLowerCase()}`).replace('de weerwolf', 'een weerwolf');
 
+// De wolven zien bij naam wie er was, ook wie beschermd werd en dus niet dood kon.
+const daar = (n, naam) => { const er = n.er || n.raak || [], vrij = n.vrij || [], w = (l) => rij(l.map(naam)); return `. Daar ${er.length > 1 ? 'waren' : 'was'} ${w(er)}.` + (vrij.length ? ` ${Kap(w(vrij))} ${vrij.length > 1 ? 'konden' : 'kon'} vannacht niet dood.` : ''); };
+
 // Een notitie als zin, voor op de telefoon van wie hem bezit.
 export function zin(n, naam) {
   const w = Array.isArray(n.wie) ? rij(n.wie.map(naam)) : n.wie ? naam(n.wie) : '', mv = Array.isArray(n.wie) && n.wie.length > 1;
@@ -40,7 +43,7 @@ export function zin(n, naam) {
     case 'gespaard': return `De wolven vielen binnen, maar jij en ${w} waren samen en konden vluchten. Een tweede keer lukt dat niet.`;
     case 'kras': return 'Er staan diepe krassen op je voordeur. Gelukkig was er niemand binnen.';
     case 'eigenfles': return 'Je werd wakker met een bittere smaak in je mond. Iemand heeft je gered.';
-    case 'jacht': return (n.plek === 'toren' ? 'Jullie slopen naar de sterrentoren' : `Jullie slopen naar het huis van ${naam(n.plek)}`) + { raak: `. Daar ${n.raak.length > 1 ? 'waren' : 'was'} ${rij(n.raak.map(naam))}.`, leeg: ', maar daar was niemand.', slot: ', maar de deur zat op slot.', mis: ', maar niemand liet zich grijpen.' }[n.hoe];
+    case 'jacht': return (n.plek === 'toren' ? 'Jullie slopen naar de sterrentoren' : `Jullie slopen naar het huis van ${naam(n.plek)}`) + { raak: daar(n, naam), leeg: ', maar daar was niemand.', slot: ', maar de deur zat op slot.', mis: daar(n, naam) }[n.hoe];
     case 'alibi': return 'De roedel ging zonder jou op jacht.';
   }
   return '';
@@ -60,7 +63,7 @@ export function hardop(n, naam) {
     case 'kras': return 'Er staan krassen op mijn deur. Ik was gelukkig weg.';
     case 'beschermd': return 'De wolven stonden voor mijn neus, maar iemand beschermde mij!';
     case 'gespaard': return `De wolven vielen binnen. ${w} en ik konden vluchten!`;
-    case 'ster': return `Ik ben de sterrenkijker. ${w} is ${ster(n)}!`;
+    case 'ster': return `Ik ben de sterrenkijker. In nacht ${n.ronde} zag ik in de toren: ${w} is ${ster(n)}!`;
   }
   return '';
 }

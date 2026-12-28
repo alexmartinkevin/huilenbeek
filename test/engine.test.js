@@ -257,3 +257,14 @@ test('na afloop zet de spelleider het volgende potje klaar, en de tv kan altijd 
   s.leiderDoet(s.leider, { wat: 'opnieuw' }); assert.equal(s.s.fase.naam, 'lobby'); assert.equal(s.s.spelers.length, 6); assert.ok(!s.speler('p2').verstopt && !s.s.beschermd.length, 'alles begint opnieuw');
   assert.ok(s.start().ok); assert.ok(s.leiderDoet('p3', { wat: 'stop' }).fout); s.leegmaken(); assert.equal(s.s.fase.naam, 'lobby'); assert.equal(s.s.spelers.length, 0); assert.ok(s.meedoen({ id: 'p0', naam: 'S0' }).ok);
 });
+
+test('de wolven zien altijd bij naam wie er is, ook wie beschermd wordt, en de sterrenkijker is vanzelf in de toren', () => {
+  const nm = (s) => (id) => s.naam(id);
+  // De nacht van Kevin en Teun: wolf in de toren, sterrenkijker beschermd.
+  let g = potje(W, Z, B, D, D, D, D), { s } = g; assert.deepEqual(nacht(g, { kies: { p0: ['jacht', 'toren'], p1: ['toren', 'p0'], p2: ['licht', 'p1'] } }), []); let j = nota(s, 'p0', 'jacht'); assert.deepEqual([j.er, j.vrij, j.raak], [['p1'], ['p1'], []]); assert.equal(s.s.waar.p1, 'toren');
+  assert.equal(zin(j, nm(s)), `Jullie slopen naar de sterrentoren. Daar was ${s.naam('p1')}. ${s.naam('p1')} kon vannacht niet dood.`); assert.equal(nota(s, 'p1', 'ster').rol, 'wolf'); assert.match(hardop(nota(s, 'p1', 'ster'), nm(s)), /In nacht \d+ zag ik/);
+  assert.ok(scenes({ notities: [j], ik: 'p0' }).some((x) => x.beeld === 'kijk' && x.bij.includes('p1') && !x.donker), 'in het filmpje staat hij er ook');
+  // Bezoek dat sterft en bewoner die beschermd is: allebei in beeld. Wie zich verstopte, blijft onzichtbaar.
+  g = potje(W, D, B, D, D, D, D); s = g.s; assert.deepEqual(ids(nacht(g, { kies: { p0: ['jacht', 'p3'], p1: ['bezoek', 'p3'], p2: ['licht', 'p3'] } })), ['p1']); j = nota(s, 'p0', 'jacht'); assert.deepEqual([...j.er].sort(), ['p1', 'p3']); assert.deepEqual(j.vrij, ['p3']);
+  g = potje(W, D, D, D, D, D); s = g.s; assert.deepEqual(nacht(g, { kies: { p0: ['jacht', 'p1'], p1: { wat: 'wakker' } } }), []); assert.deepEqual([nota(s, 'p0', 'jacht').hoe, nota(s, 'p0', 'jacht').er], ['leeg', []]);
+});

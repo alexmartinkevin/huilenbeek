@@ -3,7 +3,7 @@ export const ROLES = {
   wolf: {
     naam: 'Weerwolf', kant: 'wolven', kleur: '#c8452f',
     kort: 'Je hoort bij de roedel.',
-    uitleg: '’s Nachts kiest de roedel samen een huis, of de sterrentoren. Iedereen die daar is, sterft. Jullie mogen ook in het huis van een wolf jagen: wolven doden elkaar niet. Wie van jullie iets anders doet, heeft een alibi. Jullie winnen zodra jullie in de meerderheid zijn.',
+    uitleg: '’s Nachts kiest de roedel samen een huis, of de sterrentoren. Jullie zien wie er zijn en iedereen daar sterft, behalve wie beschermd is. Jullie mogen ook in het huis van een wolf jagen: wolven doden elkaar niet. Wie van jullie iets anders doet, heeft een alibi. Jullie winnen zodra jullie in de meerderheid zijn.',
   },
   dorpeling: {
     naam: 'Dorpeling', kant: 'dorp', kleur: '#d9a441',
@@ -13,7 +13,7 @@ export const ROLES = {
   sterrenkijker: {
     naam: 'Sterrenkijker', kant: 'dorp', kleur: '#7fa8ff',
     kort: 'De sterren vertellen je wie iemand echt is.',
-    uitleg: '’s Nachts kun je naar de sterrentoren gaan en één speler kiezen. Je ziet dan welke rol die heeft. Pas op: komen de wolven die nacht naar de toren, dan sterf je.',
+    uitleg: '’s Nachts kun je één speler kiezen. Je ziet dan welke rol die heeft. Je bent die nacht vanzelf in de sterrentoren. Pas op: komen de wolven die nacht naar de toren, dan sterf je.',
   },
   kruidenmenger: {
     naam: 'Kruidenmenger', kant: 'dorp', kleur: '#6fcf8a',
