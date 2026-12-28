@@ -1,21 +1,21 @@
 // Spelregels, zonder scherm of netwerk. De hele toestand is gewone JSON, zodat
 // de tv na een herstart verder kan waar hij was.
-import { ROLES, SPECIALS, KLEUREN, MIN_SPELERS, MAX_SPELERS, wolvenVoor, standaardRollen } from './roles.js';
+import { ROLES, SPECIALS, KLEUREN, DENKTIJDEN, PRAATTIJDEN, MIN_SPELERS, MAX_SPELERS, wolvenVoor, standaardRollen } from './roles.js';
 import { verdenk } from './notities.js';
 
 const SEC = 1000, opsom = (l) => (l.length < 2 ? l[0] || '' : `${l.slice(0, -1).join(', ')} en ${l.at(-1)}`);
 export const STANDAARD = {
   rollen: null, // null = automatisch op basis van het aantal spelers
   wolven: null,
-  praattijd: 180, stemtijd: 45, nachttijd: 60,
+  praattijd: 180,
+  denktijd: 60, // voor elke keuze en elk kijkmoment op de telefoon, dus alles behalve het praten
+  uitleg: false, // eerst een uitlegfilmpje op de tv, voor wie het spel nog niet kent
   toonRol: true, voorlezen: false,
   testen: false, // de spelleider deelt zelf rollen uit; iedereen ziet dat dit een testpotje is
 };
-// Zo lang mag iedereen kijken wat hij vannacht zag, en de burgemeester zijn briefje lezen.
-const KIJKTIJD = 30, LEESTIJD = 45;
-// Zo lang wacht de nacht hooguit op een geest. Wie dood is, mag best even weglopen.
-const GEEST_STAP = 40 * SEC;
-const SCHOON = () => ({ vermoedens: [], weg: null, notities: [], zeg: [], verstopt: false });
+// Op een geest wacht het dorp hooguit twee derde van de bedenktijd. Wie dood is, mag best even weglopen.
+const GEEST_DEEL = 2 / 3;
+const SCHOON = () => ({ weg: null, notities: [], zeg: [], verstopt: false });
 // Wie in een stap niets te kiezen heeft, krijgt een willekeurige tikopdracht zonder gevolgen.
 export const TIK = ['maan', 'ster', 'boom', 'huis'];
 // Alles wat bij één potje hoort en bij een nieuw potje weer leeg begint.
@@ -26,6 +26,8 @@ export class Spel {
     this.rng = rng;
     this.now = now;
     this.luisteraars = new Set();
+    // Een potje van vóór een update mist soms nog iets.
+    if (staat) { staat.opties = { ...STANDAARD, ...staat.opties }; for (const p of staat.spelers) p.fig ??= p.plek; }
     this.s = staat || {
       v: 0, spelers: [], opties: { ...STANDAARD },
       fase: { id: 1, naam: 'lobby', data: {} }, ...BEGIN(),
@@ -62,22 +64,36 @@ export class Spel {
   }
 
   // ---------- lobby ----------
-  meedoen({ id, naam, bot = false }) {
-    const s = this.s;
+  // Wie heeft dit poppetje? Elk poppetje woont maar één keer in het dorp.
+  vanFig(fig) { return this.s.spelers.find((p) => p.fig === fig); }
+  vrijFig() { let i = 0; while (this.vanFig(i)) i++; return i; }
+  // Geeft een speler dit poppetje. Een computerspeler maakt plaats voor een mens.
+  zetFig(p, fig) {
+    const ander = this.vanFig(fig); if (ander === p) return true; if (ander && !ander.bot) return false;
+    const oud = p.fig; p.fig = fig; p.kleur = KLEUREN[fig];
+    if (ander) { ander.fig = -1; ander.fig = oud ?? this.vrijFig(); ander.kleur = KLEUREN[ander.fig]; }
+    return true;
+  }
+  meedoen({ id, naam, fig = null, bot = false }) {
+    const s = this.s, bezetFig = { fout: 'Dat karakter is net door een ander gekozen. Kies een ander.' };
     let p = this.speler(id);
+    if (!Number.isInteger(fig) || !KLEUREN[fig]) fig = null;
     naam = String(naam || '').replace(/\s+/g, ' ').trim().slice(0, 14);
     if (p) {
       p.online = true;
       if (naam && s.fase.naam === 'lobby') p.naam = this.uniek(naam, id);
+      const mis = s.fase.naam === 'lobby' && fig != null && !this.zetFig(p, fig);
       this.meld();
-      return { ok: true };
+      return mis ? bezetFig : { ok: true };
     }
     if (s.fase.naam !== 'lobby') return { fout: 'Het spel is al begonnen. Je kunt bij het volgende potje meedoen.' };
     if (s.spelers.length >= MAX_SPELERS) return { fout: 'Het dorp zit vol (16 spelers).' };
     if (!naam) return { fout: 'Vul een naam in.' };
+    if (fig != null && this.vanFig(fig) && !this.vanFig(fig).bot) return bezetFig;
     const bezet = new Set(s.spelers.map((q) => q.plek));
     let plek = 0; while (bezet.has(plek)) plek++;
-    s.spelers.push({ id, naam: this.uniek(naam, id), bot, plek, kleur: KLEUREN[plek], leeft: true, online: true, rol: null, ...SCHOON() });
+    p = { id, naam: this.uniek(naam, id), bot, plek, leeft: true, online: true, rol: null, ...SCHOON() };
+    fig ??= this.vrijFig(); s.spelers.push(p); this.zetFig(p, fig);
     this.meld();
     return { ok: true };
   }
@@ -104,7 +120,9 @@ export class Spel {
       if (q.rollen) for (const p of this.s.spelers) if (SPECIALS.includes(p.wens) && !q.rollen.includes(p.wens)) p.wens = null;
     }
     if ('wolven' in o) q.wolven = o.wolven ? Math.max(1, Math.min(6, o.wolven | 0)) : null;
-    if ([60, 120, 180, 300, 420].includes(o.praattijd)) q.praattijd = o.praattijd;
+    if (PRAATTIJDEN.includes(o.praattijd)) q.praattijd = o.praattijd;
+    if (DENKTIJDEN.includes(o.denktijd)) q.denktijd = o.denktijd;
+    if (typeof o.uitleg === 'boolean') q.uitleg = o.uitleg;
     if (typeof o.toonRol === 'boolean') q.toonRol = o.toonRol;
     if (typeof o.voorlezen === 'boolean') q.voorlezen = o.voorlezen;
     if (typeof o.testen === 'boolean') { q.testen = o.testen; if (!o.testen) for (const p of this.s.spelers) p.wens = null; }
@@ -151,11 +169,17 @@ export class Spel {
     const { alles, rest } = this.beker(), wolven = alles.filter((r) => r === 'wolf').length;
     if (!wolven) return { fout: 'Er is nog geen weerwolf. Geef iemand die rol.' };
     if (wolven * 2 >= alles.length) return { fout: 'Er zijn te veel weerwolven. Het moeten er minder zijn dan de rest.' };
-    const beker = this.schud(rest);
+    if (s.opties.uitleg) { this.ga('uitleg'); return { ok: true }; }
+    this.deel(rest);
+    return { ok: true };
+  }
+  // Na de uitleg, of meteen. De uitleg speelt maar één keer: het potje erna begint gewoon.
+  deel(rest = this.beker().rest) {
+    const s = this.s, beker = this.schud(rest);
+    s.opties.uitleg = false;
     s.spelers.forEach((p) => Object.assign(p, { rol: (s.opties.testen && p.wens) || beker.pop(), leeft: true, ...SCHOON() }));
     Object.assign(s, BEGIN());
-    this.ga('rollen', {}, 60);
-    return { ok: true };
+    this.ga('rollen', {}, s.opties.denktijd);
   }
   naarLobby() {
     const s = this.s;
@@ -190,10 +214,10 @@ export class Spel {
           const d = this.s.drank, k = ['niets'];
           if (d.gif) k.unshift('gif');
           if (d.red && f.data.prooi.length) k.unshift('red'); // helpt alleen tegen een wolvenbeet
-          if (k.length > 1) return { soort: 'brouw', knoppen: k, uit: zonderMij, red: f.data.prooi, verdenk: zonderMij, rol: p.rol };
+          if (k.length > 1) return { soort: 'brouw', knoppen: k, uit: zonderMij, red: f.data.prooi, rol: p.rol };
         }
-        // Iedereen zegt wie die verdenkt, behalve de wolven: die weten het al en krijgen een tikopdracht.
-        return p.rol === 'wolf' ? tik() : { soort: 'kies', aantal: 1, uit: zonderMij, niemand: true, verdenk: true, rol: null };
+        // Alle anderen krijgen een tikopdracht. Zo valt niet op wie er iets te brouwen heeft.
+        return tik();
       case 'dag': return { soort: 'klaar' };
       case 'brief': return this.burgemeester === id ? { soort: 'klaar' } : null;
       case 'stem': return { soort: 'kies', aantal: 1, uit: zonderMij, niemand: true, rol: null };
@@ -202,11 +226,12 @@ export class Spel {
   }
 
   // Wie dood is, speelt als geest verder: 's nachts op bezoek in het huis van een levende
-  // speler, en daarna een raaf naar wie je verdenkt.
+  // speler, en daarna een raaf naar wie je verdenkt. Raven naar een wolf tellen voor de slimste geest. Overdag stemt een geest mee, maar die stem telt
+  // alleen voor de beste speurneus.
   geestVraag(p, allen) {
     const f = this.s.fase;
     if (f.naam === 'kies') return this.padVraag(p, allen, allen);
-    if (f.naam === 'brouw') return { soort: 'kies', aantal: 1, uit: allen, niemand: true, geest: true, rol: null };
+    if (['brouw', 'stem'].includes(f.naam)) return { soort: 'kies', aantal: 1, uit: allen, niemand: true, geest: true, rol: null };
     return null;
   }
   // Deel 1 van de nacht. Iedereen kiest tegelijk wat hij gaat doen en tikt daarna op Klaar.
@@ -276,9 +301,6 @@ export class Spel {
         f.keus[id] = k;
       }
       f.klaar[id] = f.naam !== 'brouw';
-    } else if (v.soort === 'brouw' && m.verdacht) {
-      if (m.verdacht !== '-' && !v.verdenk.includes(m.verdacht)) return false;
-      (f.data.verdacht ||= {})[id] = m.verdacht;
     } else if (v.soort === 'brouw') {
       if (!v.knoppen.includes(m.knop)) return false;
       const uit = { gif: v.uit, red: v.red }[m.knop];
@@ -301,6 +323,7 @@ export class Spel {
     if (m.wat === 'wens') return this.zetWens(m.wie, m.rol);
     if (m.wat === 'stemmen' && f.naam === 'dag') return this.naarStemmen();
     if (m.wat === 'langer' && f.naam === 'dag') { f.eind = Math.max(f.eind, this.now()) + 60 * SEC; return this.meld(); }
+    if (m.wat === 'verder' && f.naam === 'uitleg') return this.deel();
     if (m.wat === 'verder' && f.eind && ['rollen', 'verkiezing', 'koppel', 'stem', 'opvolger', 'brief'].includes(f.naam)) { f.eind = this.now(); return this.tik(); }
     if (m.wat === 'blad') return this.zetBlad(m.blad);
     if (m.wat === 'opnieuw' && f.naam === 'einde') return this.naarLobby();
@@ -322,7 +345,7 @@ export class Spel {
   tik() {
     const f = this.s.fase, t = this.now();
     const iedereen = this.levend.every((p) => f.klaar?.[p.id] || (p.online === false && !p.bot));
-    const op = f.eind != null && t >= f.eind, geest = t >= f.begin + GEEST_STAP || this.geesten.every((p) => f.klaar?.[p.id] || (p.online === false && !p.bot));
+    const op = f.eind != null && t >= f.eind, geest = t >= f.begin + this.s.opties.denktijd * SEC * GEEST_DEEL || this.geesten.every((p) => f.klaar?.[p.id] || (p.online === false && !p.bot));
     switch (f.naam) {
       case 'rollen': if (iedereen || op) this.kiesBurgemeester('nacht'); break;
       case 'verkiezing': if (iedereen || op) this.eindeVerkiezing(); break;
@@ -332,29 +355,30 @@ export class Spel {
       case 'brouw': if (op || (iedereen && geest)) this.eindeBrouw(); break;
       case 'brief': { const b = this.speler(this.burgemeester); if (op || !b || f.klaar[b.id] || (b.online === false && !b.bot)) this.ga('dag', {}, this.s.opties.praattijd); break; }
       case 'dag': if (iedereen || op) this.naarStemmen(); break;
-      case 'stem': if (iedereen || op) this.eindeStem(); break;
+      case 'stem': if (op || (iedereen && geest)) this.eindeStem(); break;
     }
   }
   // De tv meldt dat een filmpje klaar is. `id` voorkomt dubbel doorgaan.
   gezien(id) {
     const f = this.s.fase;
     if (f.id !== id) return;
+    if (f.naam === 'uitleg') return this.deel();
     if (f.naam === 'straat') return this.naarOchtend();
     if (f.naam === 'nacht') return this.naarKies();
     if (f.naam === 'hart') return this.nieuweNacht();
     // Vóór de eerste nacht, nog overdag op het plein, kiest de liefdesmaker een koppel.
-    if (f.naam === 'gekozen' && f.data.eerste && this.inSpel('speelman')) return this.ga('koppel', {}, this.s.opties.stemtijd);
+    if (f.naam === 'gekozen' && f.data.eerste && this.inSpel('speelman')) return this.ga('koppel', {}, this.s.opties.denktijd);
     if (f.naam === 'gekozen') return f.data.na === 'nacht' ? this.nieuweNacht() : this.naarDag();
     if (f.naam === 'ochtend' || f.naam === 'uitslag') return this.naVertrek();
   }
 
   // ---------- burgemeester ----------
   // Het dorp kiest één keer, voor de eerste nacht. Daarna wijst elke burgemeester zelf een opvolger aan.
-  kiesBurgemeester(na) { this.ga('verkiezing', { na, eerste: true }, this.s.opties.stemtijd); }
+  kiesBurgemeester(na) { this.ga('verkiezing', { na, eerste: true }, this.s.opties.denktijd); }
   // Is de burgemeester weg, dan kiest die eerst zelf een opvolger. `na` is wat er daarna komt.
   opvolging(na) {
     const oud = this.s.burgemeester; if (!oud || this.burgemeester) return false;
-    this.ga('opvolger', { oud, na }, this.s.opties.stemtijd); return true;
+    this.ga('opvolger', { oud, na }, this.s.opties.denktijd); return true;
   }
   eindeOpvolger() {
     const s = this.s, f = s.fase, { oud, na } = f.data, l = this.levend.map((p) => p.id), koos = f.keus[oud]?.[0], wie = koos ?? l[Math.floor(this.rng() * l.length)];
@@ -380,7 +404,7 @@ export class Spel {
     if (!kan.length) return this.ga('dag', {}, s.opties.praattijd);
     const wie = kan[Math.floor(this.rng() * kan.length)];
     this.speler(b).notities.push({ k: 'brief', ronde: bus.ronde, wie, op: bus.op[wie] });
-    this.ga('brief', {}, LEESTIJD);
+    this.ga('brief', {}, s.opties.denktijd);
   }
 
   // ---------- nacht ----------
@@ -392,7 +416,7 @@ export class Spel {
     if (k) { this.s.geliefden = k; this.noteer('speelman', `${sm.naam} liet ${this.naam(k[0])} en ${this.naam(k[1])} verliefd worden.`); }
     this.ga('hart');
   }
-  naarKies() { this.ga('kies', {}, this.s.opties.nachttijd); }
+  naarKies() { this.ga('kies', {}, this.s.opties.denktijd); }
   // Einde van deel 1: ieders plan ligt vast. Wie niets koos, slaapt in het eigen huis.
   eindeKies() {
     const f = this.s.fase, plan = {};
@@ -446,7 +470,7 @@ export class Spel {
     (s.dossier ||= []).push({ ronde: s.ronde, doen, doel, slot, er });
     // Hoeveel mensen er echt de straat op gingen. Alleen dit aantal gaat naar de tv; wie jaagt, telt niet mee.
     const buiten = l.filter((p) => stuk[p.id] === 'dicht' || (wat[p.id] === 'slot' ? slot !== p.id : wat[p.id] !== 'jacht' && waar[p.id] !== p.id)).length;
-    this.ga('brouw', { dood: this.schud(mee ? [...prooi, mee] : prooi), prooi: this.schud(prooi), mee, doel, veilig, buiten, jagers: jagers.map((p) => p.id), tik: this.tikken() }, KIJKTIJD);
+    this.ga('brouw', { dood: this.schud(mee ? [...prooi, mee] : prooi), prooi: this.schud(prooi), mee, doel, veilig, buiten, jagers: jagers.map((p) => p.id), tik: this.tikken() }, this.s.opties.denktijd);
   }
 
   // Wie zag wie? Iedereen ziet bij naam wie er in hetzelfde huis is, of je nu op bezoek bent, thuis slaapt of
@@ -516,17 +540,14 @@ export class Spel {
   // Iedereen heeft gezien wat hij meemaakte. Nu pas laat de tv zien wie er op straat waren, en daarna wordt het ochtend.
   eindeBrouw() {
     const f = this.s.fase;
-    // Wie verdenkt wie? Dat telt voor de beste speurneus en blijft tot het einde geheim.
-    const verdacht = Object.fromEntries(this.levend.map((p) => [p.id, f.data.verdacht?.[p.id] ?? (this.vraag(p.id)?.verdenk === true ? f.keus[p.id]?.[0] : null)]).filter(([, op]) => op && op !== '-'));
-    this.ga('straat', { ...f.data, verdacht, keuzes: f.keus });
+    this.ga('straat', { ...f.data, keuzes: f.keus });
   }
   naarOchtend() {
-    const s = this.s, f = s.fase, { dood, mee, keuzes, verdacht } = f.data, v = this.blad();
+    const s = this.s, f = s.fase, { dood, mee, keuzes } = f.data, v = this.blad();
     const km = this.levend.find((p) => p.rol === 'kruidenmenger'), k = km && !this.isWakker(km.id) ? keuzes[km.id] : null;
     // Elke geest stuurt hooguit één raaf. Het dorp ziet op welk dak hij zit, niet van wie hij komt.
     const raven = {}; v.raaf = {};
-    for (const p of this.geesten) { const op = keuzes[p.id]?.[0]; if (op && op !== '-') { v.raaf[p.id] = op; raven[op] = (raven[op] || 0) + 1; p.vermoedens.push(op); } }
-    for (const [id, op] of Object.entries(verdacht)) this.speler(id).vermoedens.push(op);
+    for (const p of this.geesten) { const op = keuzes[p.id]?.[0]; if (op && op !== '-') { v.raaf[p.id] = op; raven[op] = (raven[op] || 0) + 1; } }
     if (['red', 'gif'].includes(k?.[0])) v.brouw = { van: km.id, wat: k[0], wie: k[1] };
     let red = null, gif = null;
     if (k?.[0] === 'red') { red = k[1]; s.drank.red = false; this.speler(red).notities.push({ k: 'eigenfles', ronde: s.ronde }); this.noteer('kruidenmenger', `${km.naam} redde ${this.naam(red)}.`); }
@@ -575,11 +596,12 @@ export class Spel {
   }
 
   // ---------- dag ----------
-  naarStemmen() { this.ga('stem', {}, this.s.opties.stemtijd); }
+  naarStemmen() { this.ga('stem', {}, this.s.opties.denktijd); }
   eindeStem() {
     const f = this.s.fase, tel = {}, levend = this.levend.map((p) => p.id);
     // Stemmen is anoniem: vanaf hier bestaan alleen nog aantallen. Een stem van wie zich verstopte telt niet mee.
-    for (const [van, [op]] of Object.entries(f.keus)) { if (this.isWakker(van)) continue; tel[op] = (tel[op] || 0) + 1; }
+    // De stem van een geest ook niet. Voor de beste speurneus telt elke stem wel.
+    for (const [van, [op]] of Object.entries(f.keus)) { if (this.isWakker(van) || !levend.includes(van)) continue; tel[op] = (tel[op] || 0) + 1; }
     const max = Math.max(0, ...Object.values(tel)), top = Object.keys(tel).filter((k) => tel[k] === max);
     const { '-': niemand = 0, ...open } = tel, data = { tel: open, weg: [], gelijk: top.length > 1, blijft: top.length === 1 && top[0] === '-' };
     // Bij een gelijke stand wordt niemand weggestemd.
@@ -602,13 +624,7 @@ export class Spel {
   }
   eind(kant, winnaars) {
     this.s.winnaar = { kant, winnaars };
-    // Beste speurneus: wie 's nachts het vaakst een echte wolf verdacht, levend of als geest.
-    let best = null;
-    for (const p of this.s.spelers.filter((q) => q.rol !== 'wolf')) {
-      const raak = (p.vermoedens || []).filter((x) => this.speler(x)?.rol === 'wolf').length;
-      if (raak && (!best || raak > best.raak)) best = { id: p.id, raak };
-    }
-    this.ga('einde', { kant, winnaars, speurneus: best });
+    this.ga('einde', { kant, winnaars });
   }
 
   // ---------- wat elk scherm mag weten ----------
@@ -617,15 +633,15 @@ export class Spel {
     const s = this.s, f = s.fase, einde = f.naam === 'einde', nacht = ['koppel', 'kies', 'brouw', 'straat'].includes(f.naam);
     const data = nacht ? (f.naam === 'straat' ? { buiten: f.data.buiten, wolven: f.data.jagers.length } : {}) : { ...f.data };
     return {
-      ronde: s.ronde, burgemeester: this.burgemeester, raven: ['ochtend', 'opvolger', 'gekozen', 'brief', 'dag', 'stem', 'uitslag'].includes(f.naam) ? (s.kroniek || []).find((k) => k.ronde === s.ronde)?.raven || null : null, leider: this.leider, opties: s.opties, samenstelling: f.naam === 'lobby' ? this.samenstelling() : this.telling(),
+      ronde: s.ronde, burgemeester: this.burgemeester, raven: ['ochtend', 'opvolger', 'gekozen', 'brief', 'dag', 'stem', 'uitslag'].includes(f.naam) ? (s.kroniek || []).find((k) => k.ronde === s.ronde)?.raven || null : null, leider: this.leider, opties: s.opties, samenstelling: ['lobby', 'uitleg'].includes(f.naam) ? this.samenstelling() : this.telling(),
       fase: { id: f.id, naam: f.naam, data, eind: f.eind, begin: f.begin },
       klaar: Object.keys(f.klaar || {}).filter((k) => f.klaar[k]),
       spelers: s.spelers.map((p) => ({
-        id: p.id, naam: p.naam, kleur: p.kleur, plek: p.plek, leeft: p.leeft, online: p.online !== false, bot: p.bot,
+        id: p.id, naam: p.naam, kleur: p.kleur, plek: p.plek, fig: p.fig, leeft: p.leeft, online: p.online !== false, bot: p.bot,
         rol: einde || this.openRol(p) ? p.rol : null,
       })),
       winnaar: s.winnaar,
-      ...(einde ? { verslag: s.dossier || [], koppel: s.geliefden, speur: Object.fromEntries(s.spelers.map((p) => [p.id, [(p.vermoedens || []).filter((x) => this.speler(x)?.rol === 'wolf').length, (p.vermoedens || []).length]])) } : {}),
+      ...(einde ? { verslag: s.dossier || [], koppel: s.geliefden } : {}),
     };
   }
   telling() {
@@ -651,7 +667,6 @@ export class Spel {
     if (p.rol === 'kruidenmenger') { ik.drank = s.drank; if (f.naam === 'brouw' && p.leeft && !this.isWakker(id)) Object.assign(ik, { dood: f.data.prooi, doel: f.data.prooi.length ? f.data.doel : null }); }
     if (p.rol === 'lantaarnwachter') ik.gehad = s.beschermd;
     if (p.rol === 'slotenmaker') ik.gehad = s.opslot;
-    if (f.naam === 'brouw') ik.verdacht = f.data.verdacht?.[id] || null;
     ik.verstopt = p.verstopt;
     ik.notities = p.notities || [];
     return { ...o, ik };
@@ -664,7 +679,7 @@ export function botZet(spel, id, rng = Math.random) {
   if (!v || f.klaar[id]) return null;
   const kies = (a) => a[Math.floor(rng() * a.length)];
   // Eerst kiezen, dan op Gezien tikken.
-  if (f.naam === 'brouw' && f.keus[id] && (v.soort !== 'brouw' || f.data.verdacht?.[id])) return { fase: f.id, klaar: true };
+  if (f.naam === 'brouw' && f.keus[id]) return { fase: f.id, klaar: true };
   if (v.soort === 'klaar' || v.soort === 'tik') return { fase: f.id, klaar: true };
   if (v.soort === 'pad') {
     const m = { fase: f.id }, p = spel.speler(id), k = f.keus[id];
@@ -703,7 +718,7 @@ export function botZet(spel, id, rng = Math.random) {
       const p = spel.speler(id), V = verdenk(spel, id), wolf = p.rol === 'wolf';
       const kan = v.uit.filter((x) => !(wolf && spel.speler(x).rol === 'wolf') && x !== spel.s.geliefden?.find((g) => spel.isGeliefd(id) && g !== id));
       if (kan.length) {
-        const druk = (x) => Object.values(f.keus).filter((k) => k[0] === x).length;
+        const druk = (x) => Object.entries(f.keus).filter(([w, k]) => k[0] === x && spel.speler(w).leeft).length;
         const punt = kan.map((x) => ({ x, p: V[x] + druk(x) * 0.35 + rng() * 0.6 })).sort((a, b) => b.p - a.p);
         return { fase: f.id, keus: [punt[0].x] };
       }
@@ -712,10 +727,7 @@ export function botZet(spel, id, rng = Math.random) {
     while (k.length < v.aantal && uit.length) k.push(uit.splice(Math.floor(rng() * uit.length), 1)[0]);
     return { fase: f.id, keus: k };
   }
-  const verdacht = (uit) => { const V = verdenk(spel, id); return uit.map((x) => ({ x, p: V[x] + rng() * 0.6 })).sort((a, b) => b.p - a.p)[0].x; };
-  if (v.verdenk === true) return { fase: f.id, keus: [verdacht(v.uit)] };
   if (v.soort === 'brouw') {
-    if (f.keus[id]) return { fase: f.id, verdacht: verdacht(v.verdenk) };
     if (v.knoppen.includes('red') && rng() < 0.6) return { fase: f.id, knop: 'red', doel: v.red.includes(id) ? id : kies(v.red) };
     // Gif gaat naar wie het meest verdacht is, en pas als die er echt uitspringt.
     if (v.knoppen.includes('gif')) { const V = verdenk(spel, id), top = v.uit.map((x) => ({ x, p: V[x] })).sort((a, b) => b.p - a.p)[0]; if (top.p > 1.2 || rng() < 0.06) return { fase: f.id, knop: 'gif', doel: top.x }; }

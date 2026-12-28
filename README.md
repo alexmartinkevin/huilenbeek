@@ -1,27 +1,31 @@
-# Nacht over Huilenbeek
+# De Wolven van Huilenbeek
 
 Een weerwolvenspel voor 4 tot 16 spelers. Iedereen speelt op zijn eigen telefoon en de tv toont een levend 3D-dorp waarin alles gebeurt.
 
 ## Spelen
 
 1. Open de pagina op de tv, of op een laptop die aan de tv hangt, en kies **Dit is de tv**.
-2. Iedereen scant de QR-code met zijn telefoon.
-3. De eerste speler is spelleider: die kiest de rollen en start het spel.
+2. Iedereen scant de QR-code met zijn telefoon, vult een naam in en kiest een karakter. Elk karakter kan maar één keer.
+3. De eerste speler is spelleider: die kiest de rollen, de bedenktijd, de praattijd en of er eerst een uitlegfilmpje komt, en start het spel.
+
+De bedenktijd geldt voor elke keuze en elk kijkmoment, behalve het praten. Standaard is dat 1 minuut. De tijd staat op de tv en op elke telefoon. Het uitlegfilmpje duurt ongeveer anderhalve minuut, speelt op de tv en komt maar één keer. De spelleider kan het overslaan.
 
 Niemand hoeft zijn ogen dicht te doen. 's Nachts tikt iedereen op de telefoon. Wie niets te kiezen heeft, krijgt een willekeurige tikopdracht zonder gevolgen. Zo valt niemand op. De tv laat 's nachts alleen zien hoeveel mensen er op pad waren en hoeveel wolven er joegen, nooit wie.
 
 ### Zo verloopt een nacht
 
-1. Iedereen kiest op de telefoon wat hij doet. Dat mag hooguit 1 minuut duren.
-2. **Wat deed jij vannacht?** Iedereen bekijkt op de telefoon wat er gebeurde, zegt wie hij verdenkt en tikt op **Gezien**. Hiervoor is hooguit 30 seconden. In deze stap kiest de kruidenmenger ook of die iemand redt of vergiftigt.
+1. Iedereen kiest op de telefoon wat hij doet. Dat mag hooguit zo lang duren als de bedenktijd.
+2. **Wat deed jij vannacht?** Iedereen bekijkt op de telefoon wat er gebeurde en tikt op **Gezien**. Ook hiervoor geldt de bedenktijd. In deze stap kiest de kruidenmenger ook of die iemand redt of vergiftigt.
 3. De tv laat zien hoeveel mensen er op straat waren en of er gejaagd is.
 4. Het wordt ochtend. De burgemeester leest een stem van gisteren, daarna praat het dorp en daarna wordt er gestemd.
 
-Na afloop staat er een verslag op de tv en op de telefoons, met één pagina per nacht (op de tv het dorp zelf, met bij elk huis wie daar was) en een pagina met alle stemmen en de beste speurneus.
+Na afloop staat er een verslag op de tv en op de telefoons, met één pagina per nacht (op de tv het dorp zelf, met bij elk huis wie daar was) en een pagina met alle stemmen en de prijzen.
+
+Er zijn drie prijzen. De **beste speurneus** stemde overdag het vaakst op een echte wolf, levend of als geest. De **slimste geest** stuurde de meeste raven naar een echte wolf. De **beste leugenaar** is de wolf die de meeste stemmingen overleefde, met daarbij de minste stemmen tegen zich. Bij een gelijke stand delen spelers de prijs.
 
 ### De burgemeester
 
-Voor de eerste nacht kiest het dorp op de telefoon een burgemeester. Bij een gelijke stand beslist het lot. Elke ochtend na een stemming leest de burgemeester op de eigen telefoon eerst het briefje van één willekeurige andere speler. Pas als die op **Gezien** tikt, begint het praten. Gaat de burgemeester dood of moet die weg, dan kiest die zelf een levende speler als opvolger. Kiest die niet binnen 45 seconden, dan loot het spel.
+Voor de eerste nacht kiest het dorp op de telefoon een burgemeester. Bij een gelijke stand beslist het lot. Elke ochtend na een stemming leest de burgemeester op de eigen telefoon eerst het briefje van één willekeurige andere speler. Pas als die op **Gezien** tikt, begint het praten. Gaat de burgemeester dood of moet die weg, dan kiest die zelf een levende speler als opvolger. Kiest die niet op tijd, dan loot het spel.
 
 ### Het koppel
 
@@ -46,7 +50,7 @@ Een wolf kiest alleen tussen slapen en jagen.
 
 Is iemand dood of weggestemd, dan is dat huis dicht en kan niemand het nog kiezen.
 
-**Deel 2: jouw nacht.** Zodra iedereen klaar is, ziet iedereen op de telefoon de eigen nacht in één beeld. Je staat er zelf bij, behalve als je verstopt zit. Komt er een wolf, dan ziet iedereen in dat huis hetzelfde beeld en dezelfde tekst. Wie het overleefde, blijkt pas in de ochtend. Daarna zegt iedereen op de eigen telefoon wie die verdenkt, behalve de wolven: die krijgen een tikopdracht. De kruidenmenger kiest ook een drankje en geesten sturen een raaf. Aan het eind wordt bekend wie het vaakst een echte wolf verdacht: de beste speurneus.
+**Deel 2: jouw nacht.** Zodra iedereen klaar is, ziet iedereen op de telefoon de eigen nacht in één beeld. Je staat er zelf bij, behalve als je verstopt zit. Komt er een wolf, dan ziet iedereen in dat huis hetzelfde beeld en dezelfde tekst. Wie het overleefde, blijkt pas in de ochtend. De kruidenmenger kiest daarna een drankje en geesten sturen een raaf. Alle anderen krijgen een kleine tikopdracht, zodat niemand opvalt.
 
 De rollen, en de volgorde waarin het spel de nacht uitrekent:
 
@@ -64,7 +68,7 @@ De rollen, en de volgorde waarin het spel de nacht uitrekent:
 
 Wie dood is, speelt verder als geest. Een geest mag elke nacht het huis van een levende speler of de sterrentoren in zweven. Hij ziet wie er is en wie daarvan een wolf is. Een geest heeft geen gave meer en hoort niet door wie hij is gedood.
 
-Elke nacht mag een geest een raaf sturen naar wie hij verdenkt. 's Ochtends zit die raaf op het dak, zonder afzender. Raven tellen niet mee bij de stemming. Dode wolven sturen ook raven en mogen misleiden, dus een raaf is nooit zeker bewijs. Overdag zwijgen geesten en stemmen ze niet. De nacht wacht hooguit 40 seconden op geesten.
+Elke nacht mag een geest een raaf sturen naar wie hij verdenkt. 's Ochtends zit die raaf op het dak, zonder afzender. Raven tellen niet mee bij de stemming. Dode wolven sturen ook raven en mogen misleiden, dus een raaf is nooit zeker bewijs. Overdag zwijgen geesten. Ze stemmen wel mee, maar die stem telt alleen voor de beste speurneus. Het dorp wacht hooguit twee derde van de bedenktijd op geesten.
 
 Computerspelers zijn alleen bedoeld om te testen. Zij praten niet mee.
 

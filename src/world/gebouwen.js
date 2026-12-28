@@ -145,22 +145,33 @@ export function maakHut() {
   return { groep: g, mat, kmat, ketel, gloed: gl };
 }
 
+// Een houten boogbrug. Het dek loopt aan beide kanten vloeiend uit op het pad, dus nergens zit een gat.
 export function maakBrug() {
-  const rng = maakRng(61), g = new THREE.Group(), b = new Bouwer(rng), z0 = beekZ(PAD_X), L = 9;
-  const boog = (t) => 1.25 * Math.sin(t * Math.PI);
-  for (let i = 0; i < 22; i++) { const t = (i + 0.5) / 22, z = (t - 0.5) * L; for (let s = 0; s < 5; s++) b.doos(0.62, 0.22, L / 22 - 0.02, '#a39684', { p: [-1.28 + s * 0.64, boog(t) + 0.05, z], r: [-Math.cos(t * Math.PI) * 0.42, 0, 0], vh: 0.3 }); }
-  for (const x of [-1.75, 1.75]) {
-    for (let i = 0; i < 16; i++) { const t = (i + 0.5) / 16, z = (t - 0.5) * L; b.doos(0.42, 0.75, L / 16 - 0.02, '#8d8274', { p: [x, boog(t) + 0.42, z], vh: 0.3 }); b.doos(0.56, 0.16, L / 16, '#b9ac95', { p: [x, boog(t) + 0.88, z], vh: 0.15 }); }
-    // boogstenen aan de zijkant
-    for (let i = 0; i < 13; i++) { const a = Math.PI * ((i + 0.5) / 13); b.doos(0.44, 0.5, 0.62, '#9a8e7d', { p: [x, -0.75 + Math.sin(a) * 1.35, Math.cos(a) * 2.5], r: [-(a - Math.PI / 2) , 0, 0], vh: 0.3 }); }
-    for (const k of [-1, 1]) for (let j = 0; j < 4; j++) b.doos(0.5, 0.5, 1.2, '#8d8274', { p: [x, -0.9 + j * 0.42, k * (3.2 + (j < 2 ? 0 : 0.25))], vh: 0.3 });
-    for (const k of [-1, 1]) { b.doos(0.75, 1.5, 0.75, '#a39684', { p: [x * 1.04, 0.65, k * L * 0.5] }); b.doos(0.95, 0.18, 0.95, '#c4b79f', { p: [x * 1.04, 1.45, k * L * 0.5] }); }
+  const rng = maakRng(61), g = new THREE.Group(), b = new Bouwer(rng), z0 = beekZ(PAD_X), H = 6.5, PLANK = '#9a6b42', BALK = '#6b4730', PAAL = '#573825';
+  const rand = [-1, 1].map((k) => hoogte(PAD_X, z0 + k * H) + 0.05), dek = (z) => lerp(rand[0], rand[1], (z + H) / (2 * H)) + 1.3 * Math.cos((z / H) * Math.PI / 2) ** 2, helling = (z) => Math.atan((dek(z + 0.05) - dek(z - 0.05)) / 0.1);
+  // losse planken dwars op de looprichting, elk net iets anders van kleur en lengte
+  const n = 36, st = (2 * H) / n; for (let i = 0; i < n; i++) { const z = -H + (i + 0.5) * st; b.doos(3.3 + (rng() - 0.5) * 0.14, 0.13, st - 0.035, PLANK, { p: [(rng() - 0.5) * 0.05, dek(z) - 0.065, z], r: [-helling(z), (rng() - 0.5) * 0.02, 0], vh: 0.3, v: 0.12 }); }
+  const lijn = (x, dy, van, tot, stuks, dik, kleur) => { for (let i = 0; i < stuks; i++) { const a = lerp(van, tot, i / stuks), c = lerp(van, tot, (i + 1) / stuks); b.balk([x, dek(a) + dy, a], [x, dek(c) + dy, c], dik, kleur); } };
+  for (const x of [-1.4, 0, 1.4]) { lijn(x, -0.28, -H, H, 18, 0.3, BALK); lijn(x, -0.5, -5, 5, 14, 0.24, BALK); }
+  // twee jukken in het water en een zware balk op elke oever
+  for (const k of [-1, 1]) {
+    const z = k * 1.9, y = dek(z) - 0.55; for (const x of [-1.4, 1.4]) b.balk([x * 1.12, -2.4, z], [x, y + 0.1, z], 0.3, PAAL, { rond: true, z: 8 }); b.balk([-1.75, y, z], [1.75, y, z], 0.28, PAAL); b.balk([-1.45, -1.3, z], [1.35, y - 0.1, z], 0.13, BALK); b.balk([1.45, -1.3, z], [-1.35, y - 0.1, z], 0.13, BALK);
+    const o = k * 4.05, t = dek(o) - 0.14; b.doos(3.2, 1.6, 0.45, PAAL, { p: [0, t - 0.8, o], vh: 0.2 });
   }
+  // leuning: palen, een dikke bovenregel en een dunne tussenregel
+  for (const x of [-1.6, 1.6]) {
+    for (let i = 0; i < 7; i++) { const z = lerp(-4.9, 4.9, i / 6), eind = i === 0 || i === 6; if (!eind) b.balk([x, dek(z) - 0.45, z], [x, dek(z) + 0.98, z], 0.17, PAAL); }
+    lijn(x, 0.98, -4.9, 4.9, 16, 0.15, BALK); lijn(x, 0.52, -4.9, 4.9, 16, 0.09, BALK);
+  }
+  // op elke hoek een stevige paal met een lantaarn
   const lich = new Bouwer(rng), lampen = [];
-  for (const x of [-1.82, 1.82]) for (const k of [-1, 1]) { b.balk([x, 1.5, k * L * 0.5], [x, 2.1, k * L * 0.5], 0.09, '#26232a'); b.voeg(new THREE.ConeGeometry(0.28, 0.25, 6), '#26232a', { p: [x, 2.72, k * L * 0.5] }); lich.buis(0.17, 0.13, 0.42, '#ffbe5c', { p: [x, 2.36, k * L * 0.5], z: 6, g: 1.35, v: 0 }); const s = gloedSprite('#ff9d40', 3.4); s.position.set(x, 2.36, k * L * 0.5); g.add(s); lampen.push(s); }
+  for (const x of [-1.6, 1.6]) for (const k of [-1, 1]) {
+    const z = k * 4.9, y = dek(z); b.balk([x, y - 1.2, z], [x, y + 1.25, z], 0.32, PAAL); b.doos(0.44, 0.1, 0.44, BALK, { p: [x, y + 1.3, z] }); b.balk([x, y + 1.34, z], [x, y + 1.62, z], 0.08, '#26232a'); b.voeg(new THREE.ConeGeometry(0.28, 0.25, 6), '#26232a', { p: [x, y + 2.16, z] });
+    lich.buis(0.17, 0.13, 0.42, '#ffbe5c', { p: [x, y + 1.82, z], z: 6, g: 1.35, v: 0 }); const s = gloedSprite('#ff9d40', 3.4); s.position.set(x, y + 1.82, z); g.add(s); lampen.push(s);
+  }
   const mat = lichtMat(); g.add(b.mesh(), lich.mesh(mat, { schaduw: false }));
-  g.position.set(PAD_X, -0.22, z0);
-  return { groep: g, mat, lampen, hoogte: (z) => { const t = (z - z0) / L + 0.5; return t > 0 && t < 1 ? boog(t) - 0.1 : -9; } };
+  g.position.set(PAD_X, 0, z0);
+  return { groep: g, mat, lampen, hoogte: (z) => (Math.abs(z - z0) < H ? dek(z - z0) : -9) };
 }
 
 // De houten dorpspoort aan de overkant.

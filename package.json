@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Nacht over Huilenbeek: een weerwolvenspel voor telefoons en een tv",
+  "description": "De Wolven van Huilenbeek: een weerwolvenspel voor telefoons en een tv",
   "scripts": {
     "build": "node build.mjs",
     "dev": "node build.mjs --serve",

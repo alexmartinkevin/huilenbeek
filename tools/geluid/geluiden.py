@@ -151,12 +151,18 @@ def kras(d, f, zaad):
     return sum(filt(z, 'bandpass', [c / 1.18, c * 1.18]) * g for c, g in ((1150, 1), (1750, 1.1), (2900, .6), (4300, .25))) * env(len(t), .025, .12)
 def kraai():
     x = leeg(3.4); [zet(x, kras(.34, f, i), a, v, p) for i, (a, f, v, p) in enumerate(((.55, 520, 1, -.2), (1.0, 500, .95, -.2), (1.48, 480, .8, -.2), (2.1, 590, .35, .6), (2.45, 575, .3, .6)))]; af('kraai', x, .5, 3, .35)
-def haan():
-    x = leeg(3.2)
-    for a, d, f0, f1, f2, v in ((0, .22, 520, 760, 700, .7), (.3, .15, 700, 880, 820, .8), (.5, .3, 780, 1010, 960, .95), (.86, 1.35, 900, 1040, 560, 1)):
-        t = T(d); u = t / d; f = np.interp(u, [0, .2, .6, 1], [f0, f1, f1 * .97, f2]) * (1 + .012 * np.sin(2 * np.pi * 27 * t)); ph = np.cumsum(f) / SR; z = (1 - (ph % 1)) ** 2 - .33 + R.normal(size=len(t)) * .1
-        zet(x, sum(filt(z, 'bandpass', [c / 1.3, c * 1.3]) * g for c, g in ((900, .8), (1900, 1.1), (3000, .7))) * env(len(t), .03, d * .3), a, v)
-    af('haan', x, .42, 3.4, .45)
+def ochtend():  # de zon komt op: een zacht klokkenspel dat omhoog loopt, met een paar vogels die wakker worden
+    x = leeg(5.2); b = leeg(5.2)
+    for i, (n, v) in enumerate((('D4', .7), ('A4', .6), ('D5', .7), ('F#5', .6), ('A5', .75), ('D6', .5))):
+        t = T(3.2); f = 440 * 2 ** ((nr(n) - 69) / 12)
+        y = sum(g * np.sin(2 * np.pi * f * h * t) * np.exp(-t * k) for h, g, k in ((1, 1, 1.5), (2, .3, 2.6), (3.01, .12, 4.5), (4.2, .05, 8)))
+        zet(x, y * np.minimum(1, t / .012), .15 + i * .3, v * .5, -.4 + i * .16)
+    t = T(4.8); zet(x, (np.sin(2 * np.pi * 146.8 * t) + .6 * np.sin(2 * np.pi * 220 * t)) * np.sin(np.pi * t / 4.8) ** 1.5, 0, .22)
+    # Elke vogel fluit een kort wijsje: glijdende, ronde toontjes.
+    for a, f, p, v, w in ((.9, 2700, -.6, .8, '0 3 -1 4'), (2.1, 3300, .6, .6, '2 2 5'), (2.9, 2500, -.3, .7, '4 0 3 -2 2'), (3.9, 3500, .7, .4, '1 4 1')):
+        for i, h in enumerate(map(int, w.split())):
+            m = T(.13 + .05 * (i % 2)); u = m / m[-1]; g = f * 2 ** (h / 12) * (1 + .07 * np.sin(np.pi * u)); zet(b, np.sin(2 * np.pi * np.cumsum(g) / SR) * np.sin(np.pi * u) ** 1.3, a + i * .19, v * .2, p)
+    x += b * .6 + nat(b, 2.2) * .5; af('ochtend', x, .5, 3.0, .4)
 def schot():  # de pees van een kruisboog, de pijl door de lucht en een doffe klap in hout
     x = leeg(2.2); t = T(.5); f = 150 * (1 + .6 * np.exp(-t * 40)); ph = 2 * np.pi * np.cumsum(f) / SR
     zet(x, (np.sin(ph) + .6 * np.sin(2.02 * ph) + .35 * np.sin(3.05 * ph)) * np.exp(-t * 13), .02, .9); zet(x, ruis(.05, 900, 6000, 4) * env(int(.05 * SR), .001, .04), .015, .9)
@@ -244,7 +250,7 @@ def daglucht():
     x += b * .05 + nat(b, 2.2) * .07; lus('daglucht', x, 3, -31)
 
 
-ALLES = [huil, grom, gedaante, deur, slot, stappen, sluipen, poten, kraak, klok, gong, trom, omslag, uil, kraai, haan, schot, borrel, plop, sterren, lantaarn, lied, goed, weg, spook, zucht, keus, erbij, tik, pijl, knal, vuur, nachtlucht, daglucht]
+ALLES = [huil, grom, gedaante, deur, slot, stappen, sluipen, poten, kraak, klok, gong, trom, omslag, uil, kraai, ochtend, schot, borrel, plop, sterren, lantaarn, lied, goed, weg, spook, zucht, keus, erbij, tik, pijl, knal, vuur, nachtlucht, daglucht]
 if __name__ == '__main__':
     for f in ALLES:
         if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]: f()

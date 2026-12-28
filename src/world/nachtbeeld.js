@@ -27,7 +27,7 @@ export class Nachtbeeld {
   }
   // Nieuwe bewoners krijgen één voor één een huis, met steeds een adempauze ertussen.
   async zetSpelers(l) {
-    const w = this.w, weg = [...w.poppen.keys()].filter((id) => !l.some((p) => p.id === id)), nieuw = () => l.find((p) => !w.poppen.has(p.id)); l.forEach((p) => laadFiguur('pop-' + p.plek).catch(() => {})); if (weg.length) { this.opruimen(); w.zetSpelers(l.filter((p) => w.poppen.has(p.id)), true); }
+    const w = this.w, weg = [...w.poppen.keys()].filter((id) => !l.some((p) => p.id === id && p.fig === w.poppen.get(id).fig)), nieuw = () => l.find((p) => !w.poppen.has(p.id)); l.forEach((p) => laadFiguur('pop-' + (p.fig ?? p.plek)).catch(() => {})); if (weg.length) { this.opruimen(); for (const id of weg) { this.spoken.get(id)?.g.removeFromParent(); this.spoken.delete(id); } w.zetSpelers(l.filter((p) => w.poppen.has(p.id) && !weg.includes(p.id)), true); }
     for (let p; (p = nieuw()); ) { const n = [...l.filter((q) => w.poppen.has(q.id)), p]; w.zetSpelers(n, true); const q = w.poppen.get(p.id), h = q.huis; q.deur = h.groep.worldToLocal(h.voor.clone()); await Promise.race([q.pop.klaar, new Promise((r) => setTimeout(r, 5000))]); await new Promise((r) => setTimeout(r, 30)); }
     // De eerste film mag niet haperen: laat de videokaart zijn werk vast voorbereiden.
     if (!this.warm && l.length) { this.warm = true; for (const q of [this.dorp, this.k.s]) await w.renderer.compileAsync?.(q, w.cam).catch(() => {}); }
@@ -51,7 +51,7 @@ export class Nachtbeeld {
   ga(q, c, k, om) { const u = klem(k), p = c.getPointAt(u), d = c.getTangentAt(klem(u, 0.001, 0.999)), g = (q.pop || q).g; g.visible = true; g.position.set(p.x, this.binnen ? 0 : this.w.grond(p.x, p.z), p.z); q.loop = k > 0 && k < 1 ? 1 : 0; g.rotation.y = Math.atan2(d.x, d.z) + (om || 0); }
   pad(...p) { return new THREE.CatmullRomCurve3(p.map(([x, z]) => V(x, 0, z)), false, 'centripetal'); }
   geef(q, i = 0) { this.lampen[i].position.set((q.pop.schouder || 0.2) * 1.12 + 0.155, 1.23, 0.45); q.pop.lijf.add(this.lampen[i]); q.pop.doe('wijs', this.w.t); }
-  spook(p) { let s = this.spoken.get(p.id); if (!s) { s = maakSpook(p.kleur, p.plek); this.dorp.add(s.g); this.spoken.set(p.id, s); } s.g.visible = true; (this.binnen ? this.k.s : this.dorp).add(s.g); return s; }
+  spook(p) { let s = this.spoken.get(p.id); if (!s) { s = maakSpook(p.kleur, p.fig ?? p.plek); this.dorp.add(s.g); this.spoken.set(p.id, s); } s.g.visible = true; (this.binnen ? this.k.s : this.dorp).add(s.g); return s; }
   naarBinnen(o) { this.binnen = true; this.k.zet(o); }
 
   begin(s, o) { this.opruimen(); this.s = s; this.o = o; this.mij = this.pop(o.ik.id); this.w.zetLampen(0.7); this.w.lampen = 0.7; this.w.vuurdoel = this.w.vuurkracht = 0.16; this.w.wind = 1; this.tik = this['b_' + s.beeld](s) || (() => {}); this.pas.scene = this.binnen ? this.k.s : this.dorp; if (!this.binnen) for (let i = 0; i < 12; i++) this.w.stap(0.08); }
