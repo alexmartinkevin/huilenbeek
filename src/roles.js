@@ -3,42 +3,42 @@ export const ROLES = {
   wolf: {
     naam: 'Weerwolf', kant: 'wolven', kleur: '#c8452f',
     kort: 'Je hoort bij de roedel.',
-    uitleg: 'Vanaf de tweede nacht kiest de roedel samen een huis, of de sterrentoren. Eén van de mensen die daar zijn, sterft. Wie van jullie iets anders doet, heeft een alibi. Jullie winnen zodra jullie in de meerderheid zijn.',
+    uitleg: '’s Nachts kiest de roedel samen een huis, of de sterrentoren. Iedereen die daar is, sterft. Jullie mogen ook in het huis van een wolf jagen: wolven doden elkaar niet. Wie van jullie iets anders doet, heeft een alibi. Jullie winnen zodra jullie in de meerderheid zijn.',
   },
   dorpeling: {
     naam: 'Dorpeling', kant: 'dorp', kleur: '#d9a441',
     kort: 'Je hebt alleen je gezond verstand.',
-    uitleg: 'Kies elke nacht wat je doet: slapen, je thuis verstoppen of naar het huis van een ander gaan. Daar kom je alleen binnen als je een vraag goed hebt. Komen de wolven daar ook, dan kun je sterven. Verstop je je, dan telt je stem de volgende dag niet.',
+    uitleg: 'Kies elke nacht wat je doet: slapen, op bezoek gaan of je thuis verstoppen. Op bezoek zie je wie er is, maar komen de wolven daar ook, dan sterf je. Verstoppen mag één keer per spel. Je bent dan veilig en ziet wie er binnenkomt, maar de volgende dag telt je stem niet.',
   },
   sterrenkijker: {
     naam: 'Sterrenkijker', kant: 'dorp', kleur: '#7fa8ff',
-    kort: 'De sterren vertellen je waar iemand was.',
-    uitleg: '’s Nachts kun je naar de sterrentoren gaan en één speler volgen. Je ziet of die sliep, zich verstopte of naar een ander huis ging. Waarom diegene daar was, zie je niet. Pas op: komen de wolven die nacht naar de toren, dan kun je sterven.',
+    kort: 'De sterren vertellen je wie iemand echt is.',
+    uitleg: '’s Nachts kun je naar de sterrentoren gaan en één speler kiezen. Je ziet dan welke rol die heeft. Pas op: komen de wolven die nacht naar de toren, dan sterf je.',
   },
   kruidenmenger: {
     naam: 'Kruidenmenger', kant: 'dorp', kleur: '#6fcf8a',
     kort: 'Je hebt één redmiddel en één gif.',
-    uitleg: 'Je hoort elke nacht wie de wolven te pakken kregen. Eén keer per spel kun je diegene redden, en één keer kun je iemand vergiftigen. Dat laatste kan niet in de eerste nacht.',
+    uitleg: 'Je ziet elke nacht wie er bij de aanval zijn gedood, maar niet welke rol zij hebben. Eén keer per spel kun je één van hen redden, en één keer kun je iemand vergiftigen. Let op: je kunt zo ook een wolf redden. Verstop je je, dan kun je die nacht niets brouwen.',
   },
   lantaarnwachter: {
-    naam: 'Lantaarnwachter', kant: 'dorp', kleur: '#ffb65c',
-    kort: 'Waar jouw licht brandt, komt geen wolf.',
-    uitleg: 'Elke nacht bewaak je één huis, dat mag ook je eigen huis zijn. Iedereen die daar is, ook jijzelf, is veilig voor de wolven. Je mag niet twee nachten achter elkaar hetzelfde huis kiezen.',
+    naam: 'Beschermer', kant: 'dorp', kleur: '#ffb65c',
+    kort: 'Wie jij kiest, kan vannacht niet dood.',
+    uitleg: 'Elke nacht kies je één ander. Die kan deze nacht niet dood, waar diegene ook is. Jezelf kiezen mag niet, en je mag iedereen maar één keer per spel kiezen. Zelf slaap je thuis.',
   },
   stroper: {
     naam: 'Stroper', kant: 'dorp', kleur: '#c98f5e',
-    kort: 'Wie bij jou binnensluipt, loopt gevaar.',
-    uitleg: 'Verstop je ’s nachts in je huis en kijk wie er binnenkomt. Eén keer per spel mag je op een van hen schieten. Ook wolven op jacht zie je binnenkomen, maar je ziet niet dat het wolven zijn. Raak je er een, dan vlucht de rest. Jij bent gewend aan de nacht: je stem telt overdag gewoon mee.',
+    kort: 'Wie jou aanvalt, gaat er zelf aan.',
+    uitleg: 'Je hoeft hier niets voor te doen. Grijpen de wolven jou, thuis of op bezoek, dan sterf jij en sleep je één wolf met je mee. Leeft er nog maar één wolf, dan sterf je alleen.',
   },
   speelman: {
-    naam: 'Speelman', kant: 'dorp', kleur: '#ef7fa3',
+    naam: 'Liefdesmaker', kant: 'dorp', kleur: '#ef7fa3',
     kort: 'Jouw lied maakt twee mensen verliefd.',
-    uitleg: 'In de eerste nacht kies je twee geliefden. Zij zijn elke nacht samen en maken samen één plan. Sterft de één ’s nachts, dan sterft de ander ook. Stuurt het dorp er één weg, dan blijft de ander in leven. Zitten ze in verschillende kampen, dan winnen ze samen als laatste twee.',
+    uitleg: 'In de eerste nacht kies je twee geliefden. Zij kiezen elke nacht of ze thuis slapen of bij elkaar. Slapen ze samen, dan overleven ze de eerste aanval. Sterft of vertrekt de één, dan gaat de ander mee. Zijn zij als laatste twee over en is één van hen een wolf, dan winnen ze samen.',
   },
   slotenmaker: {
     naam: 'Slotenmaker', kant: 'dorp', kleur: '#b8c4d6',
     kort: 'Jij doet elke nacht één huis op slot.',
-    uitleg: 'Niemand kan dat huis nog in of uit, ook de wolven niet. Wie er woont en op pad wilde, blijft thuis. Daarna slaap je zelf thuis. Je mag ook je eigen huis kiezen, maar niet twee nachten achter elkaar hetzelfde huis.',
+    uitleg: 'Niemand kan dat huis nog in of uit, ook de wolven niet. Wie er woont en op pad wilde, blijft thuis. Je mag ook je eigen huis kiezen, maar elk huis maar één keer per spel. Zelf slaap je thuis.',
   },
 };
 export const SPECIALS = ['sterrenkijker', 'kruidenmenger', 'lantaarnwachter', 'stroper', 'slotenmaker', 'speelman'];

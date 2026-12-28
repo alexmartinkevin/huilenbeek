@@ -12,7 +12,7 @@ function begin() {
 async function tv() {
   history.replaceState(null, '', location.pathname + location.search + '#tv'); const { Tv, Spel } = await import('./tv.js');
   // Verder waar we waren als de tv-pagina opnieuw geladen is.
-  let oud = null; try { oud = JSON.parse(localStorage.getItem('hb-spel')); } catch {} if (oud && (Date.now() - oud.t > 3 * 3600e3 || !oud.s?.fase || !('burgemeester' in oud.s))) oud = null;
+  let oud = null; try { oud = JSON.parse(localStorage.getItem('hb-spel')); } catch {} if (oud && (Date.now() - oud.t > 3 * 3600e3 || !oud.s?.fase || !('stelAangevallen' in oud.s))) oud = null;
   const code = oud?.code || nieuweCode(), spel = new Spel({ staat: oud?.s }), basis = location.origin + location.pathname + (q.get('broker') ? location.search : ''), w = el('div', { class: 'groot' }); app.replaceChildren(w);
   const t = new Tv(w, { spel, code, adres: `${basis}#${code}` }), g = new Gastheer(spel, code, { brokers, status: (n) => t.verbinding(n) }); window.hb = { t, g, spel }; await g.start(); navigator.wakeLock?.request('screen').catch(() => {});
   document.addEventListener('visibilitychange', () => { if (!document.hidden) navigator.wakeLock?.request('screen').catch(() => {}); });

@@ -5,9 +5,10 @@ export const DUUR = 3.8;
 // Maakt van de notities van één nacht precies drie scènes. `huis` is het id van een bewoner, of 'toren'.
 export function scenes({ notities: N, ik, geest, roedel = 1 }) {
   const heb = (k) => N.find((n) => n.k === k), alle = (...k) => N.filter((n) => k.includes(n.k)), mij = ik.id, S = [];
-  const stel = heb('samen'), met = stel?.wie, basis = stel?.plek || mij, saam = alle('samen'), wij = met ? [mij, met] : [mij], ster = heb('ster');
-  const thuis = heb('thuis'), op = heb('bezoek') || heb('licht'), jacht = heb('jacht'), dicht = heb('dicht'), erbij = heb('erbij'), wakker = heb('wakker'), vlucht = heb('vlucht'), rest = alle('schild', 'kras', 'alibi', 'eigenfles', 'sleutel');
-  const onrust = heb('schild') || heb('kras') || heb('sleutel') || thuis?.schrok;
+  // Waar je sliep, en of je geliefde naast je lag.
+  const stel = heb('samen'), thuis = heb('thuis'), met = stel?.wie, basis = stel?.plek || (thuis?.nest ? thuis.wie : mij), saam = alle('samen', 'apart'), ster = heb('ster');
+  const op = heb('bezoek'), jacht = heb('jacht'), dicht = heb('dicht'), erbij = heb('erbij'), wakker = heb('wakker'), licht = heb('licht'), aanval = heb('beschermd') || heb('gespaard'), rest = alle('schild', 'kras', 'alibi', 'eigenfles', 'sleutel');
+  const onrust = heb('schild') || heb('kras') || heb('sleutel') || aanval;
   if (geest) {
     const z = heb('zweef'), begin = { beeld: 'graf', regels: alle('hof') };
     if (!z) return [begin, { beeld: 'zweef', regels: [] }, { beeld: 'maan', geest: true, regels: [] }];
@@ -15,21 +16,24 @@ export function scenes({ notities: N, ik, geest, roedel = 1 }) {
   }
   if (wakker) {
     const gast = heb('langs')?.wie || [];
-    return [{ beeld: 'verstop', huis: basis, met, loer: wakker.loer, regels: [...saam, wakker] }, { beeld: 'aankomst', huis: basis, wie: gast, donker: true, regels: [] }, { beeld: 'gluur', huis: basis, bij: gast, loer: wakker.loer, regels: alle('langs', 'stil', 'schild') }];
+    return [{ beeld: 'verstop', huis: mij, regels: [wakker] }, { beeld: 'aankomst', huis: mij, wie: gast, donker: true, regels: [] }, { beeld: 'gluur', huis: mij, bij: gast, regels: alle('langs', 'stil', 'schild', 'sleutel', 'eigenfles') }];
   }
-  if (heb('opslot')) return [{ beeld: 'opslot', huis: basis, regels: [...saam, heb('opslot')] }, { beeld: 'bed', huis: basis, met, regels: [] }, { beeld: 'maan', huis: basis, regels: rest }];
+  if (heb('opslot') && !licht && !heb('slot')) return [{ beeld: 'opslot', huis: mij, regels: [heb('opslot')] }, { beeld: 'bed', huis: mij, met, regels: saam }, { beeld: 'maan', huis: mij, regels: [...rest, ...alle('beschermd')] }];
+  // Beschermen en op slot doen gaan altijd door. Daarna slaap je zelf.
+  if (licht || heb('slot')) {
+    const n = licht || heb('slot');
+    return [{ beeld: 'vertrek', huis: mij, lamp: true, regels: [] }, licht ? { beeld: 'aankomst', huis: n.wie, wie: [mij], licht: true, regels: [n] } : { beeld: 'slotdoen', huis: n.zelf ? mij : n.wie, regels: [n] }, { beeld: 'droom', huis: basis, met, onrust: !!onrust, regels: [...alle('opslot', 'dicht'), ...saam, ...alle('beschermd', 'gespaard'), ...rest] }];
+  }
   // 1. de nacht begint
-  S.push(thuis ? { beeld: 'bed', huis: basis, met, regels: [...saam, thuis] } : { beeld: 'vertrek', huis: basis, met, lamp: !jacht, regels: saam });
+  S.push(thuis ? { beeld: 'bed', huis: basis, met, regels: [...saam, thuis] } : { beeld: 'vertrek', huis: mij, lamp: !jacht, regels: [] });
   // 2. waar je heen ging, 3. wat je daar zag
-  if (jacht) S.push({ beeld: 'roedel', n: roedel, regels: [] }, jacht.hoe === 'raak' || jacht.hoe === 'leeg' ? { beeld: 'kijk', huis: jacht.plek, bij: jacht.raak || [], wolven: Math.min(3, roedel), donker: jacht.hoe === 'leeg', regels: [jacht] } : { beeld: 'afgeweerd', huis: jacht.plek, hoe: jacht.hoe, n: roedel, regels: [jacht] });
-  else if (heb('toren')) S.push({ beeld: 'sterrenkamer', huis: 'toren', regels: alle('toren') }, { beeld: 'kijker', huis: ster?.plek, wie: ster?.wie, deed: ster?.deed, regels: [...alle('ster'), ...rest] });
-  else if (heb('mee')) S.push({ beeld: 'aankomst', huis: basis, wie: [], donker: true, regels: alle('mee') }, { beeld: 'maan', huis: basis, regels: rest });
-  else if (heb('slot')) { const n = heb('slot'); S.push({ beeld: 'slotdoen', huis: n.zelf ? mij : n.wie, regels: [n] }, { beeld: 'maan', huis: mij, regels: rest }); }
-  else if (dicht) S.push({ beeld: 'aankomst', huis: dicht.wie, wie: wij, slot: true, regels: [dicht] }, { beeld: 'terug', regels: rest });
+  if (jacht) S.push({ beeld: 'roedel', n: roedel, regels: [] }, jacht.hoe !== 'slot' ? { beeld: 'kijk', huis: jacht.plek, bij: jacht.raak || [], wolven: Math.min(3, roedel), donker: jacht.hoe !== 'raak', regels: [jacht] } : { beeld: 'afgeweerd', huis: jacht.plek, hoe: 'slot', n: roedel, regels: [jacht] });
+  else if (heb('toren')) S.push({ beeld: 'sterrenkamer', huis: 'toren', regels: alle('toren') }, { beeld: 'sterren', wie: ster?.wie, regels: [...alle('ster', 'beschermd'), ...rest] });
+  else if (dicht) S.push({ beeld: 'aankomst', huis: dicht.wie, wie: [mij], slot: true, regels: [dicht] }, { beeld: 'terug', regels: [...rest, ...alle('beschermd')] });
   else if (op) {
-    const h = op.zelf ? mij : op.wie, donker = !!heb('weg');
-    S.push({ beeld: 'aankomst', huis: h, wie: wij, donker, licht: op.k === 'licht', regels: [op, ...alle('weg')] }, { beeld: 'kijk', huis: h, bij: erbij?.wie || [], licht: op.k === 'licht', donker, schrik: !!vlucht, regels: [...alle('erbij', 'leeg', 'vlucht'), ...rest] });
-  } else S.push({ beeld: 'maan', huis: basis, onrust: !!onrust, regels: [] }, { beeld: 'droom', huis: basis, met, onrust: !!onrust, regels: rest });
+    const donker = !!heb('weg');
+    S.push({ beeld: 'aankomst', huis: op.wie, wie: [mij], donker, regels: [op, ...alle('weg')] }, { beeld: 'kijk', huis: op.wie, bij: erbij?.wie || [], donker, schrik: !!aanval, regels: [...alle('erbij', 'leeg', 'beschermd'), ...rest] });
+  } else S.push({ beeld: 'maan', huis: basis, onrust: !!onrust, regels: [] }, { beeld: 'droom', huis: basis, met, onrust: !!onrust, regels: [...alle('beschermd', 'gespaard'), ...rest] });
   return S;
 }
 
@@ -56,7 +60,7 @@ export class Nachtfilm {
     this.t = Math.min(DUUR * 3, this.t + dt); const i = Math.min(2, Math.floor(this.t / DUUR)), t = this.t - i * DUUR, einde = this.t >= DUUR * 3; if (einde) this.klaar = true;
     this.schrijf(einde || this.t > DUUR * 3 - 0.9 ? 4 : i + (t > 1.2 ? 1 : 0));
     if (!toneel || !this.v?.contains(toneel.canvas)) return;
-    if (this.nu !== i) { this.nu = i; toneel.begin(this.S[i], this.o, t); this.v.classList.toggle('kijker', this.S[i].beeld === 'kijker'); this.namen.replaceChildren(); }
+    if (this.nu !== i) { this.nu = i; toneel.begin(this.S[i], this.o, t); this.namen.replaceChildren(); }
     toneel.stap(dt, t, i, einde); this.zetNamen(t);
   }
   // Naamkaartjes boven de mensen die je zag.

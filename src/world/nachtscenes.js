@@ -131,7 +131,7 @@ export const nachtscenes = {
     // Huilen op de rots, met de hele roedel voor de maan.
     const rx = ROTS.x + 0.5, rz = ROTS.z + 2, ry = hoogte(rx, rz) + 0.1, A = 24, wijd = een ? 0 : 5, plaats = [[0, 0, 1.25], [-2.3, 1.1, 1.0], [2.2, 1.0, 1.0], [-3.9, 2.4, 0.9], [3.7, 2.2, 0.92], [0.4, 2.6, 0.86]], cam = [rx + 0.25 * A, ry + 2.3 - 0.142 * A, rz + A];
     await s.knip({ p: cam, l: [rx, ry + 1.7, rz], f: 21 + wijd }, () => wl.forEach((w, i) => { const [a, b, g] = plaats[i], x = rx + a, q = rz + b; w.loopId = (w.loopId || 0) + 1; w.loop = 0; w.g.visible = true; w.g.scale.setScalar(g); w.g.position.set(x, hoogte(x, q) + 0.05, q); w.g.rotation.y = 1.25 - Math.sign(a) * 0.5; if (i % 2) w.zetZit(1); }));
-    this.ui.onder(this.st.rustig ? 'Vannacht kijken ze alleen nog rond.' : this.kies(['Huilenbeek houdt de adem in.', 'Hier slaapt niemand nog echt.', 'Morgen is het dorp misschien kleiner.'], 17));
+    this.ui.onder(this.kies(['Huilenbeek houdt de adem in.', 'Hier slaapt niemand nog echt.', 'Morgen is het dorp misschien kleiner.'], 17));
     s.shot({ p: cam, l: [rx, ry + 2, rz], f: 16.5 + wijd }, 6.5, (k) => k); await s.wacht(1); this.g.speel('huil'); wl.forEach((w, i) => W.wacht(i * 0.45).then(() => s.nu() && w.zetHuil(1)));
     await s.wacht(3.9); wl.forEach((w) => w.zetHuil(0)); await s.wacht(1.2); this.g.muziek('nacht');
   },
@@ -155,15 +155,15 @@ export const nachtscenes = {
     }, (k) => k); this.ramen(0.85);
   },
 
-  // De stroper ligt op de loer bij de hooibergen. Boven het dorp spant zich een boog van licht.
+  // De stroper waakt bij de hooibergen: wie hem aanvalt, gaat er zelf aan. Boven het dorp spant zich een boog van licht.
   // In welk huis hij woont, blijft geheim.
   async f_loer(s) {
     const W = this.w, f = W.stroper, x = 16.5, z = 13.9, y = W.grond(x, z), e = W.extra;
     await s.knip({ p: [x - 3.4, y + 1.7, z + 6.4], l: [x + 0.7, y + 1.2, z], f: 34 }, () => { this.schoon2(); W.zetLampen(0.6); W.vuurdoel = 0.6; f.g.visible = true; f.g.position.set(x, y, z); f.g.rotation.y = -0.75; });
-    this.ui.onder('Iemand ligt op de loer en houdt de adem in.'); this.g.speel('uil'); e.color.set('#a9c4ff'); e.position.set(x - 2.2, y + 2.8, z + 2.4); e.intensity = 9;
+    this.ui.onder('Er is iemand die je beter met rust kunt laten.'); this.g.speel('uil'); e.color.set('#a9c4ff'); e.position.set(x - 2.2, y + 2.8, z + 2.4); e.intensity = 9;
     s.tween(4.8, (k) => { if (!f.g.visible) return; const t = k * 4.8; f.g.rotation.y = -0.75 + Math.sin(t * 0.9) * 0.35; f.g.position.y = y - 0.16 * klem(t - 1.4) + Math.sin(t * 2.4) * 0.012; }, (k) => k);
     s.shot({ p: [x - 2.6, y + 1.4, z + 4.8], l: [x + 0.4, y + 1.15, z], f: 32 }, 4.8, (k) => k); await s.wacht(4.6);
-    await s.knip({ p: [-1, 12, 46], l: [0, 11.6, -6], f: 40 }, () => { e.intensity = 0; f.g.visible = false; }); this.ui.onder('Wie vannacht de verkeerde deur kiest, loopt gevaar.');
+    await s.knip({ p: [-1, 12, 46], l: [0, 11.6, -6], f: 40 }, () => { e.intensity = 0; f.g.visible = false; }); this.ui.onder('Kiezen de wolven de verkeerde deur, dan kost het hun zelf een leven.');
     let vorig = 0, los = false;
     await s.tween(5.4, (k) => {
       if (W.t - vorig < 0.05) return; vorig = W.t; const zicht = klem(k * 3.4), weg = klem((k - 0.58) / 0.3), span = klem((k - 0.3) / 0.2) * (weg ? 0 : 1), a = klem((1 - k) * 7);
@@ -171,11 +171,5 @@ export const nachtscenes = {
       BOOG.forEach(([px, py], i) => { if (i < BOOG.length * zicht) W.fx.licht({ x: px - (i > 46 ? span * 1.1 * (1 - Math.abs(py) / 6.3) : 0) + R() * 0.1, y: 16.5 + py, z: -2, kleur: i > 46 ? '#cfe0ff' : '#9fd07a', maat: 0.58, maat2: 0.28, leven: 0.28, helder: 1.2, a: 0.8 * a }); });
       if (weg < 1) PIJL.forEach(([px, py], i) => { if (i < PIJL.length * zicht) W.fx.licht({ x: px - span * 1.1 + weg * weg * 46, y: 16.5 + py + weg * 4 - weg * weg * 9, z: -2, kleur: '#ffdf9a', maat: 0.6, maat2: 0.2, leven: weg ? 0.5 : 0.28, helder: 1.6, a: 0.85 }); });
     }, (k) => k);
-  },
-  // Een pijl vliegt door de deuropening van een huis naar buiten en blijft in de grond staan.
-  async pijl(s, F, h) {
-    const W = this.w; W.schud = 0.15; const [ax, ay, az] = F(1.4, 2.2, 3), [bx, by, bz] = F(-2.2, 0.35, 8.5);
-    await s.tween(0.3, (k) => W.fx.licht({ x: lerp(ax, bx, k), y: lerp(ay, by, k), z: lerp(az, bz, k), kleur: '#ffdf9a', maat: 0.7, maat2: 0.1, leven: 0.5, helder: 1.8 }), (k) => k);
-    W.fx.knal(bx, by, bz, ['#ffdf9a', '#c9a06a'], 18, 2.4);
   },
 };

@@ -133,17 +133,19 @@ button:focus-visible,input:focus-visible{outline:3px solid #8fb8ff;outline-offse
 .geheim{border-radius:18px;background:#1c2659e0;padding:16px;text-align:center;min-height:118px;display:grid;place-items:center;touch-action:none;border:2px dashed #4a59a0;width:100%}
 .geheim.open{background:#f4e4bf;color:#2a1a24;border-style:solid;border-color:#f4e4bf}
 .geheim b{font-size:20px}
-.quiz{box-shadow:inset 0 0 0 2px #fff6dc,inset 0 0 40px #c9983f4d,0 10px 26px #070b2299;background:#f4e4bf;color:#2a1a24;border-radius:18px;padding:22px 20px;font-size:23px;font-weight:700;line-height:1.25;text-align:center;text-wrap:balance}
+.opdracht{font-size:27px;font-weight:700;line-height:1.2;text-align:center;text-wrap:balance}
+.tikken{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tikken button{aspect-ratio:1.25;border-radius:20px;background:#1b2560;box-shadow:inset 0 0 0 2px #ffffff1f;display:grid;place-items:center}
+.tikken button:active{transform:scale(.95);background:#2a3782}
+.tikken button:disabled{opacity:.45}
+.tikken svg{width:46%;height:auto}
 .keuzes{display:grid;gap:12px}
 .keuzes button{border:3px solid #f4e4bf26;border-radius:16px;background:linear-gradient(#2a3778eb,#1a2356eb);box-shadow:0 5px 14px #070b2273;padding:14px 16px;text-align:left;font-size:19px;font-weight:700;min-height:62px}
 .keuzes .gekozen{border-color:var(--vuur);background:linear-gradient(#6a4a5e,#43345f);box-shadow:0 0 26px #ffb25a66}
-.keuzes .mis{opacity:.45;text-decoration:line-through}
 .keuzes small{display:block;font-weight:400;font-size:15px;line-height:1.3;color:var(--zacht);margin-top:3px}
 .blad.film{display:block;padding:0;overflow:hidden;background:#0b1233;touch-action:none;user-select:none;-webkit-user-select:none}
 .film canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .film::after{content:'';position:absolute;inset:auto 0 0;height:44%;background:linear-gradient(#0b123300,#0b1233b8 46%,#0b1233f0);pointer-events:none}
-/* door de sterrenkijker: een rond beeld met een koperen rand */
-.film.kijker::before{content:'';position:absolute;z-index:1;left:50%;top:39%;width:min(94vw,64vh);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 5px #c79a45,0 0 0 9px #5b3d1c,0 0 0 100vmax #0b1233f2,inset 0 0 50px #0b1233;pointer-events:none}
 .film .regels{position:absolute;z-index:2;left:22px;right:22px;bottom:max(26px,env(safe-area-inset-bottom));font-size:20px;line-height:1.3;text-align:center;text-wrap:balance;text-shadow:0 2px 10px #050a22}
 .film .regels p{margin:8px 0 0;animation:regel .5s}
 .film .namen{position:absolute;inset:0;z-index:1;pointer-events:none}

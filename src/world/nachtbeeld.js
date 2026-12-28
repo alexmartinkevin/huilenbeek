@@ -1,7 +1,7 @@
 // De nachtfilm op de telefoon: hetzelfde dorp als op de tv, staand in beeld, met een eigen camera per scène.
 // Elke scène is een functie die iets klaarzet en een functie `(t, k)` teruggeeft die elk beeldje bijwerkt.
 import { THREE, Wereld, hoogte, beekZ, PAD_X, HOF, ROTS, PLEKKEN } from './wereld.js';
-import { maakSpook, kruisboog } from './figuren.js';
+import { maakSpook } from './figuren.js';
 import { maakKamer } from './kamer.js';
 import { Bouwer, VERF, gloedSprite, glad, klem, lerp, maakRng } from './util.js';
 import { sleutel } from './figuren.js';
@@ -23,7 +23,6 @@ export class Nachtbeeld {
     this.canvas = document.createElement('canvas'); const w = (this.w = new Wereld(this.canvas, { kwaliteit: 0 })); w.staand = true; w.drift = 0.35; w.scherm.dicht = 0; w.kerk.groep.visible = true;
     w.renderer.setPixelRatio(1); this.k = maakKamer(); this.dorp = w.scene; this.pas = w.comp.passes[0]; this.spoken = new Map(); this.lampen = [0, 1, 2].map(maakLicht); this.slot = maakSlot(); this.dorp.add(this.slot);
     const sb = new Bouwer(maakRng(5)); sleutel(sb, [0, -0.5, 0], 0.8, '#ffd27a', 0.7); this.sleutel = sb.mesh(VERF, { schaduw: false }); this.sleutel.visible = false; this.dorp.add(this.sleutel);
-    const bb = new Bouwer(maakRng(6)); kruisboog(bb, [0.34, 0.98, 0.1], [-0.12, 1.12, 1.0]); this.boog = bb.mesh(VERF, { schaduw: false });
     this.gloed = gloedSprite('#ff9a3c', 3, 0.9); this.dorp.add(this.gloed); this.gloed.visible = false; this.maan = w.lucht.u.maan.value; this.breed = 0; this.traag = 0; this.schaal = 1; this.wijs = []; this.wieg = V(0, 0, 0);
   }
   // Nieuwe bewoners krijgen één voor één een huis, met steeds een adempauze ertussen.
@@ -36,7 +35,7 @@ export class Nachtbeeld {
   pop(id) { return this.w.poppen.get(id); }
   // Een pop die in een kamer stond, gaat terug naar het dorp. Elk huis weer op zijn eigen plek.
   opruimen() {
-    const w = this.w; w.allesBinnen(); this.lampen.forEach((l) => l.removeFromParent()); this.boog.removeFromParent(); this.slot.visible = this.sleutel.visible = false; w.beeld.g.visible = false; w.extra.intensity = 0; w.schud = 0; w.tijdNu = 'nacht'; w.lucht.meng('nacht', 'nacht', 0); w.scherm.bloed = 0; w.kerk.groep.visible = w.toren.groep.visible = true;
+    const w = this.w; w.allesBinnen(); this.lampen.forEach((l) => l.removeFromParent()); this.slot.visible = this.sleutel.visible = false; w.beeld.g.visible = false; w.extra.intensity = 0; w.schud = 0; w.tijdNu = 'nacht'; w.lucht.meng('nacht', 'nacht', 0); w.scherm.bloed = 0; w.kerk.groep.visible = w.toren.groep.visible = true;
     for (const q of w.poppen.values()) { w.scene.add(q.pop.g); q.pop.g.scale.setScalar(1); q.pop.g.rotation.set(0, 0, 0); q.pop.slaapt = false; q.pop.doe(null, w.t); const P = PLEKKEN[q.plek]; q.huis.groep.position.set(P.x, P.y - 0.1, P.z); q.huis.groep.rotation.y = P.draai; q.huis.groep.visible = true; q.huis.breek(false); q.huis.zetLicht(0.85, true); }
     for (const s of this.spoken.values()) s.g.visible = false; for (const f of w.wolven) { w.scene.add(f.g); f.g.visible = false; f.loop = 0; f.g.scale.setScalar(1.1); f.zetHuil(0); f.zetZit(0); }
     if (this.graf) { this.graf.removeFromParent(); this.graf = null; } this.wijs = []; this.oogjes?.forEach((o) => (o.visible = false)); this.zs?.forEach((o) => (o.visible = false)); this.gloed.visible = false; this.binnen = false; this.maan.set(-0.25, 0.142, -1).normalize();
@@ -136,16 +135,6 @@ export class Nachtbeeld {
     const { x, z, zij } = this.zetHuis(s.huis || [...this.w.poppen.keys()][0], s.huis ? 0.9 : 0.3), w = this.w, sp = this.spook(this.o.ik), weg = !s.huis, y = PLEK.y, c = new THREE.CatmullRomCurve3(weg ? [V(x - 2.6, 1.8, z + 3), V(x - 1, 2.2, z + 3), V(x + 0.6, 2.4, z + 2.4), V(x + 1.7, 3.2, z + 1)] : [V(x + zij * 4.4, y + 5.6, z + 4.5), V(x + zij * 1.8, y + 4.2, z + 3.6), V(x + zij * 0.4, y + 1.5, z + 1.8), V(x, y + 0.5, z - 2.8)]); w.extra.color.set('#8fb6ff');
     return (t, k) => { const u = klem((t + 0.1) / (weg ? 5 : 3.4)), p = c.getPointAt(u), d = c.getTangentAt(klem(u, 0.01, 0.99)); sp.g.visible = u < 1; sp.g.position.set(p.x, p.y + Math.sin(t * 2.4) * 0.12, p.z); sp.g.rotation.set(0.2, Math.atan2(d.x, d.z), Math.sin(t * 1.7) * 0.1); sp.tik(t, 0); sp.zet(1 - glad(0.86, 1, u), p.y, 1); w.extra.position.set(p.x, p.y + 1, p.z + 0.6); w.extra.intensity = 9 * (1 - glad(0.86, 1, u)); w.fx.licht({ x: p.x + (Math.random() - 0.5) * 0.6, y: p.y + 0.3 + Math.random(), z: p.z, vy: 0.1, wieg: 0.4, kleur: '#a9c8ff', maat: 0.22, maat2: 0.03, leven: 1.6, helder: 1.1 }); this.rijd([[x - zij * 1.8, 2.6, z + 9.8], [x, 4.2, z - 2]], [[x - zij * 0.9, 2.1, z + 7.6], [x, 2.7, z - 2]], zacht(k), [52, 48]); };
   }
-  // Door de sterrenkijker: ver weg in het dorp loopt degene die je volgt een huis in, of het blijft er donker.
-  b_kijker(s) {
-    if (!s.wie || s.deed === 'toren') return this.b_sterren(s);
-    if (s.deed === 'huis') { const f = this.b_aankomst({ huis: s.huis, wie: [s.wie], donker: false }), q = this.pop(s.wie), { x, z, zij } = this.zetHuis(s.huis, 1); this.wijs = [{ id: s.wie, g: q.pop.g, h: 2.5, t: 0.7 }]; return (t, k) => { f(t, k); this.rijd([[x - zij * 1.1, 2.4, z + 9.6], [x + zij * 0.2, 0.2, z - 2]], [[x - zij * 0.7, 2.1, z + 7.4], [x + zij * 0.1, 0.5, z - 2]], zacht(k), [50, 48]); this.wijs[0].t = t < 2.7 ? 0.7 : 99; this.tril(t); }; }
-    // Thuis: het raam gaat uit. Wie verstopt zit, dooft het licht meteen en gluurt nog even om de deur.
-    const { q: h, x, z, zij } = this.zetHuis(s.huis, 0.85), q = this.pop(s.wie), W = s.deed === 'wakker', c = this.pad([x, z - 2.6], [x, z - 0.4]); this.wijs = [{ id: s.wie, g: q.pop.g, h: 2.5, t: 0.9 }];
-    return (t, k) => { this.wijs[0].t = t < 2.3 ? 0.5 : 99; const uit = W ? 1.5 : 2.1, u = klem(t / 0.8) * (1 - glad(uit - 0.5, uit + 0.2, t)); this.deur(h, x, z, t < uit, 1); this.ga(q, c, u); q.loop = 0; q.pop.g.rotation.y = W ? Math.sin(t * 4) * 0.7 : 0; q.pop.g.visible = u > 0.05; if (t > uit + 0.3) h.huis.zetLicht(W ? 0.03 : 0.3); this.rijd([[x - zij * 1.2, 2.4, z + 9], [x + zij * 0.2, 0.3, z - 2]], [[x - zij * 0.8, 2.2, z + 6.8], [x + zij * 0.1, 0.7, z - 2]], zacht(k), [50, 46]); this.tril(t); };
-  }
-  // Een kijker in de hand staat nooit helemaal stil.
-  tril(t) { const c = this.w.camNu; c.l.x += Math.sin(t * 1.9) * 0.1; c.l.y += Math.sin(t * 2.7 + 1) * 0.07; }
   // De sterren vormen een oog en daarin verschijnt degene die je opzocht.
   b_sterren(s) {
     const w = this.w, B = w.beeld, p = this.o.speler(s.wie), sp = p && this.spook(p); B.g.visible = true; B.g.position.set(0, 52, -120); B.g.scale.setScalar(5); this.maan.set(0.6, 0.3, -1).normalize(); if (sp) this.wijs = [{ id: p.id, g: sp.g, h: 6.4, t: 1.7 }];
@@ -186,11 +175,11 @@ export class Nachtbeeld {
   }
   // Je blaast de kaars uit en duikt weg achter het bed. Later zie je van daaruit wie er binnenkomt.
   b_verstop(s) {
-    const q = this.mij, lief = this.pop(s.met); this.naarBinnen({ kleur: (this.pop(s.huis) || q).kleur, vuur: 0.9, lamp: 0 }); this.k.s.add(q.pop.g); if (s.loer) q.pop.lijf.add(this.boog); if (lief) this.k.s.add(lief.pop.g); const c2 = this.pad([-0.4, -2], [0.6, -0.9], [1.5, -0.1], [2.3, 0.5]), c = this.pad([-1.2, -1.9], [-0.2, -0.2], [0.7, 0.55], [1.35, 0.6]);
+    const q = this.mij, lief = this.pop(s.met); this.naarBinnen({ kleur: (this.pop(s.huis) || q).kleur, vuur: 0.9, lamp: 0 }); this.k.s.add(q.pop.g); if (lief) this.k.s.add(lief.pop.g); const c2 = this.pad([-0.4, -2], [0.6, -0.9], [1.5, -0.1], [2.3, 0.5]), c = this.pad([-1.2, -1.9], [-0.2, -0.2], [0.7, 0.55], [1.35, 0.6]);
     return (t, k) => { this.ga(q, c, (t - 0.5) / 1.6); this.k.lamp(0.45); this.k.dim(t > 0.6 ? 0.4 : 0.9); if (t > 2.1) { const d = glad(2.1, 2.5, t); q.pop.g.position.y = -0.55 * d + Math.max(0, Math.sin((t - 2.6) * 2.4)) * 0.25 * d; q.pop.g.rotation.y = -0.4; } if (lief) { this.ga(lief, c2, (t - 0.7) / 1.6); if (t > 2.3) { lief.pop.g.position.y = -0.55 * glad(2.3, 2.7, t); lief.pop.g.rotation.y = -0.3; } } this.rijd([[-1.2, 2.5, 7.2], [0, 1.6, -1]], [[-0.6, 2.1, 5.4], [0.5, 1.4, -1]], zacht(k), [50]); };
   }
   b_gluur(s) {
-    const q = this.mij, L = s.bij.map((id) => this.pop(id)).filter(Boolean), n = L.length; this.naarBinnen({ kleur: (this.pop(s.huis) || q).kleur, vuur: 0.12, lamp: 0 }); this.k.s.add(q.pop.g); if (s.loer) q.pop.lijf.add(this.boog); q.pop.g.visible = true; L.forEach((p, i) => { this.k.s.add(p.pop.g); if (i < 3) this.geef(p, i); }); this.wijs = L.map((p, i) => ({ id: p.id, h: 2.35, t: 1 + i * 0.3 }));
+    const q = this.mij, L = s.bij.map((id) => this.pop(id)).filter(Boolean), n = L.length; this.naarBinnen({ kleur: (this.pop(s.huis) || q).kleur, vuur: 0.12, lamp: 0 }); this.k.s.add(q.pop.g); q.pop.g.visible = true; L.forEach((p, i) => { this.k.s.add(p.pop.g); if (i < 3) this.geef(p, i); }); this.wijs = L.map((p, i) => ({ id: p.id, h: 2.35, t: 1 + i * 0.3 }));
     const doel = (i) => [(i - (n - 1) / 2) * (n > 3 ? 0.95 : 1.25) - 0.35, -0.6 - (i % 2) * 0.9], P = L.map((_, i) => this.pad([-3.2 - i * 0.3, 1.6], [-1.8, 0.6], doel(i)));
     return (t, k) => { L.forEach((p, i) => { const u = (t - i * 0.25) / 1.5; this.ga(p, P[i], u); if (u > 1) p.pop.g.rotation.y = 0.1 + Math.sin(t * 1.1 + i * 2) * 0.55; }); if (n) { this.k.lamp(0.8); this.k.voor.position.set(-0.3, 1.5, 0.9); } q.pop.g.position.set(1.0, -0.62 + Math.max(0, Math.sin(t * 1.7)) * 0.16, 3.5); q.pop.g.rotation.y = Math.PI + 0.3; q.loop = 0; this.rijd([[0.35, 1.75, 7.4], [-0.1, 1.6, -1]], [[0.2, 1.85, 6.7], [-0.1, 1.55, -1]], zacht(k), [51]); };
   }
