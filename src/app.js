@@ -7,7 +7,7 @@ const brokers = q.get('broker') ? [q.get('broker')] : BROKERS;
 
 function begin() {
   const i = el('input', { maxlength: 4, placeholder: 'CODE', 'aria-label': 'Code van de tv', autocapitalize: 'characters', autocomplete: 'off' });
-  app.replaceChildren(el('div', { class: 'begin' }, el('div', {}, el('h1', {}, 'Nacht over Huilenbeek'), el('p', {}, 'Open deze pagina op de tv of op een laptop aan de tv. Spelers doen mee met hun telefoon.'), el('button', { class: 'knop', onclick: () => tv() }, 'Dit is de tv'), el('p', {}, 'Speel je mee? Typ de code die op de tv staat.'), el('form', { onsubmit: (e) => { e.preventDefault(); const c = schoneCode(i.value); if (c.length === 4) location.hash = c; else i.focus(); } }, i, el('button', { class: 'knop stil' }, 'Doe mee')))));
+  app.replaceChildren(el('div', { class: 'begin' }, el('div', {}, el('h1', {}, 'De Wolven van Huilenbeek'), el('p', {}, 'Open deze pagina op de tv of op een laptop aan de tv. Spelers doen mee met hun telefoon.'), el('button', { class: 'knop', onclick: () => tv() }, 'Dit is de tv'), el('p', {}, 'Speel je mee? Typ de code die op de tv staat.'), el('form', { onsubmit: (e) => { e.preventDefault(); const c = schoneCode(i.value); if (c.length === 4) location.hash = c; else i.focus(); } }, i, el('button', { class: 'knop stil' }, 'Doe mee')))));
 }
 async function tv() {
   history.replaceState(null, '', location.pathname + location.search + '#tv'); const { Tv, Spel } = await import('./tv.js');

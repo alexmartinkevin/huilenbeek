@@ -1,12 +1,12 @@
 // Het verslag na afloop: per nacht één pagina met wie wat deed, en één pagina met alle stemmen
-// en de beste speurneus. De tv en de telefoon tonen hetzelfde.
+// en de prijzen. De tv en de telefoon tonen hetzelfde.
 import { ROLES } from './roles.js';
 import { el, pop } from './telefoon.js';
 
 const rij = (n) => (n.length < 2 ? n[0] || '' : n.slice(0, -1).join(', ') + ' en ' + n[n.length - 1]);
 
 export const bladen = (st) => [...(st.verslag || []).map((v) => v.ronde), 'stem'];
-export const bladnaam = (b) => (b === 'stem' ? 'Stemmen en speurneus' : `Nacht ${b}`);
+export const bladnaam = (b) => (b === 'stem' ? 'Stemmen en prijzen' : `Nacht ${b}`);
 
 // Waar was iemand die nacht? Een id van een bewoner (diens huis), 'toren' of 'plein'.
 export function plekVan(v, id) {
@@ -43,23 +43,41 @@ function plaat(st, v) {
   return el('div', { class: 'plaatlaag' }, lijnen, st.spelers.map((p) => kader(p.id, p.kleur)), kader('toren', '#7fb8b0'), kader('plein', '#ffb25a'), el('span', { class: 'torenbord' }, 'Sterrentoren'), v.slot ? el('span', { class: 'opslot', 'data-slot': v.slot }, 'Op slot') : null);
 }
 
-// Eén rij per speler: wie hij elke nacht verdacht en op wie hij elke dag stemde. Rood is raak, en
-// `Goed` is precies het aantal rode namen in die rij. Wolven weten het al en doen niet mee.
+// De drie prijzen, uit het verslag berekend. `wie` zijn de winnaars; bij een gelijke stand delen ze de prijs.
+//   speurneus: stemde overdag het vaakst op een echte wolf, levend of als geest. Wolven doen niet mee.
+//   geest: stuurde de meeste raven naar een echte wolf. Dode wolven doen niet mee.
+//   leugenaar: de wolf die de meeste stemmingen overleefde, en daarbij de minste stemmen kreeg.
+export function prijzen(st) {
+  const V = st.verslag || [], isWolf = (id) => st.spelers.find((p) => p.id === id)?.rol === 'wolf', mens = st.spelers.filter((p) => p.rol !== 'wolf').map((p) => p.id);
+  const beste = (ids, tel) => { const top = Math.max(0, ...ids.map(tel)); return { wie: top ? ids.filter((id) => tel(id) === top) : [], n: top }; };
+  const goed = Object.fromEntries(st.spelers.map((p) => [p.id, isWolf(p.id) ? 0 : V.filter((v) => isWolf(v.stem?.[p.id])).length]));
+  const D = V.filter((v) => v.stem), over = (id) => D.filter((v) => v.kon.includes(id) && !v.uit.includes(id)).length;
+  // Alleen stemmen die echt meetelden: niet van geesten en niet van wie zich verstopte.
+  const kreeg = (id) => D.reduce((n, v) => n + Object.entries(v.stem).filter(([van, op]) => op === id && v.kon.includes(van) && !v.moe.includes(van)).length, 0);
+  const lang = beste(st.spelers.filter((p) => p.rol === 'wolf').map((p) => p.id), over), min = Math.min(...lang.wie.map(kreeg));
+  return { goed, speurneus: beste(mens, (id) => goed[id]), geest: beste(mens, (id) => V.filter((v) => isWolf(v.raaf?.[id])).length), leugenaar: { wie: lang.wie.filter((id) => kreeg(id) === min), n: lang.n, kreeg: lang.wie.length ? min : 0 } };
+}
+
+// Eén rij per speler: op wie hij elke dag stemde. Rood is raak, en `Goed` is precies het aantal rode namen in die rij.
 function stemmen(st) {
-  const P = (id) => st.spelers.find((p) => p.id === id), V = st.verslag || [], goed = (p) => st.speur?.[p.id]?.[0] || 0, mee = st.spelers.filter((p) => p.rol !== 'wolf'), top = Math.max(0, ...mee.map(goed)), best = mee.filter((p) => top && goed(p) === top);
-  const kol = V.flatMap((v) => [{ v, dag: false }, ...(v.stem ? [{ v, dag: true }] : [])]);
-  const vak = ({ v, dag }, p) => {
-    const op = (dag ? v.stem : v.gok || {})[p.id], geest = !!v.doen[p.id]?.geest || (dag && !v.kon.includes(p.id));
-    if (!op) return el('td', { class: 'uit' }, dag && v.kon.includes(p.id) ? 'niet gestemd' : '');
-    const q = op === '-' ? null : P(op), moe = dag && v.moe.includes(p.id);
-    return el('td', { class: q?.rol === 'wolf' && p.rol !== 'wolf' ? 'raak' : dag && (geest || moe) ? 'moe' : null }, q ? q.naam : 'niemand', geest ? el('small', {}, 'geest') : moe ? el('small', {}, 'verstopt') : null);
+  const P = (id) => st.spelers.find((p) => p.id === id), D = (st.verslag || []).filter((v) => v.stem), W = prijzen(st), keer = (n) => `${n} keer`;
+  const vak = (v, p) => {
+    const op = v.stem[p.id], geest = !v.kon.includes(p.id);
+    if (!op) return el('td', { class: 'uit' }, geest ? '' : 'niet gestemd');
+    const q = op === '-' ? null : P(op), moe = v.moe.includes(p.id);
+    return el('td', { class: q?.rol === 'wolf' && p.rol !== 'wolf' ? 'raak' : geest || moe ? 'moe' : null }, q ? q.naam : 'niemand', geest ? el('small', {}, 'geest') : moe ? el('small', {}, 'verstopt') : null);
   };
+  const prijs = (kop, { wie }, waarom, geen) => el('div', { class: wie.length ? null : 'geen' }, el('h3', {}, kop), wie.length ? el('div', { class: 'winnaars' }, wie.map(P).map((p) => el('span', { k: p.kleur }, pop(p), el('b', {}, p.naam)))) : null, el('p', {}, wie.length ? waarom : geen));
+  const L = W.leugenaar, elk = (x) => (x.wie.length > 1 ? 'elk ' : '');
   return [
-    el('div', { class: 'speur' }, el('h3', {}, best.length > 1 ? 'Beste speurneuzen' : 'Beste speurneus'), best.length ? el('p', {}, best.map((p) => el('span', { k: p.kleur }, pop(p), el('b', {}, p.naam))), `wees${best.length > 1 ? ' elk' : ''} ${top} keer een echte wolf aan.`) : el('p', {}, 'Niemand wees een echte wolf aan.')),
-    el('div', { class: 'tabel', style: `--kol:${kol.length}` }, el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, 'Wees aan'), kol.map(({ v, dag }) => el('th', { class: dag ? 'dag' : null }, `${dag ? 'Dag' : 'Nacht'} ${v.ronde}`)), el('th', {}, 'Goed'))),
-      el('tbody', {}, st.spelers.map((p) => el('tr', {}, el('th', { k: p.kleur }, el('span', {}, p.naam), el('small', {}, ROLES[p.rol].naam)), kol.map((k) => vak(k, p)), el('td', { class: 'goed' }, p.rol === 'wolf' ? '' : String(goed(p)))))),
-      V.some((v) => v.stem) ? el('tfoot', {}, el('tr', {}, el('th', {}, 'Weggestemd'), kol.map(({ v, dag }) => el('td', {}, !dag ? '' : v.uit.length ? rij(v.uit.map((x) => P(x)?.naam)) : 'niemand')), el('td', {}))) : null)),
-    el('p', { class: 'vleg' }, 'Rood is een echte wolf. Goed telt alle rode namen in de rij. De stem van een geest of van wie zich verstopte, telt alleen hiervoor.')];
+    el('div', { class: 'prijzen' },
+      prijs('Beste speurneus', W.speurneus, `Stemde ${elk(W.speurneus)}${keer(W.speurneus.n)} op een echte wolf.`, 'Niemand stemde op een echte wolf.'),
+      prijs('Beste leugenaar', L, `Overleefde als wolf ${elk(L)}${L.n} ${L.n === 1 ? 'stemming' : 'stemmingen'} en kreeg ${L.kreeg || 'geen'} ${L.kreeg === 1 ? 'stem' : 'stemmen'}.`, 'Geen wolf overleefde een stemming.'),
+      prijs('Slimste geest', W.geest, `Stuurde ${elk(W.geest)}${W.geest.n} ${W.geest.n === 1 ? 'raaf' : 'raven'} naar een echte wolf.`, 'Geen geest stuurde een raaf naar een echte wolf.')),
+    D.length ? el('div', { class: 'tabel' }, el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, 'Stemde op'), D.map((v) => el('th', {}, `Dag ${v.ronde}`)), el('th', {}, 'Goed'))),
+      el('tbody', {}, st.spelers.map((p) => el('tr', {}, el('th', { k: p.kleur }, el('span', {}, p.naam), el('small', {}, ROLES[p.rol].naam)), D.map((v) => vak(v, p)), el('td', { class: 'goed' }, p.rol === 'wolf' ? '' : String(W.goed[p.id]))))),
+      el('tfoot', {}, el('tr', {}, el('th', {}, 'Weggestemd'), D.map((v) => el('td', {}, v.uit.length ? rij(v.uit.map((x) => P(x)?.naam)) : 'niemand')), el('td', {}))))) : null,
+    el('p', { class: 'vleg' }, 'Rood is een echte wolf. De stem van een geest of van wie zich verstopte, telt alleen voor de beste speurneus.')];
 }
 
 // `naar(blad)` wisselt van pagina, `naar(null)` sluit het verslag.

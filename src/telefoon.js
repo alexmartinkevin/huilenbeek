@@ -25,7 +25,6 @@ const PLAAT = {
 };
 const KEER = ['', 'één keer', 'twee keer', 'drie keer'];
 
-const VERDENK = 'Alleen jij ziet dit. Heb je het goed, dan telt het mee voor de beste speurneus.';
 export class Telefoon {
   constructor(wortel, stuur, { bijNaam } = {}) { this.w = wortel; this.stuur = stuur; this.bijNaam = bijNaam; this.keus = []; this.st = null; this.status = 'verbinden'; this.gezienRol = false; this.teken(); this.tel = setInterval(() => this.klok(), 250); }
   zet(b) {
@@ -58,20 +57,20 @@ export class Telefoon {
     const i = el('input', { class: 'naam', maxlength: 14, placeholder: 'Je naam', value: this.naamNu ?? oud, autocomplete: 'given-name', 'aria-label': 'Je naam', oninput: () => { this.naamNu = i.value; zie(); } });
     const doe = () => { const n = i.value.trim(); if (!n) return i.focus(); if (this.fig == null) return; try { localStorage.setItem('hb-naam', n); } catch {} i.blur(); this.bijNaam?.(n); this.stuur({ soort: 'meedoen', naam: n, fig: this.fig }); };
     i.addEventListener('keydown', (e) => e.key === 'Enter' && i.blur());
-    // Is het poppetje intussen weg, dan moet je opnieuw kiezen.
+    // Is het karakter intussen weg, dan moet je opnieuw kiezen.
     if (this.bezet(b, this.fig)) this.fig = null;
-    const knop = el('button', { type: 'button', class: 'knop', onclick: doe }), zie = () => { knop.disabled = this.fig == null || !i.value.trim(); knop.textContent = !i.value.trim() ? 'Vul je naam in' : this.fig == null ? 'Kies een poppetje' : 'Ga het dorp in'; }; zie();
-    return el('main', {}, el('div', {}, el('h2', {}, 'Welkom in Huilenbeek'), el('p', { style: 'margin-top:8px' }, 'Wie kom jij hier spelen?')), i, el('h3', { style: 'font-size:28px' }, 'Kies je poppetje'), this.figuren(b, (n) => { this.fig = n; zie(); }), el('div', { class: 'voet' }, knop));
+    const knop = el('button', { type: 'button', class: 'knop', onclick: doe }), zie = () => { knop.disabled = this.fig == null || !i.value.trim(); knop.textContent = !i.value.trim() ? 'Vul je naam in' : this.fig == null ? 'Kies een karakter' : 'Ga het dorp in'; }; zie();
+    return el('main', {}, el('div', {}, el('h2', {}, 'Welkom in Huilenbeek'), el('p', { style: 'margin-top:8px' }, 'Wie kom jij hier spelen?')), i, el('h3', { style: 'font-size:28px' }, 'Kies je karakter'), this.figuren(b, (n) => { this.fig = n; zie(); }), el('div', { class: 'voet' }, knop));
   }
-  // Heeft een ander mens dit poppetje al? Een computerspeler geeft het zijne weg.
+  // Heeft een ander mens dit karakter al? Een computerspeler geeft het zijne weg.
   bezet(b, n) { return n == null ? null : b.spelers.find((p) => p.fig === n && !p.bot && p.id !== b.ik?.id) || null; }
   figuren(b, kies) {
-    const r = el('div', { class: 'raster vier figuren', role: 'radiogroup', 'aria-label': 'Kies je poppetje' }, KLEUREN.map((k, n) => { const wie = this.bezet(b, n); return el('button', { type: 'button', role: 'radio', k, disabled: !!wie, class: this.fig === n ? 'gekozen' : null, 'aria-checked': String(this.fig === n), 'aria-label': `Poppetje ${KLEURNAAM[n].toLowerCase()}${wie ? `, al gekozen door ${wie.naam}` : ''}`, onclick: (e) => { [...r.children].forEach((x) => { const a = x === e.currentTarget; x.classList.toggle('gekozen', a); x.setAttribute('aria-checked', String(a)); }); kies(n); } }, pop({ fig: n, kleur: k }), wie ? el('small', {}, wie.naam) : null); })); return r;
+    const r = el('div', { class: 'raster vier figuren', role: 'radiogroup', 'aria-label': 'Kies je karakter' }, KLEUREN.map((k, n) => { const wie = this.bezet(b, n); return el('button', { type: 'button', role: 'radio', k, disabled: !!wie, class: this.fig === n ? 'gekozen' : null, 'aria-checked': String(this.fig === n), 'aria-label': `Karakter ${KLEURNAAM[n].toLowerCase()}${wie ? `, al gekozen door ${wie.naam}` : ''}`, onclick: (e) => { [...r.children].forEach((x) => { const a = x === e.currentTarget; x.classList.toggle('gekozen', a); x.setAttribute('aria-checked', String(a)); }); kies(n); } }, pop({ fig: n, kleur: k }), wie ? el('small', {}, wie.naam) : null); })); return r;
   }
-  // In de lobby mag je nog van poppetje wisselen.
+  // In de lobby mag je nog van karakter wisselen.
   figuurkeuze(b) {
     const dicht = () => { this.figOpen = false; this.teken(); }; this.fig = this.p(b.ik.id).fig;
-    return el('div', { class: 'blad figuurblad' }, el('h2', {}, 'Kies je poppetje'), this.figuren(b, (n) => { this.stuur({ soort: 'meedoen', fig: n }); dicht(); }), el('button', { class: 'knop stil', onclick: dicht }, 'Terug'));
+    return el('div', { class: 'blad figuurblad' }, el('h2', {}, 'Kies je karakter'), this.figuren(b, (n) => { this.stuur({ soort: 'meedoen', fig: n }); dicht(); }), el('button', { class: 'knop stil', onclick: dicht }, 'Terug'));
   }
   kop(b) {
     const p = this.p(b.ik.id); if (!p) return el('div');
@@ -102,7 +101,7 @@ export class Telefoon {
   f_lobby(b, ik) {
     const leider = b.leider === ik.id, n = b.spelers.length, S = b.samenstelling, m = el('main', {}, el('div', {}, el('h2', {}, 'Je woont in het dorp'), el('p', { style: 'margin-top:8px' }, leider ? 'Jij bent de spelleider. Start zodra iedereen er is.' : `${this.p(b.leider)?.naam || 'De spelleider'} start het spel.`)));
     if (b.opties.testen) m.append(el('p', { class: 'test' }, el('b', {}, 'Testpotje. '), leider ? 'Tik op een rol om die te kiezen. De anderen zien wel dat het een testpotje is, maar niet wie wat krijgt.' : 'De spelleider kan rollen kiezen en weet dus misschien wie jij bent.'));
-    m.append(el('button', { class: 'knop stil', onclick: () => { this.figOpen = true; this.teken(); } }, 'Ander poppetje kiezen'));
+    m.append(el('button', { class: 'knop stil', onclick: () => { this.figOpen = true; this.teken(); } }, 'Ander karakter kiezen'));
     m.append(el('ul', { class: 'lijst' }, b.spelers.map((p) => el('li', { k: p.kleur }, pop(p), el('span', {}, p.naam), el('small', {}, p.id === b.leider ? 'spelleider' : p.bot ? 'computer' : p.online ? '' : 'even weg'), ik.wensen ? el('button', { class: 'rolknop', onclick: () => { this.rolVoor = p.id; this.teken(); }, 'aria-label': `Rol van ${p.naam}: ${ik.wensen[p.id] ? ROLES[ik.wensen[p.id]].naam : 'door het lot'}` }, ik.wensen[p.id] ? ROLES[ik.wensen[p.id]].naam : 'Lot') : null, leider && p.id !== ik.id ? el('button', { onclick: () => this.stuur({ soort: 'leider', wat: 'weg', wie: p.id }), 'aria-label': `${p.naam} verwijderen` }, 'Weg') : null))));
     if (leider) {
       const O = b.opties, zet = (opties) => this.stuur({ soort: 'leider', wat: 'opties', opties }), tijden = (t, s, naam, P) => { const i = P.indexOf(O[naam]); return el('div', { class: 'optie' }, el('span', {}, t, el('small', {}, s)), stap(() => zet({ [naam]: P[Math.max(0, i - 1)] }), duur(O[naam]), () => zet({ [naam]: P[Math.min(P.length - 1, i + 1)] }))); }, stap = (min, t, plus) => el('div', { class: 'stap' }, el('button', { onclick: min, 'aria-label': 'Minder' }, '−'), el('b', {}, t), el('button', { onclick: plus, 'aria-label': 'Meer' }, '+'));
@@ -228,10 +227,6 @@ export class Telefoon {
       const T = { red: P.length > 1 ? 'Red één van hen' : `Red ${P[0] === ik.id ? 'jezelf' : naam(P[0])}`, gif: 'Geef iemand gif', niets: 'Doe vannacht niets' }, nu = this.knop ?? ik.keus?.[0], kies = (k) => { this.knop = k; const een = k !== 'gif' && lijstVan[k]?.length === 1; if (een) this.stuur({ soort: 'invoer', fase: b.fase.id, knop: k, doel: lijstVan[k][0] }); else if (k !== 'niets') this.keus = []; else this.stuur({ soort: 'invoer', fase: b.fase.id, knop: k }); this.teken(); };
       m.append(el('div', { class: 'keuzes' }, v.knoppen.map((k) => el('button', { type: 'button', class: nu === k ? 'gekozen' : null, 'aria-pressed': String(nu === k), onclick: () => kies(k) }, T[k]))));
       if (nu === 'gif' || lijstVan[nu]?.length > 1) { if (!this.keus.length && ik.keus?.[0] === nu) this.keus = [ik.keus[1]]; m.append(this.raster(b, { uit: lijstVan[nu] }, { kies: (id) => { this.keus = [id]; this.stuur({ soort: 'invoer', fase: b.fase.id, knop: nu, doel: id }); this.teken(); } })); }
-      // Ook de kruidenmenger zegt wie die verdenkt.
-      const vd = ik.verdacht; m.append(el('div', {}, el('h2', { style: 'font-size:26px' }, 'Wie verdenk jij op dit moment?'), el('p', { class: 'uitleg', style: 'margin-top:6px;min-height:0' }, VERDENK)), this.raster(b, { uit: v.verdenk }, { keus: vd ? [vd] : [], kies: (id) => { this.stuur({ soort: 'invoer', fase: b.fase.id, verdacht: id }); } }), this.weetNiet(vd === '-', () => this.stuur({ soort: 'invoer', fase: b.fase.id, verdacht: '-' })));
-    } else if (v.verdenk) {
-      this.keus = ik.keus || []; m.children[1].textContent = 'Wie verdenk jij op dit moment?'; m.append(el('p', { class: 'uitleg', style: 'min-height:0' }, VERDENK), this.raster(b, v, { kies: (id) => { this.stuur({ soort: 'invoer', fase: b.fase.id, keus: [id] }); this.teken(); } }), this.weetNiet(this.keus[0] === '-', () => this.stuur({ soort: 'invoer', fase: b.fase.id, niemand: true })));
     } else if (v.geest) {
       this.keus = ik.keus || []; const geen = this.keus[0] === '-';
       m.append(el('p', { class: 'uitleg', style: 'min-height:0' }, el('b', {}, 'Wie is volgens jou een wolf? '), 'Morgenochtend zit jouw raaf daar op het dak. Niemand weet dat hij van jou komt.'), this.raster(b, v, { kies: (id) => { this.stuur({ soort: 'invoer', fase: b.fase.id, keus: [id] }); this.teken(); } }), el('button', { type: 'button', class: 'knop stil', disabled: geen, onclick: () => this.stuur({ soort: 'invoer', fase: b.fase.id, niemand: true }) }, geen ? 'Je stuurt geen raaf' : 'Stuur geen raaf'));
@@ -245,7 +240,6 @@ export class Telefoon {
     const wie = this.p(b.burgemeester)?.naam || 'De burgemeester', m = this.briefje(b, ik); if (!m) return ik.leeft ? this.kijk(`${wie} leest een stembriefje`, 'Daarna gaan jullie praten.') : this.dood(b, ik);
     m.prepend(this.rest()); m.append(el('div', { class: 'voet' }, el('button', { class: 'knop', 'data-gezien': true, disabled: ik.klaar || this.briefGezien !== b.fase.id, onclick: () => this.stuur({ soort: 'invoer', fase: b.fase.id, klaar: true }) }, 'Gezien'))); return m;
   }
-  weetNiet(aan, tik) { return el('button', { type: 'button', class: 'knop stil', disabled: aan, onclick: tik }, aan ? 'Je weet het nog niet' : 'Ik weet het nog niet'); }
   f_ochtend(b, ik) { return ik.leeft ? el('main', {}, el('div', { class: 'midden' }, el('h2', {}, 'De zon komt op'), el('p', {}, 'Kijk naar de tv. Vertel straks wat je zag, of juist niet.')), this.boekje(b, ik)) : this.dood(b, ik); }
   f_dag(b, ik) {
     if (!ik.leeft) return this.dood(b, ik); const l = b.spelers.filter((p) => p.leeft).length, kl = b.klaar.length, leider = b.leider === ik.id;
@@ -264,7 +258,7 @@ export class Telefoon {
     // De spelleider bladert ook op de tv mee.
     const naar = (blad) => { this.verslagBlad = blad; if (b.leider === ik.id) this.stuur({ soort: 'leider', wat: 'blad', blad }); this.teken(); scrollTo?.(0, 0); };
     if (this.verslagBlad != null) return el('main', {}, verslag(b, this.verslagBlad, naar));
-    const alles = el('button', { class: 'knop stil', onclick: () => naar(b.verslag?.[0]?.ronde ?? 'stem') }, 'Bekijk alle nachten en stemmen');
+    const alles = el('button', { class: 'knop stil', onclick: () => naar(b.verslag?.[0]?.ronde ?? 'stem') }, 'Bekijk nachten, stemmen en prijzen');
     return el('main', {}, el('div', {}, el('h2', {}, won ? 'Je hebt gewonnen!' : 'Je hebt verloren'), el('p', { style: 'margin-top:8px' }, t + '.')), el('ul', { class: 'lijst' }, b.spelers.map((p) => el('li', { k: p.kleur }, pop(p), el('span', {}, p.naam), el('small', {}, ROLES[p.rol]?.naam || '')))), alles, b.leider === ik.id ? el('div', { class: 'voet' }, el('button', { class: 'knop', onclick: () => this.stuur({ soort: 'leider', wat: 'opnieuw' }) }, 'Nog een potje')) : el('p', { class: 'staat' }, `${this.p(b.leider)?.naam || 'De spelleider'} zet het volgende potje klaar.`));
   }
   menu(b) {
