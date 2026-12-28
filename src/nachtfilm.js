@@ -2,6 +2,8 @@ import { ROLES } from './roles.js';
 // De nacht zoals jij hem zag, op je eigen telefoon. Altijd één beeld van gelijke lengte, zonder geluid en
 // ongeveer even licht, zodat een buur er niets aan ziet. De beelden komen uit het echte 3D-dorp.
 export const DUUR = 5;
+// Wie je beschermde of wat je op slot deed, weet je zelf al. Dat staat alleen in je notities, niet onder het beeld.
+const STIL = ['licht', 'slot'];
 
 // Maakt van de notities van één nacht precies één beeld. `huis` is het id van een bewoner, of 'toren'.
 export function scene({ notities: N, ik, geest, roedel = 1 }) {
@@ -16,7 +18,7 @@ export function scene({ notities: N, ik, geest, roedel = 1 }) {
   if (langs || wolf || verstopt) return { beeld: 'kijk', huis: langs?.plek ?? basis, bij: [...(verstopt ? [] : [mij]), ...(samen ? [samen.wie] : []), ...(langs?.wie || [])], wolf, donker: verstopt && !langs };
   if (heb('opslot')) return { beeld: 'opslot', huis: mij };
   if (heb('dicht')) return { beeld: 'dicht', huis: heb('dicht').wie };
-  return { beeld: heb('thuis') && !heb('licht') && !heb('slot') ? 'bed' : 'droom', huis: basis, met: samen?.wie };
+  return { beeld: 'kijk', huis: basis, bij: [mij, ...(samen ? [samen.wie] : [])] };
 }
 
 const maak = (t, k, x) => { const e = document.createElement(t); if (k) e.className = k; if (x) e.textContent = x; return e; };
@@ -40,7 +42,7 @@ export class Nachtfilm {
   // De film loopt op de klok, niet op het aantal beeldjes: zo duurt hij op elke telefoon even lang.
   beeld(dt) {
     this.t = Math.min(DUUR, this.t + dt); if (this.t >= DUUR) this.klaar = true;
-    if (this.t > 0.9 && !this.gezet) { this.gezet = 1; this.regels.replaceChildren(...this.o.notities.map((r) => [this.o.zin(r)]).concat(this.o.eerst.map((t) => [t, 'sterk'])).map(([t, k]) => maak('p', k, t))); }
+    if (this.t > 0.9 && !this.gezet) { this.gezet = 1; this.regels.replaceChildren(...this.o.notities.filter((r) => !STIL.includes(r.k)).map((r) => [this.o.zin(r)]).concat(this.o.eerst.map((t) => [t, 'sterk'])).map(([t, k]) => maak('p', k, t))); }
     if (!toneel || !this.v?.contains(toneel.canvas)) return;
     if (this.nu < 0) { this.nu = 0; toneel.begin(this.S, this.o); this.namen.replaceChildren(); }
     toneel.stap(dt, this.t, this.klaar); this.zetNamen(this.t);

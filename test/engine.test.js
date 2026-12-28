@@ -54,7 +54,7 @@ test('duizend botpotjes lopen allemaal af, met kloppende zinnen en filmpjes', ()
           const N = p.notities.filter((x) => x.ronde === s.s.ronde); assert.ok(N.length, `${p.rol} zag niets`);
           for (const x of N) assert.ok(zin(x, naam) && !/undefined|\?/.test(zin(x, naam)), `${x.k}: ${zin(x, naam)}`);
           for (const x of p.zeg || []) if (p.leeft) assert.ok(hardop(x, naam) && !/undefined/.test(hardop(x, naam)), x.k);
-          const f = scene({ notities: N, ik: p, geest: !p.leeft, roedel: 2 }); assert.ok(['kijk', 'bed', 'droom', 'dicht', 'opslot', 'sterren', 'maan'].includes(f.beeld)); assert.ok(f.huis || f.wie); assert.ok(!f.bij || f.bij.every((x) => s.speler(x)));
+          const f = scene({ notities: N, ik: p, geest: !p.leeft, roedel: 2 }); assert.ok(['kijk', 'dicht', 'opslot', 'sterren', 'maan'].includes(f.beeld)); assert.ok(f.huis || f.wie); assert.ok(!f.bij || f.bij.every((x) => s.speler(x)));
         }
       }
       for (const p of s.s.spelers) { const m = botZet(s, p.id, rng); if (m) assert.ok(s.invoer(p.id, m), `${p.rol} ${JSON.stringify(m)}`); }
@@ -122,7 +122,7 @@ test('wolven kunnen pas op Klaar als ze allemaal hetzelfde kiezen, en daarna sta
 test('wie thuis slaapt ziet bezoek en wolven, en ziet hetzelfde of die nu beschermd is of niet', () => {
   const kies = { p0: ['jacht', 'p2'], p3: ['bezoek', 'p2'] }, beeld = (g, id) => scene({ notities: g.s.speler(id).notities, ik: { id } }), G = [1, 2, 3].map(() => potje(W, B, D, D, D, D));
   nacht(G[0], { kies }); nacht(G[1], { kies: { ...kies, p1: ['licht', 'p2'] } }); nacht(G[2], { kies: { ...kies, p2: ['wakker'] } }); assert.deepEqual(beeld(G[0], 'p2'), beeld(G[1], 'p2')); assert.deepEqual(soorten(G[0].s, 'p2'), soorten(G[1].s, 'p2')); { const g = potje(W, K, D, D, D, D); nacht(g, { kies: { p0: ['jacht', 'p1'] }, brouw: { p1: { knop: 'red', doel: 'p1' } } }); assert.deepEqual(Object.keys(nota(g.s, 'p1', 'wolfin')).sort(), ['k', 'ronde'], 'niemand leest vooraf hoe het afloopt'); assert.ok(g.s.speler('p1').leeft); }
-  assert.deepEqual(beeld(G[0], 'p2').bij, ['p2', 'p3'], 'je staat er zelf bij'); assert.deepEqual(beeld(G[2], 'p2').bij, ['p3'], 'verstopt niet'); assert.ok(G.every((g) => beeld(g, 'p2').wolf)); assert.equal(beeld(G[0], 'p4').beeld, 'bed');
+  assert.deepEqual(beeld(G[0], 'p2').bij, ['p2', 'p3'], 'je staat er zelf bij'); assert.deepEqual(beeld(G[2], 'p2').bij, ['p3'], 'verstopt niet'); assert.ok(G.every((g) => beeld(g, 'p2').wolf)); assert.deepEqual(beeld(G[0], 'p4'), { beeld: 'kijk', huis: 'p4', bij: ['p4'] }, 'alleen thuis');
 });
 test('huizen van doden zijn voor niemand te kiezen', () => {
   const g = potje(W, Z, B, M, D, D, D, D), { s } = g; sterf(s, 'p6', 'p7'); naarKies(g);

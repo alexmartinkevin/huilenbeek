@@ -36,9 +36,9 @@ export class Nachtbeeld {
   // Een pop die in een kamer stond, gaat terug naar het dorp. Elk huis weer op zijn eigen plek.
   opruimen() {
     const w = this.w; w.allesBinnen(); this.lampen.forEach((l) => l.removeFromParent()); this.slot.visible = false; w.beeld.g.visible = false; w.extra.intensity = 0; w.schud = 0; w.tijdNu = 'nacht'; w.lucht.meng('nacht', 'nacht', 0); w.scherm.bloed = 0; w.kerk.groep.visible = w.toren.groep.visible = true;
-    for (const q of w.poppen.values()) { w.scene.add(q.pop.g); q.pop.g.scale.setScalar(1); q.pop.g.rotation.set(0, 0, 0); q.pop.slaapt = false; q.pop.doe(null, w.t); const P = PLEKKEN[q.plek]; q.huis.groep.position.set(P.x, P.y - 0.1, P.z); q.huis.groep.rotation.y = P.draai; q.huis.groep.visible = true; q.huis.zetLicht(0.85, true); }
+    for (const q of w.poppen.values()) { w.scene.add(q.pop.g); q.pop.g.scale.setScalar(1); q.pop.g.rotation.set(0, 0, 0); q.pop.doe(null, w.t); const P = PLEKKEN[q.plek]; q.huis.groep.position.set(P.x, P.y - 0.1, P.z); q.huis.groep.rotation.y = P.draai; q.huis.groep.visible = true; q.huis.zetLicht(0.85, true); }
     for (const s of this.spoken.values()) s.g.visible = false; for (const f of w.wolven) { w.scene.add(f.g); f.g.visible = false; f.loop = 0; f.g.scale.setScalar(1.1); f.zetHuil(0); f.zetZit(0); }
-    this.wijs = []; this.zs?.forEach((o) => (o.visible = false)); this.binnen = false; this.maan.set(-0.25, 0.142, -1).normalize();
+    this.wijs = []; this.binnen = false; this.maan.set(-0.25, 0.142, -1).normalize();
   }
   // Zet het huis van iemand op de mooiste plek van het dorp, met de maan erboven. Geeft de plek van de deur.
   zetHuis(id, licht) {
@@ -117,17 +117,5 @@ export class Nachtbeeld {
       for (const q of L) { if (bang && !q.bang) { q.pop.doe('schrik', w.t); q.bang = 1; } if (t < 1) q.bang = q.groet = 0; if (!s.wolven && !f && !s.geest && t > 1.5 && !q.groet && q !== this.mij) { q.groet = 1; if (i0(L, q)) q.pop.doe('zwaai', w.t); } q.pop.blik = Math.sin(w.t * 0.7 + q.plek) * 0.25; }
       const h2 = vol ? 0.9 : 0, v2 = vol ? 0.6 : 0; this.rijd([[-0.35, 2.5 + h2, 8.2 + v2], [0, 1.75 - v2 * 0.4, -1]], [[-0.15, 2.45 + h2, 6.9 + v2], [0, 1.6 - v2 * 0.4, -1]], zacht(k), [51]);
     };
-  }
-  // Je ligt in bed. De deken gaat rustig op en neer en het haardvuur dooft.
-  b_bed(s) { return this.slaap(s, 1); }
-  b_droom(s) { return this.slaap(s, 0); }
-  slaap(s, vuur) {
-    const q = this.mij, h = this.pop(s.met) || q, b = this.k.bed; this.naarBinnen({ kleur: (this.pop(s.huis) || q).kleur, vuur: vuur ? 0.8 : 0.3, lamp: 0.42 }); this.k.voor.position.set(b.x - 1.5, 2.3, b.z + 1.5); const g = q.pop.g; this.k.s.add(g); g.visible = true; q.loop = 0; if (h !== q) { this.k.s.add(h.pop.g); h.pop.g.visible = true; }
-    const lig = (p, dx) => { p.g.scale.setScalar(0.92); p.g.rotation.set(-Math.PI / 2 + 0.2, 0, 0); p.g.position.set(b.x + dx, 0.6, b.z + 1.42); p.blik = 0; p.slaapt = true; };
-    return (t, k) => { lig(q.pop, h !== q ? 0.3 : 0); if (h !== q) lig(h.pop, -0.3); if (vuur && t > 1.6) this.k.dim(0.2); this.zzz(t); if (vuur) this.rijd([[-1.5, 2.7, 4.8], [1.15, 1.0, -2]], [[-0.7, 2.5, 3.0], [1.75, 0.85, -2]], zacht(k), [54, 52]); else this.rijd([[0.3, 2.9, 0.9], [2.2, 0.75, -2.7]], [[-0.1, 3.1, 1.9], [1.9, 1.1, -2.8]], zacht(k), [56]); };
-  }
-  zzz(t) {
-    this.zs ||= [0, 1, 2].map(() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.font = '700 52px Lees, sans-serif'; x.textAlign = 'center'; x.fillStyle = '#e6edff'; x.fillText('z', 32, 46); const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); this.k.s.add(s); return s; });
-    const b = this.k.bed; this.zs.forEach((s, i) => { const u = (t * 0.33 + i / 3) % 1; s.visible = t >= 0; s.position.set(b.x - 0.2 - u * 0.5 + Math.sin(u * 7) * 0.12, 1.45 + u * 1.5, b.z + 0.2); s.scale.setScalar(0.16 + u * 0.26); s.material.opacity = Math.sin(u * Math.PI) * 0.85; });
   }
 }
