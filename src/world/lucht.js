@@ -1,6 +1,6 @@
 // Hemel, maan, wolken, water, mist en de kleuren van dag en nacht.
 import * as THREE from 'three';
-import { gloedTex, maakRng, lerp, fbm } from './util.js';
+import { gloedTex, maakRng, lerp, fbm, klem } from './util.js';
 import { beekZ } from './land.js';
 
 const K = (s) => new THREE.Color(s);
@@ -9,7 +9,7 @@ export const TIJDEN = {
   nacht: { boven: K('#0a1236'), midden: K('#26397a'), onder: K('#5b6cae'), mist: K('#26356e'), mistd: 0.0088, licht: K('#9db8ff'), sterk: 2.5, hemel: K('#4a63b8'), bodem: K('#2b2a4a'), omg: 1.35, rand: K('#2a3f8a'), nacht: 1, zon: [-32, 44, 16], water: K('#16265c'), glans: K('#c7d8ff'), bel: 1.12, laag: 0 },
   rood: { boven: K('#160a22'), midden: K('#4a1c3c'), onder: K('#8a3548'), mist: K('#40203c'), mistd: 0.0102, licht: K('#ff9a86'), sterk: 2.1, hemel: K('#7a4470'), bodem: K('#33203a'), omg: 1.2, rand: K('#8a2f3f'), nacht: 1, zon: [-32, 44, 16], water: K('#33183c'), glans: K('#ff9c8a'), bel: 1.12, laag: 0 },
   dageraad: { boven: K('#2f62b8'), midden: K('#ee8f92'), onder: K('#ffc46a'), mist: K('#b98a9c'), mistd: 0.0058, licht: K('#ffb06a'), sterk: 3.5, hemel: K('#8f97ea'), bodem: K('#7a4f5c'), omg: 1.45, rand: K('#ff9a5c'), nacht: 0.12, zon: [34, 20, 30], water: K('#6b6fae'), glans: K('#ffd29a'), bel: 1.06, laag: 1 },
-  dag: { boven: K('#1261c9'), midden: K('#5fb2f2'), onder: K('#d8efff'), mist: K('#79aee0'), mistd: 0.0042, licht: K('#ffd58a'), sterk: 4.0, hemel: K('#7fb0ff'), bodem: K('#6f7a3c'), omg: 1.1, rand: K('#8fb4d8'), nacht: 0, zon: [-20, 38, 34], water: K('#2f86b8'), glans: K('#ffffff'), bel: 1.0, laag: 0 },
+  dag: { boven: K('#0a5fdc'), midden: K('#3fa2f7'), onder: K('#c4e6ff'), mist: K('#86c0f0'), mistd: 0.0034, licht: K('#ffe2a8'), sterk: 4.3, hemel: K('#7fb0ff'), bodem: K('#6f7a3c'), omg: 1.1, rand: K('#8fb4d8'), nacht: 0, zon: [-20, 38, 34], water: K('#2f86b8'), glans: K('#ffffff'), bel: 1.0, laag: 0 },
   schemer: { boven: K('#22356f'), midden: K('#8a6a94'), onder: K('#ffb070'), mist: K('#6f5f86'), mistd: 0.0078, licht: K('#ffab70'), sterk: 3.2, hemel: K('#8d93cc'), bodem: K('#5f4a50'), omg: 1.35, rand: K('#a8604f'), nacht: 0.5, zon: [-46, 15, 18], water: K('#5a4a78'), glans: K('#ffb98a'), bel: 1.05, laag: 0 },
 };
 const RUIS = `
@@ -22,11 +22,11 @@ export const MAAN = new THREE.Vector3(-0.25, 0.142, -1).normalize();
 export const OCHTENDZON = new THREE.Vector3(0.17, 0.115, -1).normalize();
 
 export function maakLucht(scene) {
-  const u = { boven: { value: K('#000') }, midden: { value: K('#000') }, onder: { value: K('#000') }, nacht: { value: 1 }, t: { value: 0 }, maan: { value: MAAN.clone() }, maankl: { value: K('#fff2d0') }, bloed: { value: 0 }, oog: { value: 0 }, zon: { value: new THREE.Vector3() }, laag: { value: 0 }, zl: { value: OCHTENDZON.clone() } };
+  const u = { boven: { value: K('#000') }, midden: { value: K('#000') }, onder: { value: K('#000') }, nacht: { value: 1 }, t: { value: 0 }, maan: { value: MAAN.clone() }, maankl: { value: K('#fff2d0') }, bloed: { value: 0 }, oog: { value: 0 }, zon: { value: new THREE.Vector3() }, laag: { value: 0 }, zl: { value: OCHTENDZON.clone() }, zd: { value: OCHTENDZON.clone() }, dz: { value: 0 } };
   const koepel = new THREE.Mesh(new THREE.SphereGeometry(320, 40, 24), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false, uniforms: u,
     vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: `varying vec3 d; uniform vec3 boven,midden,onder,maan,maankl,zon,zl; uniform float nacht,t,bloed,laag; ${RUIS}
+    fragmentShader: `varying vec3 d; uniform vec3 boven,midden,onder,maan,maankl,zon,zl,zd; uniform float nacht,t,bloed,laag,dz; ${RUIS}
     void main(){
       vec3 n=normalize(d); float y=n.y; vec2 az=vec2(atan(n.x,-n.z),asin(clamp(y,-1.,1.)));
       vec3 c=mix(onder,midden,smoothstep(-.02,.2,y)); c=mix(c,boven,smoothstep(.14,.62,y));
@@ -51,6 +51,8 @@ export function maakLucht(scene) {
       float za=max(dot(n,normalize(zon)),0.); c+=(1.-zicht)*(1.-laag)*vec3(1.,.8,.5)*(pow(za,60.)*.5+pow(za,6.)*.2);
       // de lage ochtendzon: een grote warme schijf met een gloed over de halve hemel
       float zm=acos(clamp(dot(n,zl),-1.,1.)); c+=laag*(vec3(1.,.62,.28)*exp(-max(zm-.055,0.)*5.)*.3+vec3(1.,.76,.42)*exp(-max(zm-.055,0.)*24.)*.35); c=mix(c,vec3(1.,.93,.74)*1.12,laag*smoothstep(.058,.054,zm));
+      // de zon overdag, die 's avonds oranje wordt en achter de bergen zakt
+      if(dz>.01){ float zq=acos(clamp(dot(n,zd),-1.,1.)), hg=smoothstep(.11,.16,zd.y); vec3 zk=mix(vec3(1.,.5,.2),vec3(1.,.95,.74),hg); c+=dz*zk*(exp(-max(zq-.046,0.)*4.5)*mix(.34,.2,hg)+exp(-max(zq-.046,0.)*22.)*.42); c=mix(c,zk*1.18,dz*smoothstep(.05,.046,zq)); }
       // stapelwolken overdag: volle toppen, blauwe buiken
       float dg=(1.-smoothstep(0.,.35,nacht))*(1.-laag*.55); if(dg>.01){ vec2 cp=vec2(az.x*2.6+t*.008,y*6.2); float k0=fb(cp+fb(cp*2.1)*.55), k1=fb(cp+vec2(-.16,.3)+fb((cp+vec2(-.16,.3))*2.1)*.55); float cm=smoothstep(.385,.45,k0-abs(y-.19)*.34)*smoothstep(.03,.1,y); vec3 ck=mix(mix(midden,vec3(.72,.8,.95),.65),mix(vec3(1.),onder,laag*.7)*1.06,smoothstep(-.07,.13,k0-k1)); c=mix(c,ck,cm*dg*.95); }
       // wolkenslierten, aan de maankant verlicht
@@ -112,7 +114,7 @@ export function maakLucht(scene) {
     nu, zon, hemel, water, u,
     meng(a, b, t) { const A = TIJDEN[a], B = TIJDEN[b]; for (const k in A) { if (A[k].isColor) nu[k].copy(A[k]).lerp(B[k], t); else if (Array.isArray(A[k])) A[k].forEach((v, i) => (nu[k][i] = lerp(v, B[k][i], t))); else nu[k] = lerp(A[k], B[k], t); } },
     pas(scene, t, renderer, rand) {
-      u.boven.value.copy(nu.boven); u.midden.value.copy(nu.midden); u.onder.value.copy(nu.onder); u.nacht.value = nu.nacht; u.laag.value = nu.laag; u.t.value = t; u.zon.value.set(...nu.zon);
+      u.boven.value.copy(nu.boven); u.midden.value.copy(nu.midden); u.onder.value.copy(nu.onder); u.nacht.value = nu.nacht; u.laag.value = nu.laag; u.t.value = t; u.zon.value.set(...nu.zon); u.dz.value = (1 - nu.laag) * klem((0.98 - nu.nacht) * 4);
       ruggen.forEach((m, i) => { m.uniforms.a.value.copy(nu.mist).lerp(nu.midden, 0.18 + i * 0.27).multiplyScalar(0.72 + i * 0.13); m.uniforms.b.value.copy(nu.mist).lerp(nu.onder, 0.35 + i * 0.15); });
       zon.color.copy(nu.licht); zon.intensity = nu.sterk; zon.position.set(...nu.zon); zon.target.position.set(0, 0, -4);
       hemel.color.copy(nu.hemel); hemel.groundColor.copy(nu.bodem); hemel.intensity = nu.omg;

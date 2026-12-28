@@ -195,14 +195,10 @@ export function maakHuis(nr, kleur) {
   const gl = gloedSprite('#ffa040', 2.6); gl.position.set(lx, 1.7, lz + 0.15); g.add(gl);
   const gr = gloedSprite('#ff9030', 5.5); gr.position.set(-kant * w * 0.2, 1.6, vz + 0.6); g.add(gr);
 
-  // klauwsporen, alleen te zien na een bezoek van de wolven
-  const kb = new Bouwer(rng), klauw = (x, y, l) => { for (let i = 0; i < 4; i++) { const n = 5; for (let j = 0; j < n; j++) { const a = [x + i * 0.2 - j * 0.09, y - (j * l) / n - (i % 2) * 0.1], c = [x + i * 0.2 - (j + 1) * 0.09, y - ((j + 1) * l) / n - (i % 2) * 0.1]; kb.balk([a[0], a[1], vz + 0.12], [c[0], c[1], vz + 0.12], 0.075 * Math.sin(((j + 0.7) / (n + 0.4)) * Math.PI) + 0.015, '#1a0f0e', { dik2: 0.03 }); } } };
-  klauw(-kant * w * 0.12, 2.55, 1.5); klauw(dx - 0.2 + kant * 0.75, 1.5, 0.95); kb.vervorm((v) => buig(v)); const klauwen = kb.mesh(VERF, { schaduw: false }); klauwen.visible = false; g.add(klauwen);
-
   const P = PLEKKEN[nr]; g.position.set(P.x, P.y - 0.1, P.z); g.rotation.y = P.draai;
   g.updateMatrixWorld(true);
   const voor = g.localToWorld(new THREE.Vector3(dx, 0, front + 1.7)), drempel = g.localToWorld(new THREE.Vector3(dx, 0, front + 0.3)), binnen = g.localToWorld(new THREE.Vector3(dx, 0, front - 1));
-  let doel = 1, nu = 0, groei = 0, dd = 0, dn = 0, stuk = false;
+  let doel = 1, nu = 0, groei = 0, dd = 0, dn = 0;
   return {
     nr, groep: g, hoog: H, front, voor, drempel, binnen, deur,
     rook: () => g.localToWorld(rook.clone()),
@@ -210,12 +206,10 @@ export function maakHuis(nr, kleur) {
     zetDeur(open) { dd = open ? 1 : 0; },
     zetGroei(v) { groei = v; const k = Math.max(0.001, v); g.scale.set(k < 1 ? lerp(0.6, 1, terugveer(klem(k))) : 1, terugveer(klem(k)) || 0.001, k < 1 ? lerp(0.6, 1, terugveer(klem(k))) : 1); g.visible = v > 0.01; },
     get groei() { return groei; },
-    // Kapotte deur en krassen na een bezoek van de wolven.
-    breek(aan) { stuk = aan; klauwen.visible = aan; deur.rotation.z = aan ? 0.22 : 0; deur.position.y = aan ? 0.12 : 0.22; },
     tik(dt, t, nacht) {
-      nu += (doel - nu) * Math.min(1, dt * 2.2); dn += ((stuk ? 0.55 : dd) - dn) * Math.min(1, dt * 7);
+      nu += (doel - nu) * Math.min(1, dt * 2.2); dn += (dd - dn) * Math.min(1, dt * 7);
       const fl = 1 + 0.05 * Math.sin(t * 7 + nr * 3) + 0.03 * Math.sin(t * 17.3 + nr);
-      aan.value = klem(nu * 1.6); licht.value = nu * fl * lerp(0.3, 1.5, nacht); deur.rotation.y = -dn * 1.9;
+      aan.value = klem(nu * 1.6) * lerp(0.3, 1, klem(nacht * 2)); licht.value = nu * fl * lerp(0.02, 1.5, nacht); deur.rotation.y = -dn * 1.9;
       plas.material.opacity = nu * 0.42 * nacht * fl; gl.material.opacity = nu * nacht * 0.75 * fl; gr.material.opacity = nu * nacht * 0.4 * fl;
     },
   };

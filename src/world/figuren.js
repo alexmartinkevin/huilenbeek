@@ -101,16 +101,14 @@ export function maakWolf(schaal = 1.15) {
 
 // Het verhoogje waarop het dorp zijn burgemeester kiest: ronde treden, een rode loper en twee vaandels.
 export function maakPodium() {
-  const g = new THREE.Group(), b = new Bouwer(maakRng(77)), doek = [];
+  const g = new THREE.Group(), b = new Bouwer(maakRng(77));
   b.buis(2.05, 2.15, 0.26, '#7a5236', { p: [0, 0.13, 0], z: 24, v: 0.06 }); b.buis(1.5, 1.6, 0.3, '#94653f', { p: [0, 0.4, 0], z: 24, v: 0.06 }); for (const [r, y] of [[2.08, 0.26], [1.53, 0.55]]) b.voeg(new THREE.TorusGeometry(r, 0.05, 5, 32), '#e0b04a', { p: [0, y, 0], r: [Math.PI / 2, 0, 0], g: 0.12 });
   b.buis(1.12, 1.12, 0.03, '#b3262e', { p: [0, 0.565, 0], z: 24, v: 0.03 }); b.doos(0.95, 0.03, 0.62, '#b3262e', { p: [0, 0.565, 1.24] }); b.doos(0.95, 0.31, 0.03, '#a02028', { p: [0, 0.41, 1.6] }); b.doos(0.95, 0.03, 0.55, '#b3262e', { p: [0, 0.275, 1.86] }); b.doos(0.95, 0.27, 0.03, '#a02028', { p: [0, 0.13, 2.15] });
-  for (const k of [-1, 1]) { b.balk([k * 1.95, 0.1, -0.5], [k * 1.95, 3.2, -0.5], 0.09, '#5b3d29', { rond: true }); b.bol(0.14, '#ffd766', { p: [k * 1.95, 3.3, -0.5], d: 2, g: 0.5 }); b.balk([k * 1.95 - 0.36, 2.95, -0.42], [k * 1.95 + 0.36, 2.95, -0.42], 0.06, '#e0b04a', { rond: true });
-    const v = new Bouwer(maakRng(78)); v.voeg(new THREE.PlaneGeometry(0.86, 2, 4, 10), '#a3222b', { v: 0.03 }); v.voeg(new THREE.CircleGeometry(0.27, 20), '#ffd766', { p: [0, 0.3, 0.02], g: 0.35, v: 0 }); v.voeg(new THREE.CircleGeometry(0.21, 20), '#a3222b', { p: [0.1, 0.36, 0.03], v: 0 }); for (const x of [-0.4, 0.4]) v.doos(0.045, 2, 0.02, '#e0b04a', { p: [x, 0, 0.01], g: 0.15 }); v.voeg(new THREE.ConeGeometry(0.43, 0.42, 2), '#a3222b', { p: [0, -1.2, 0], r: [Math.PI, 0, 0], s: [1, 1, 0.03] }); const m = v.mesh(), a = new THREE.Group(); m.position.y = -1; a.add(m); a.scale.setScalar(0.72); a.position.set(k * 1.95, 2.94, -0.36); g.add(a); doek.push(a); }
-  g.add(b.mesh()); g.visible = false; return { g, tik(t) { doek.forEach((d, i) => { d.rotation.x = Math.sin(t * 1.3 + i) * 0.05 - 0.02; d.rotation.z = Math.sin(t * 0.9 + i * 2) * 0.025; }); } };
+  g.add(b.mesh()); g.visible = false; return { g };
 }
 // Een bewoner als doorschijnende geest: zelfde hoed en kleur, met een lichtrand en zonder voeten.
-// Raaf die een geest stuurt: groot genoeg om op een dak te herkennen. `open` = 1 vliegt, 0 zit.
-export function maakRaaf(schaal = 1.9, nr = 0) {
+// Raaf die een geest stuurt: klein en rustig op het dak. `open` = 1 vliegt, 0 zit.
+export function maakRaaf(schaal = 0.95, nr = 0) {
   const g = new THREE.Group(), lijf = new THREE.Group(), kop = new THREE.Group(), b = new Bouwer(maakRng(40 + nr)), h = new Bouwer(maakRng(50 + nr)), Z = '#2c3458', Z2 = '#465594', Z3 = '#1f2540', bol = (w, kl, p, m) => w.voeg(new THREE.SphereGeometry(1, 11, 8), kl, { p, s: m, v: 0.06 });
   bol(b, Z, [0, 0, 0], [0.21, 0.22, 0.4]); bol(b, Z2, [0, -0.05, 0.17], [0.17, 0.18, 0.22]); for (let i = -2; i <= 2; i++) b.doos(0.1, 0.03, 0.46, i % 2 ? Z2 : Z3, { p: [i * 0.06, 0.02, -0.52 + Math.abs(i) * 0.05], r: [0.1, i * 0.12, 0] });
   for (let i = 0; i < 5; i++) b.voeg(new THREE.ConeGeometry(0.05, 0.17, 4), Z3, { p: [(i - 2) * 0.06, -0.02 - (i % 2) * 0.05, 0.33], r: [2.7, 0, (i - 2) * 0.15] });

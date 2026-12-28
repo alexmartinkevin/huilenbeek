@@ -47,8 +47,8 @@ const BODEM = `
   diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * mix(vec3(.62, .74, .62), vec3(1.35, 1.32, 1.02), b2), ver * gr);
   diffuseColor.rgb *= 1. + (k - .5) * .34 * ver * (1. - gr);
   vec2 c = floor(q * 1.9), f = fract(q * 1.9) - .5; float h = bh(c), an = h * 40.; vec2 o = (vec2(bh(c + 7.), bh(c + 13.)) - .5) * .5; f = mat2(cos(an), -sin(an), sin(an), cos(an)) * (f - o);
-  float blad = smoothstep(.02, -.02, abs(f.x) * 1.9 + f.y * f.y * 6. - .11) * step(.74, h) * ver;
-  diffuseColor.rgb = mix(diffuseColor.rgb, h > .92 ? vec3(.62, .2, .06) : h > .83 ? vec3(.74, .4, .07) : vec3(.42, .13, .05), blad * .85); }`;
+  float blad = smoothstep(.02, -.02, abs(f.x) * 1.9 + f.y * f.y * 6. - .11) * step(.955, h) * ver;
+  diffuseColor.rgb = mix(diffuseColor.rgb, h > .985 ? vec3(.62, .2, .06) : h > .97 ? vec3(.74, .4, .07) : vec3(.42, .13, .05), blad * .85); }`;
 const BODEMKOP = `
 float bh(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float bv(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(bh(i), bh(i + vec2(1, 0)), f.x), mix(bh(i + vec2(0, 1)), bh(i + vec2(1, 1)), f.x), f.y); }`;
@@ -81,7 +81,6 @@ export function maakGrond() {
   return m;
 }
 
-// Kasseien: ringen van losse, iets scheve stenen rond het midden.
 export function maakRots() {
   const rng = maakRng(19), b = new Bouwer(rng);
   for (let i = 0; i < 46; i++) {
@@ -95,18 +94,10 @@ export function maakRots() {
     const [dx, dy, dz, r, h] = [[0.7, 0, 0, 2.3, 0.75], [2.3, -0.16, 0.3, 1.7, 0.9], [3.5, -0.4, 0.1, 1.15, 0.8], [-1.6, -0.25, 0.2, 1.9, 1], [0.2, -0.9, 0.9, 2.2, 1.3], [2.2, -1.2, 0.6, 1.8, 1.5], [-2.6, -1.1, 0.8, 1.7, 1.2], [0.9, -2.1, 1.4, 2.4, 1.4], [3.2, -2.3, 0.9, 1.7, 1.3]][i]; b.voeg(g, ['#8a8a98', '#7c7d8c', '#93909a'][i % 3], { p: [ROTS.x + dx, top + dy - 0.62 * h, ROTS.z + 2 + dz], s: [r, h, r * 0.85], r: [0, i * 0.9, 0], v: 0.05, k: (x, y) => 0.7 + 0.35 * klem((y - top + 1.6) / 1.6) }); }
   return b.mesh();
 }
+// Een rustig, glad zandplein met alleen een rand eromheen.
 export function maakPlein() {
-  const rng = maakRng(11), b = new Bouwer(rng);
-  b.voeg(new THREE.CylinderGeometry(9.6, 9.9, 0.12, 48), '#5d5348', { p: [0, 0.03, 0] });
-  const T = ['#a89880', '#978a78', '#b5a58a', '#8c8375', '#a18c74'];
-  for (let r = 1.9; r < 9.5; r += 0.62) {
-    const n = Math.floor((2 * Math.PI * r) / 0.82), o = rng();
-    for (let i = 0; i < n; i++) {
-      const a = ((i + o) / n) * Math.PI * 2, w = (2 * Math.PI * r) / n - 0.09;
-      const bijz = Math.abs(r - 5.62) < 0.3 ? '#6f7f8f' : T[Math.floor(rng() * T.length)];
-      b.voeg(new THREE.CylinderGeometry(0.36, 0.42, 0.16, 6), bijz, { p: [Math.sin(a) * r, 0.1 + rng() * 0.035, Math.cos(a) * r], r: [(rng() - 0.5) * 0.08, a, (rng() - 0.5) * 0.08], s: [w / 0.76, 1, 0.74], v: 0.03, vh: 0.16 });
-    }
-  }
+  const b = new Bouwer(maakRng(11)); b.voeg(new THREE.CylinderGeometry(9.75, 9.95, 0.1, 72), '#a88f69', { p: [0, 0.04, 0], v: 0 });
+  b.voeg(new THREE.CylinderGeometry(9.45, 9.45, 0.12, 72), '#cdb288', { p: [0, 0.05, 0], v: 0 });
   const m = b.mesh(); m.castShadow = false; return m;
 }
 

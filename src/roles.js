@@ -3,12 +3,12 @@ export const ROLES = {
   wolf: {
     naam: 'Weerwolf', kant: 'wolven', kleur: '#c8452f',
     kort: 'Je hoort bij de roedel.',
-    uitleg: '’s Nachts kiest de roedel samen een huis, of de sterrentoren. Jullie zien wie er zijn en iedereen daar sterft, behalve wie beschermd is. Jullie mogen ook in het huis van een wolf jagen: wolven doden elkaar niet. Wie van jullie iets anders doet, heeft een alibi. Jullie winnen zodra jullie in de meerderheid zijn.',
+    uitleg: '’s Nachts kiest de roedel samen een huis, of de sterrentoren. Pas als jullie allemaal dezelfde plek kiezen, kunnen jullie op Klaar tikken. Iedereen die daar is, sterft, behalve wie beschermd is. Wolven doden elkaar niet. Blijf je slapen, dan heb je een alibi. Jullie winnen zodra jullie in de meerderheid zijn.',
   },
   dorpeling: {
     naam: 'Dorpeling', kant: 'dorp', kleur: '#d9a441',
     kort: 'Je hebt alleen je gezond verstand.',
-    uitleg: 'Kies elke nacht wat je doet: slapen, op bezoek gaan of je thuis verstoppen. Op bezoek zie je wie er is, maar komen de wolven daar ook, dan sterf je. Verstoppen mag één keer per spel. Je bent dan veilig en ziet wie er binnenkomt. Van een wolf zie je niet wie het is. Pas op: de volgende dag telt je stem niet.',
+    uitleg: 'Kies elke nacht wat je doet: slapen, op bezoek gaan of je thuis verstoppen. Op bezoek zie je wie er is, maar komen de wolven daar ook, dan sterf je. Slaap je thuis, dan zie je wie er bij jou binnenkomt. Verstoppen mag één keer per spel. Je bent dan veilig en niemand ziet jou. Pas op: de volgende dag telt je stem niet.',
   },
   sterrenkijker: {
     naam: 'Sterrenkijker', kant: 'dorp', kleur: '#7fa8ff',
@@ -32,8 +32,8 @@ export const ROLES = {
   },
   speelman: {
     naam: 'Liefdesmaker', kant: 'dorp', kleur: '#ef7fa3',
-    kort: 'Jouw lied maakt twee mensen verliefd.',
-    uitleg: 'In de eerste nacht kies je twee geliefden. Zij kiezen elke nacht of ze thuis slapen of bij elkaar. Slapen ze samen, dan overleven ze de eerste aanval. Sterft of vertrekt de één, dan gaat de ander mee. Zijn zij als laatste twee over en is één van hen een wolf, dan winnen ze samen.',
+    kort: 'Jij maakt twee mensen verliefd.',
+    uitleg: 'Voor de eerste nacht kies je een koppel. Zij kiezen elke nacht of ze thuis slapen of bij elkaar. Slapen ze samen, dan overleven ze de eerste aanval. Sterft of vertrekt de één, dan gaat de ander mee.',
   },
   slotenmaker: {
     naam: 'Slotenmaker', kant: 'dorp', kleur: '#b8c4d6',
