@@ -37,10 +37,11 @@ export function zin(n, naam) {
     case 'erbij': return `Je zag daar ${w}.`;
     case 'leeg': return 'Je zag helemaal niemand.';
     case 'langs': return `${Kap(w)} ${mv ? 'kwamen' : 'kwam'} binnen.`;
+    case 'wolfin': return 'Er kwam een wolf binnen! Je kon niet zien wie het was.';
     case 'stil': return 'Er kwam niemand langs.';
     case 'schild': return 'Er krabde iets aan de deur, maar die zat op slot.';
-    case 'beschermd': return 'Ineens waren de wolven binnen! Iemand hield je veilig. Je zag niet wie het waren.';
-    case 'gespaard': return `De wolven vielen binnen, maar jij en ${w} waren samen en konden vluchten. Een tweede keer lukt dat niet.`;
+    case 'beschermd': return 'Ineens was er een wolf binnen! Je kon niet zien wie het was. Iemand hield je veilig.';
+    case 'gespaard': return `Er kwam een wolf binnen! Je kon niet zien wie het was. Jij en ${w} waren samen en konden vluchten. Een tweede keer lukt dat niet.`;
     case 'kras': return 'Er staan diepe krassen op je voordeur. Gelukkig was er niemand binnen.';
     case 'eigenfles': return 'Je werd wakker met een bittere smaak in je mond. Iemand heeft je gered.';
     case 'jacht': return (n.plek === 'toren' ? 'Jullie slopen naar de sterrentoren' : `Jullie slopen naar het huis van ${naam(n.plek)}`) + { raak: daar(n, naam), leeg: ', maar daar was niemand.', slot: ', maar de deur zat op slot.', mis: daar(n, naam) }[n.hoe];
@@ -55,14 +56,15 @@ export function hardop(n, naam) {
     case 'weg': return `Ik was bij ${w}. ${w} was nergens te zien!`;
     case 'erbij': return `Bij ${naam(n.plek)} zag ik ${n.wie.includes(n.plek) && !mv ? 'alleen ' : ''}${w}.`;
     case 'langs': return `Ik zat verstopt. ${w} ${mv ? 'kwamen' : 'kwam'} bij mij binnen.`;
+    case 'wolfin': return 'Ik zat verstopt en er kwam een wolf binnen! Ik kon niet zien wie het was.';
     case 'stil': return 'Ik zat verstopt. Er kwam niemand binnen.';
     case 'thuis': return 'Ik sliep. Ik heb niets gemerkt.';
     case 'opslot': return 'Ik wilde weg, maar mijn deur zat op slot!';
     case 'dicht': return `Ik wilde naar ${w}, maar daar zat de deur op slot.`;
     case 'schild': return 'Er krabde iets aan de deur, maar die zat op slot.';
     case 'kras': return 'Er staan krassen op mijn deur. Ik was gelukkig weg.';
-    case 'beschermd': return 'De wolven stonden voor mijn neus, maar iemand beschermde mij!';
-    case 'gespaard': return `De wolven vielen binnen. ${w} en ik konden vluchten!`;
+    case 'beschermd': return 'Er stond een wolf voor mijn neus, maar iemand beschermde mij! Ik zag niet wie het was.';
+    case 'gespaard': return `Er kwam een wolf binnen. ${w} en ik konden vluchten!`;
     case 'ster': return `Ik ben de sterrenkijker. In nacht ${n.ronde} zag ik in de toren: ${w} is ${ster(n)}!`;
   }
   return '';
@@ -77,14 +79,13 @@ export function verdenk(spel, id) {
   const geest = (r) => (ik.notities || []).some((n) => n.k === 'zweef' && n.ronde === r);
   const weeg = (n, g) => {
     const plus = (x, v) => { if (x in V) V[x] += v * g; }, plek = raak(n.ronde);
-    if (n.k === 'erbij' || n.k === 'langs') n.wie.forEach((x) => plek === n.plek || plus(x, plek ? (eenling ? -2.5 : -0.9) : -0.3));
+    // Een jagende wolf wordt nooit herkend. Wie bij naam gezien is, was die nacht dus niet op jacht. Alleen een geest ziet iedereen.
+    if (n.k === 'erbij' || n.k === 'langs') n.wie.forEach((x) => (g === 1 && geest(n.ronde) && plek === n.plek) || plus(x, plek ? (eenling ? -2.5 : -0.9) : -0.3));
     if (n.k === 'weg') plus(n.wie, plek ? 0.6 : 0.25);
     // Wie zich verstopte, ging die nacht niet mee op jacht.
     if (n.k === 'brief' && n.op === null && plek) plus(n.wie, eenling ? -2.5 : -0.9);
     // Wie achter een dichte deur zat, kon die nacht niet mee op jacht.
     if ((n.k === 'dicht' || n.k === 'slot') && !n.zelf) plus(n.wie, plek ? (eenling ? -2.5 : -0.9) : 0.5);
-    // Iedereen in een aangevallen huis sterft. Wie daar binnenkwam en nog leeft, was dus haast zeker een wolf.
-    if (n.k === 'langs' && plek === n.plek) n.wie.forEach((x) => plus(x, 5));
     if (n.k === 'ster') plus(n.wie, n.rol === 'wolf' ? 8 : -8);
   };
   for (const n of ik.notities || []) {

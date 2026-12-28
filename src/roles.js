@@ -8,7 +8,7 @@ export const ROLES = {
   dorpeling: {
     naam: 'Dorpeling', kant: 'dorp', kleur: '#d9a441',
     kort: 'Je hebt alleen je gezond verstand.',
-    uitleg: 'Kies elke nacht wat je doet: slapen, op bezoek gaan of je thuis verstoppen. Op bezoek zie je wie er is, maar komen de wolven daar ook, dan sterf je. Verstoppen mag één keer per spel. Je bent dan veilig en ziet wie er binnenkomt, maar de volgende dag telt je stem niet.',
+    uitleg: 'Kies elke nacht wat je doet: slapen, op bezoek gaan of je thuis verstoppen. Op bezoek zie je wie er is, maar komen de wolven daar ook, dan sterf je. Verstoppen mag één keer per spel. Je bent dan veilig en ziet wie er binnenkomt. Van een wolf zie je niet wie het is. Pas op: de volgende dag telt je stem niet.',
   },
   sterrenkijker: {
     naam: 'Sterrenkijker', kant: 'dorp', kleur: '#7fa8ff',
@@ -18,7 +18,7 @@ export const ROLES = {
   kruidenmenger: {
     naam: 'Kruidenmenger', kant: 'dorp', kleur: '#6fcf8a',
     kort: 'Je hebt één redmiddel en één gif.',
-    uitleg: 'Je ziet elke nacht wie er bij de aanval zijn gedood, maar niet welke rol zij hebben. Eén keer per spel kun je één van hen redden, en één keer kun je iemand vergiftigen. Let op: je kunt zo ook een wolf redden. Verstop je je, dan kun je die nacht niets brouwen.',
+    uitleg: 'Je ziet elke nacht wie er door de wolven zijn gebeten, maar niet welke rol zij hebben. Eén keer per spel kun je één van hen redden, en één keer kun je iemand vergiftigen. Je redmiddel helpt alleen tegen een wolvenbeet. Verstop je je, dan kun je die nacht niets brouwen.',
   },
   lantaarnwachter: {
     naam: 'Beschermer', kant: 'dorp', kleur: '#ffb65c',

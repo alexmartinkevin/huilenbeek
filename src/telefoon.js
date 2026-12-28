@@ -141,7 +141,7 @@ export class Telefoon {
     for (const [w, op] of roedel) stand[op] = stand[op] ? `${stand[op]}, ${naam(w)}` : naam(w);
     const T = {
       thuis: geest ? ['Blijf op het kerkhof', 'Je ziet vannacht niets.'] : lief ? ['Alleen slapen', 'Je gebruikt je gave vannacht niet.'] : ['Blijf slapen', v.prooi ? 'Dan heb je een alibi. Gaat er niemand op jacht, dan gebeurt er niets.' : 'Je merkt niets van wat er gebeurt.'],
-      wakker: ['Verstop je in je eigen huis', 'Dit mag één keer per spel. Je bent veilig voor de wolven en ziet wie er binnenkomt. Je stem telt morgen niet.'],
+      wakker: ['Verstop je in je eigen huis', 'Dit mag één keer per spel. Je bent veilig en ziet wie er binnenkomt. Van een wolf zie je niet wie het is. Je stem telt morgen niet.'],
       bezoek: geest ? ['Zweef een huis in', 'Je ziet wie er vannacht zijn. Niemand ziet jou.'] : ['Ga naar het huis van een ander', 'Je ziet wie er thuis is en wie er nog meer langskomt. ' + (v.prooi ? 'Je gaat dan niet mee op jacht.' : 'Komen de wolven daar ook, dan sterf je.')],
       toren: ['Bekijk iemands rol', 'Je kiest één speler en ziet welke rol die heeft. Je bent vannacht dan vanzelf in de sterrentoren. Komen de wolven daar, dan sterf je.'],
       licht: ['Bescherm iemand', 'Die kan vannacht niet dood, waar diegene ook is. Je mag iedereen maar één keer kiezen.'],
@@ -165,7 +165,7 @@ export class Telefoon {
   // Notities van één nacht, of van alle nachten met de nieuwste bovenaan.
   notities(b, ik, ronde) {
     const naam = (id) => (id === ik.id ? 'jou' : this.p(id)?.naam || '?'), N = ik.notities || [], r = ronde ? [ronde] : [...new Set(N.map((n) => n.ronde))].sort((x, y) => y - x);
-    return r.map((x) => el('div', { class: 'nacht' }, ronde ? null : el('h3', {}, `Nacht ${x}`), N.filter((n) => n.ronde === x).map((n) => el('p', { class: ['erbij', 'langs', 'weg', 'brief', 'ster', 'beschermd', 'gespaard'].includes(n.k) ? 'sterk' : null }, zin(n, naam)))));
+    return r.map((x) => el('div', { class: 'nacht' }, ronde ? null : el('h3', {}, `Nacht ${x}`), N.filter((n) => n.ronde === x).map((n) => el('p', { class: ['erbij', 'langs', 'wolfin', 'weg', 'brief', 'ster', 'beschermd', 'gespaard'].includes(n.k) ? 'sterk' : null }, zin(n, naam)))));
   }
   boekje(b, ik) {
     if (!ik.notities?.length) return null;
@@ -173,7 +173,7 @@ export class Telefoon {
   }
   f_brouw(b, ik) {
     const v = ik.vraag, naam = (id) => (id === ik.id ? 'jou' : this.p(id)?.naam), eerst = [];
-    if (ik.rol === 'kruidenmenger' && ik.leeft && ik.dood) eerst.push(ik.dood.length ? `De wolven vielen aan ${waar(ik.doel, naam, ik.id).replace('eigen huis', 'jouw huis').replace('het jouw', 'jouw')}. Gedood: ${lijst(ik.dood.map((x) => (x === ik.id ? 'jijzelf' : naam(x))))}.` : 'Vannacht doodden de wolven niemand.');
+    if (ik.rol === 'kruidenmenger' && ik.leeft && ik.dood) eerst.push(ik.dood.length ? `De wolven vielen aan ${waar(ik.doel, naam, ik.id).replace('eigen huis', 'jouw huis').replace('het jouw', 'jouw')}. Gebeten: ${lijst(ik.dood.map((x) => (x === ik.id ? 'jijzelf' : naam(x))))}.` : 'Vannacht beten de wolven niemand.');
     if (ik.geliefde && b.ronde === 1) eerst.push(`Je bent verliefd op ${naam(ik.geliefde)}. Sterft of vertrekt de één, dan gaat de ander mee.`);
     // Voor iedereen even lang, even licht en zonder geluid. Wie loslaat, kijkt straks verder waar hij was.
     if (this.filmFase !== b.fase.id) { this.filmFase = b.fase.id; this.gezienFilm = null; this.film = new Nachtfilm({ spelers: b.spelers.map(({ id, plek, kleur }) => ({ id, plek, kleur })), roedel: (ik.roedel || []).filter((id) => this.p(id)?.leeft).length || 1, notities: (ik.notities || []).filter((n) => n.ronde === b.ronde), eerst, geest: !ik.leeft, ik: this.p(ik.id), speler: (id) => this.p(id), zin: (n) => zin(n, (id) => (id === ik.id ? 'jou' : this.p(id)?.naam || '?')) }); }
@@ -183,7 +183,7 @@ export class Telefoon {
     const m = el('main', {}, el('h2', {}, 'Midden in de nacht'), vak);
     if (v.soort === 'brouw') {
       const P = v.red || [], lijstVan = { red: P, gif: v.uit };
-      if (P.length && v.knoppen.includes('red')) m.append(el('p', { class: 'uitleg', style: 'min-height:0' }, el('b', {}, `Gedood: ${lijst(P.map((x) => (x === ik.id ? 'jijzelf' : naam(x))))}. `), 'Je kunt er één redden. Welke rol zij hebben, weet je niet.'));
+      if (P.length && v.knoppen.includes('red')) m.append(el('p', { class: 'uitleg', style: 'min-height:0' }, el('b', {}, `Gebeten: ${lijst(P.map((x) => (x === ik.id ? 'jijzelf' : naam(x))))}. `), 'Je drankje helpt alleen tegen een wolvenbeet. Je kunt er één redden. Welke rol zij hebben, weet je niet.'));
       const T = { red: P.length > 1 ? 'Red één van hen' : `Red ${P[0] === ik.id ? 'jezelf' : naam(P[0])}`, gif: 'Geef iemand gif', niets: 'Doe vannacht niets' }, nu = this.knop ?? ik.keus?.[0], kies = (k) => { this.knop = k; const een = k !== 'gif' && lijstVan[k]?.length === 1; if (een) this.stuur({ soort: 'invoer', fase: b.fase.id, knop: k, doel: lijstVan[k][0] }); else if (k !== 'niets') this.keus = []; else this.stuur({ soort: 'invoer', fase: b.fase.id, knop: k }); this.teken(); };
       m.append(el('div', { class: 'keuzes' }, v.knoppen.map((k) => el('button', { type: 'button', class: nu === k ? 'gekozen' : null, 'aria-pressed': String(nu === k), onclick: () => kies(k) }, T[k]))));
       if (nu === 'gif' || lijstVan[nu]?.length > 1) { if (!this.keus.length && ik.keus?.[0] === nu) this.keus = [ik.keus[1]]; m.append(this.raster(b, { uit: lijstVan[nu] }, { kies: (id) => { this.keus = [id]; this.stuur({ soort: 'invoer', fase: b.fase.id, knop: nu, doel: id }); this.teken(); } })); }

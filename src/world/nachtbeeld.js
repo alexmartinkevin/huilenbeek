@@ -160,7 +160,7 @@ export class Nachtbeeld {
       const h2 = vol ? 0.9 : 0, v2 = vol ? 0.6 : 0; this.rijd([[-0.35, 2.5 + h2, 8.2 + v2], [0, 1.75 - v2 * 0.4, -1]], [[-0.15, 2.45 + h2, 6.9 + v2], [0, 1.6 - v2 * 0.4, -1]], zacht(k), [51]);
     };
   }
-  ogen(t) { this.oogjes ||= [-1.5, -1.2, 0.3, 0.6].map((x, i) => { const s = gloedSprite('#ffb02e', 0.34, 1.8); s.position.set(x, i < 2 ? 2.75 : 2.45, -1.2); this.k.s.add(s); return s; }); this.oogjes.forEach((s, i) => { s.visible = t > 2.45 + (i > 1) * 0.3; }); }
+  ogen(t) { this.oogjes ||= [-0.75, -0.45].map((x, i) => { const s = gloedSprite('#ffb02e', 0.34, 1.8); s.position.set(x, i < 2 ? 2.75 : 2.45, -1.2); this.k.s.add(s); return s; }); this.oogjes.forEach((s, i) => { s.visible = t > 2.45 + (i > 1) * 0.3; }); }
   // Je ligt in bed. De deken gaat rustig op en neer en het haardvuur dooft.
   b_bed(s) { return this.slaap(s, 1); }
   b_droom(s) { return this.slaap(s, 0); }
@@ -181,7 +181,8 @@ export class Nachtbeeld {
   b_gluur(s) {
     const q = this.mij, L = s.bij.map((id) => this.pop(id)).filter(Boolean), n = L.length; this.naarBinnen({ kleur: (this.pop(s.huis) || q).kleur, vuur: 0.12, lamp: 0 }); this.k.s.add(q.pop.g); q.pop.g.visible = true; L.forEach((p, i) => { this.k.s.add(p.pop.g); if (i < 3) this.geef(p, i); }); this.wijs = L.map((p, i) => ({ id: p.id, h: 2.35, t: 1 + i * 0.3 }));
     const doel = (i) => [(i - (n - 1) / 2) * (n > 3 ? 0.95 : 1.25) - 0.35, -0.6 - (i % 2) * 0.9], P = L.map((_, i) => this.pad([-3.2 - i * 0.3, 1.6], [-1.8, 0.6], doel(i)));
-    return (t, k) => { L.forEach((p, i) => { const u = (t - i * 0.25) / 1.5; this.ga(p, P[i], u); if (u > 1) p.pop.g.rotation.y = 0.1 + Math.sin(t * 1.1 + i * 2) * 0.55; }); if (n) { this.k.lamp(0.8); this.k.voor.position.set(-0.3, 1.5, 0.9); } q.pop.g.position.set(1.0, -0.62 + Math.max(0, Math.sin(t * 1.7)) * 0.16, 3.5); q.pop.g.rotation.y = Math.PI + 0.3; q.loop = 0; this.rijd([[0.35, 1.75, 7.4], [-0.1, 1.6, -1]], [[0.2, 1.85, 6.7], [-0.1, 1.55, -1]], zacht(k), [51]); };
+    const f = s.wolf && this.w.wolven[0], wp = this.pad([-4.2, 3.2], [-2.3, 1.9], [n ? -1.5 : -0.6, 0.9]); if (f) { this.k.s.add(f.g); f.g.scale.setScalar(0.72); }
+    return (t, k) => { if (f) { const u = klem((t - 0.5) / 1.9), p = wp.getPointAt(u), d = wp.getTangentAt(klem(u, 0.01, 0.99)); f.g.visible = true; f.loop = u > 0 && u < 1 ? 1 : 0; f.g.position.set(p.x, 0, p.z); f.g.rotation.y = Math.atan2(d.x, d.z) * (1 - glad(0.85, 1, u)) + 0.35 * glad(0.85, 1, u); } L.forEach((p, i) => { const u = (t - i * 0.25) / 1.5; this.ga(p, P[i], u); if (u > 1) p.pop.g.rotation.y = 0.1 + Math.sin(t * 1.1 + i * 2) * 0.55; }); if (n || f) { this.k.lamp(0.8); this.k.voor.position.set(-0.3, 1.5, 0.9); } q.pop.g.position.set(1.0, -0.62 + Math.max(0, Math.sin(t * 1.7)) * 0.16, 3.5); q.pop.g.rotation.y = Math.PI + 0.3; q.loop = 0; this.rijd([[0.35, 1.75, 7.4], [-0.1, 1.6, -1]], [[0.2, 1.85, 6.7], [-0.1, 1.55, -1]], zacht(k), [51]); };
   }
   b_sterrenkamer(s) {
     const q = this.mij; this.naarBinnen({ kleur: '#4a5fae', vuur: 0.55, lamp: 0.25, toren: true }); this.k.s.add(q.pop.g); const c = this.pad([-1.4, 5.5], [-0.7, 1.4], [0.15, -0.55]);

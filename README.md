@@ -25,7 +25,7 @@ Al in de eerste nacht kan er iemand sterven, en op de eerste dag wordt er gestem
 **Deel 1: je plan.** Iedereen kiest tegelijk op de eigen telefoon en tikt daarna op Klaar. Tot die tik mag je wisselen.
 
 - Slapen: je merkt niets.
-- Verstoppen, één keer per spel: je bent veilig voor de wolven, ziet wie er binnenkomt en niemand ziet jou, maar je stem telt de volgende dag niet.
+- Verstoppen, één keer per spel: je bent veilig voor de wolven en ziet wie er binnenkomt. Van een wolf zie je alleen dat het een wolf is, niet wie. Niemand ziet jou, maar je stem telt de volgende dag niet.
 - Op bezoek: je ziet bij naam wie er in dat huis is, maar niet welke rol iemand heeft.
 - Je eigen gave: naar de sterrentoren, iemand beschermen, een deur op slot doen of op jacht gaan.
 
@@ -41,7 +41,7 @@ De rollen, en de volgorde waarin het spel de nacht uitrekent:
 4. **Geliefden**, gekozen door de **Liefdesmaker** (in de code `speelman`): kiezen elke nacht elk voor zich of ze thuis slapen of bij de ander. Samen overleven ze de eerste aanval. Gaat de één dood of weg, dan gaat de ander mee. Een verliefde wolf houdt zijn gewone keuzes.
 5. **Stroper**: grijpen de wolven hem, dan sleept hij één jagende wolf mee, zolang er meer dan één wolf leeft.
 6. **Sterrenkijker**: kiest één speler en ziet diens rol. Die nacht is hij vanzelf in de sterrentoren.
-7. **Kruidenmenger**: ziet wie er door de aanval is gedood, zonder rol. Kan één keer één van hen redden, ook per ongeluk een wolf, en één keer iemand vergiftigen.
+7. **Kruidenmenger**: ziet wie er door de wolven is gebeten, zonder rol. Kan één keer één van hen redden (het drankje helpt alleen tegen een wolvenbeet), en één keer iemand vergiftigen.
 
 's Ochtends hoort iedereen wie er dood is en waar diegene gevonden is. De wolven winnen als ze met meer zijn dan de rest, of als er nog één wolf en één ander over zijn.
 

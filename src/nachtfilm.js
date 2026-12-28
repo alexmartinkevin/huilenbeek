@@ -16,7 +16,7 @@ export function scenes({ notities: N, ik, geest, roedel = 1 }) {
   }
   if (wakker) {
     const gast = heb('langs')?.wie || [];
-    return [{ beeld: 'verstop', huis: mij, regels: [wakker] }, { beeld: 'aankomst', huis: mij, wie: gast, donker: true, regels: [] }, { beeld: 'gluur', huis: mij, bij: gast, regels: alle('langs', 'stil', 'schild', 'sleutel', 'eigenfles') }];
+    return [{ beeld: 'verstop', huis: mij, regels: [wakker] }, { beeld: 'aankomst', huis: mij, wie: gast, donker: true, onrust: !!heb('wolfin'), regels: [] }, { beeld: 'gluur', huis: mij, bij: gast, wolf: !!heb('wolfin'), regels: alle('langs', 'wolfin', 'stil', 'schild', 'sleutel', 'eigenfles') }];
   }
   if (heb('opslot') && !licht && !heb('slot')) return [{ beeld: 'opslot', huis: mij, regels: [heb('opslot')] }, { beeld: 'bed', huis: mij, met, regels: saam }, { beeld: 'maan', huis: mij, regels: [...rest, ...alle('beschermd')] }];
   // Beschermen en op slot doen gaan altijd door. Daarna slaap je zelf.
