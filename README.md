@@ -17,7 +17,7 @@ Niemand hoeft zijn ogen dicht te doen. 's Nachts tikt iedereen op de telefoon. W
 3. De tv laat zien hoeveel mensen er op straat waren en of er gejaagd is.
 4. Het wordt ochtend. De burgemeester leest een stem van gisteren, daarna praat het dorp en daarna wordt er gestemd.
 
-Na afloop staat er een verslag op de tv en op de telefoons, met één pagina per nacht (op de tv als plaat van het dorp, met wie waar was) en een pagina met alle stemmen en de beste speurneus.
+Na afloop staat er een verslag op de tv en op de telefoons, met één pagina per nacht (op de tv het dorp zelf, met bij elk huis wie daar was) en een pagina met alle stemmen en de beste speurneus.
 
 ### De burgemeester
 

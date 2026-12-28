@@ -1,17 +1,17 @@
 // Het tv-scherm: het dorp, de teksten eroverheen en de spelleiding.
 import qrcode from 'qrcode-generator';
-import { Wereld, THREE } from './world/wereld.js';
+import { Wereld, THREE, TOREN, hoogte } from './world/wereld.js';
 import { Regie } from './world/regie.js';
 import { Geluid } from './geluid.js';
 import { Spel, botZet } from './engine.js';
 import { ROLES } from './roles.js';
 import { el } from './telefoon.js';
-import { verslag, pas } from './verslag.js';
+import { verslag, plekVan } from './verslag.js';
 
 const KANT = { dorp: 'Het dorp is veilig', wolven: 'De wolven winnen', };
 // Filmpjes lopen iets sneller dan ze geschreven zijn, met alles erin mee.
 const VLOT = 1.13, FILMS = ['nacht', 'hart', 'kies', 'brouw', 'straat', 'ochtend', 'uitslag', 'gekozen'];
-const V = new THREE.Vector3();
+const V = new THREE.Vector3(), klem = (x, a, b) => Math.max(a, Math.min(b, x));
 
 export class Tv {
   constructor(wortel, { spel, code, adres, botTempo = 1, zonderKnop = false } = {}) {
@@ -34,10 +34,10 @@ export class Tv {
     setInterval(() => { spel.tik(); this.bots(); }, 250);
   }
   keuzeKwaliteit() { const q = new URLSearchParams(location.search).get('beeld'); if (q) return { laag: 0, midden: 1, hoog: 2 }[q] ?? 2; try { const v = localStorage.getItem('hb-beeld'); if (v != null) return +v; } catch {} return 2; }
-  maat() { const r = this.wortel.getBoundingClientRect(); if (r.width > 10) this.wereld.maat(Math.round(r.width), Math.round(r.height)); if (this.verslagEl) pas(this.verslagEl); }
+  maat() { const r = this.wortel.getBoundingClientRect(); if (r.width > 10) this.wereld.maat(Math.round(r.width), Math.round(r.height)); this.plaatOp = null; }
 
   beeld(vast) {
-    const nu = performance.now(), dt = vast ?? Math.min(window.__maxdt || 0.06, ((nu - this.t) / 1000) * (window.__snel || 1)), echt = nu - this.t; this.t = nu; this.tempo = (this.tempo || 1) + ((FILMS.includes(this.st.fase.naam) ? VLOT : 1) - (this.tempo || 1)) * Math.min(1, dt * 2); this.wereld.stap(dt * this.tempo); if (!window.__blind) this.wereld.teken(); this.zetLabels(); this.zetKlok();
+    const nu = performance.now(), dt = vast ?? Math.min(window.__maxdt || 0.06, ((nu - this.t) / 1000) * (window.__snel || 1)), echt = nu - this.t; this.t = nu; this.tempo = (this.tempo || 1) + ((FILMS.includes(this.st.fase.naam) ? VLOT : 1) - (this.tempo || 1)) * Math.min(1, dt * 2); this.wereld.stap(dt * this.tempo); if (!window.__blind) this.wereld.teken(); this.zetLabels(); this.zetPlaat(); this.zetKlok();
     // Trage tv of laptop: automatisch een stapje minder mooi.
     if (!vast && !document.hidden) { this.beelden++; if (echt > 40) this.lage++; if (this.beelden === 150) { if (this.lage > 75 && this.wereld.kw > 0) { this.wereld.zetKwaliteit(this.wereld.kw - 1); try { localStorage.setItem('hb-beeld', this.wereld.kw); } catch {} } this.beelden = this.lage = 0; } }
   }
@@ -79,13 +79,45 @@ export class Tv {
     this.lobbyEl.replaceChildren(el('div', { class: 'links' }, el('h1', {}, el('small', {}, 'Nacht over'), 'Huilenbeek'), this.qr ? qr : null, el('div', { class: 'wie' }, n === 0 ? 'Het dorp is nog leeg. Wie komt er wonen?' : n < 4 ? el('span', {}, el('b', {}, `${n} ${n === 1 ? 'bewoner' : 'bewoners'}`), `, er ${4 - n === 1 ? 'moet er nog 1' : `moeten er nog ${4 - n}`} bij.`) : el('span', {}, el('b', {}, `${n} bewoners`), `, met onder hen ${rol.slice(0, -1).join(', ')} en ${rol[rol.length - 1]}.`)), st.opties.testen ? el('div', { class: 'wie' }, el('span', {}, el('b', {}, 'Testpotje.'), ' De spelleider kan rollen kiezen.')) : null));
   }
   eind(st) {
-    const aan = st.fase.naam === 'einde', blad = (aan && st.fase.data.blad) ?? null; if (blad !== this.bl) { this.bl = blad; this.verslagEl.classList.toggle('aan', !!blad); this.verslagEl.replaceChildren(...(blad ? [verslag(st, blad, (x) => this.spel.zetBlad(x), true)] : [])); pas(this.verslagEl); document.fonts?.ready.then(() => pas(this.verslagEl)); }
+    const aan = st.fase.naam === 'einde', blad = (aan && st.fase.data.blad) ?? null; if (blad !== this.bl) {
+      this.bl = blad; const v = blad && blad !== 'stem' ? st.verslag.find((x) => x.ronde === blad) : null; this.nachtV = v; this.plaatOp = null; this.eindEl.classList.toggle('stil', !!v);
+      this.verslagEl.classList.toggle('aan', !!blad); this.verslagEl.classList.toggle('dorpbeeld', !!v); this.verslagEl.replaceChildren(...(blad ? [verslag(st, blad, (x) => this.spel.zetBlad(x), true)] : [])); this.regie.verslag(v ? new Set(st.spelers.map((p) => plekVan(v, p.id))) : null);
+    }
     if (aan === this.ea) return; this.ea = aan; this.eindEl.classList.remove('aan'); if (!aan) return; const d = st.fase.data;
     this.eindEl.replaceChildren(el('h1', {}, KANT[d.kant]), el('div', {}, el('div', { class: 'rij', style: `--n:${st.spelers.length}` }, st.spelers.map((p) => el('div', { class: d.winnaars.includes(p.id) ? null : 'uit', k: p.kleur }, el('div', { class: 'pf' }, el('img', { src: `img/rol-${p.rol}.webp`, alt: '' })), el('b', {}, p.naam), el('span', {}, ROLES[p.rol].naam)))), el('div', { class: 'weer' }, el('button', { class: 'knop', onclick: () => this.spel.zetBlad(st.verslag[0]?.ronde ?? 'stem') }, 'Bekijk alle nachten en stemmen'), this.knoppenOpnieuw().map((k) => (k.classList.add('stil'), k)))));
     this.zeg(KANT[d.kant]); setTimeout(() => this.ea && this.eindEl.classList.add('aan'), 1800);
   }
+  // Zet de tekstjes van een nacht bij de huizen: de achterste rij erboven, de voorste rij eronder, zonder overlap.
+  zetPlaat() {
+    const W = this.wereld, laag = this.verslagEl.querySelector('.plaatlaag'); if (!this.nachtV || !laag) return; const sl = [W.w, W.h, document.fonts?.status, ...W.cam.position.toArray().map((q) => q.toFixed(1))].join(); if (sl === this.plaatOp) return; this.plaatOp = sl;
+    const in3 = (g, x, y, z) => W.naarScherm(V.set(x, y, z).applyMatrix4(g.matrixWorld)), R = laag.getBoundingClientRect(), toren = (y, z) => W.naarScherm(V.set(TOREN.x, hoogte(TOREN.x, TOREN.z) + y, TOREN.z + z)), B = [], rand = W.w * 0.008;
+    const boven = this.verslagEl.querySelector('header').getBoundingClientRect().bottom - R.top + W.h * 0.012, onder = this.verslagEl.querySelector('footer').getBoundingClientRect().top - R.top - W.h * 0.012;
+    for (const e of laag.querySelectorAll('.bij')) {
+      const id = e.dataset.plek, p = this.st.spelers.find((q) => q.id === id), q = W.poppen.get(id); let a, op = false;
+      if (q) { op = p.plek > 7; a = op ? in3(q.huis.groep, 0, q.huis.hoog + 0.9, 0) : in3(q.huis.groep, 0, 0.2, q.huis.front + 0.6); if (op) a.y -= W.h * 0.04; } else a = id === 'toren' ? toren(0.3, 3.5) : W.naarScherm(V.set(0, 0, 2.6));
+      B.push({ e, a, op, kl: e.style.getPropertyValue('--k') });
+    }
+    // Onder welk punt staat er geen huis meer in de weg? Zo blijven alle deuren zichtbaar.
+    const huizen = [...W.poppen.values()].map((q) => [in3(q.huis.groep, -1.9, 0, q.huis.front), in3(q.huis.groep, 1.9, 0, q.huis.front)]), vrij = (b) => huizen.reduce((y, [l, h]) => (h.x > b.x && l.x < b.x + b.w ? Math.max(y, l.y, h.y) : y), b.a.y);
+    for (const b of B) b.e.classList.toggle('lang', b.op && b.e.children.length > 4);
+    for (const op of [true, false]) {
+      const L = B.filter((b) => b.op === op).sort((x, y) => x.a.x - y.a.x), g = W.w * 0.006;
+      if (L.length) for (let m = 1.15; m > 0.5; m -= 0.03) {
+        let past = true; for (const b of L) { b.e.style.setProperty('--m', m.toFixed(2)); b.w = b.e.offsetWidth; b.h = b.e.offsetHeight; }
+        if (L.reduce((s, b) => s + b.w + g, 0) > W.w - rand * 2) { past = false; continue; }
+        // Naar rechts schuiven en naar links schuiven, en daar het midden van: zo blijft elk tekstje dicht bij zijn huis.
+        let x = rand; for (const b of L) { b.l = Math.max(x, b.a.x - b.w / 2); x = b.l + b.w + g; } x = W.w - rand; for (const b of [...L].reverse()) { b.r = Math.min(x - b.w, b.a.x - b.w / 2); x = b.r - g; } x = rand; for (const b of L) { b.x = Math.max(x, (b.l + b.r) / 2); x = b.x + b.w + g; } let over = x - g - (W.w - rand); for (const b of [...L].reverse()) { if (over <= 0) break; b.x -= over; const v = L[L.indexOf(b) - 1]; over = v ? v.x + v.w + g - b.x : 0; }
+        for (const b of L) { b.y = op ? b.a.y - b.h - W.h * 0.012 : Math.min((b.vrij = vrij(b)) + W.h * 0.018, onder - b.h); if (op ? b.y < boven : b.y < b.vrij - W.h * 0.012) past = false; if (op) b.y = Math.max(b.y, boven); }
+        if (past) break;
+      }
+    }
+    for (const b of B) b.e.style.transform = `translate(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px)`;
+    laag.querySelector('svg').innerHTML = B.map((b) => `<line x1="${b.a.x}" y1="${b.a.y}" x2="${klem(b.a.x, b.x + 14, b.x + b.w - 14)}" y2="${b.op ? b.y + b.h : b.y}" stroke="${b.kl}"/>`).join('');
+    const mid = (e, q) => { if (e) e.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px) translate(-50%,-50%)`; }, s = laag.querySelector('.opslot'), h = s && W.poppen.get(s.dataset.slot)?.huis;
+    mid(laag.querySelector('.torenbord'), toren(8.6, 0)); if (h) mid(s, in3(h.deur, 0.5, 1.0, 0.2));
+  }
   zetLabels() {
-    const st = this.st, W = this.wereld, f = st.fase.naam, wijze = f === 'lobby' ? 'huis' : ['rollen', 'verkiezing', 'koppel', 'hart', 'opvolger', 'gekozen', 'brief', 'dag', 'stem', 'uitslag', 'ochtend'].includes(f) ? 'pop' : null, gebruikt = new Set(), vast = [], dichtbij = (d) => Math.max(0.8, Math.min(1.4, 25 / d));
+    const st = this.st, W = this.wereld, f = st.fase.naam, wijze = f === 'lobby' || this.nachtV ? 'huis' : ['rollen', 'verkiezing', 'koppel', 'hart', 'opvolger', 'gekozen', 'brief', 'dag', 'stem', 'uitslag', 'ochtend'].includes(f) ? 'pop' : null, gebruikt = new Set(), vast = [], dichtbij = (d) => Math.max(0.8, Math.min(1.4, 25 / d));
     for (const p of st.spelers) {
       const q = W.poppen.get(p.id); let v = null; if (!q || !wijze || (f === 'uitslag' && W.cam.position.z > 33)) continue; if (wijze === 'huis' && q.huis.groei > 0.6) v = V.copy(q.huis.groep.position).setY(q.huis.groep.position.y + q.huis.hoog + 0.9); if (wijze === 'pop' && q.pop.g.visible) v = V.copy(q.pop.g.position).setY(q.pop.g.position.y + 2.95); if (!v) continue;
       const s = W.naarScherm(v); if (s.z > 1 || s.x < (f === 'lobby' ? W.w * 0.35 : -50) || s.x > W.w + 50) continue; gebruikt.add(p.id); let e = this.lm?.get(p.id); if (!e) { (this.lm ||= new Map()).set(p.id, (e = el('div', { class: 'label', k: p.kleur }, el('i'), el('span'), el('em')))); this.labels.append(e); }

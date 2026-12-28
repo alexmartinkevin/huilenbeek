@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Spel, botZet, TIK } from '../src/engine.js';
 import { zin, hardop } from '../src/notities.js';
 import { scene } from '../src/nachtfilm.js';
-import { daden, bladen, plekVan, lot } from '../src/verslag.js';
+import { bladen, plekVan, lot } from '../src/verslag.js';
 
 // Rollen heten in de code nog lantaarnwachter (op het scherm: Beschermer) en speelman (Liefdesmaker).
 function rngVan(seed) {
@@ -62,8 +62,7 @@ test('duizend botpotjes lopen allemaal af, met kloppende zinnen en filmpjes', ()
       klok.t += 5000; s.tik();
     }
     const V = s.openbaar().verslag; assert.equal(V.length, s.s.ronde); assert.deepEqual(bladen(s.openbaar()), [...V.map((_, i) => i + 1), 'stem']);
-    for (const v of V) for (const p of s.s.spelers) { const z = daden(v, p.id, (x) => s.naam(x)); assert.ok(z.length && z.every((x) => x.tekst && !/undefined|\?|null/.test(x.tekst)), JSON.stringify([z, v.doen[p.id]])); }
-    for (const v of V) for (const p of s.s.spelers) { const plek = plekVan(v, p.id); assert.ok(['toren', 'plein'].includes(plek) || s.speler(plek), `geen plek voor ${JSON.stringify(v.doen[p.id])}`); const l = lot(v, p.id); assert.ok(l.every(([k, t]) => k && t)); if ((v.dood || []).some((d) => d.id === p.id)) assert.ok(l.some(([k]) => ['klauw', 'gif', 'boog', 'breuk'].includes(k))); }
+    for (const v of V) for (const p of s.s.spelers) { const plek = plekVan(v, p.id); assert.ok(['toren', 'plein'].includes(plek) || s.speler(plek), `geen plek voor ${JSON.stringify(v.doen[p.id])}`); const l = lot(v, p.id); assert.ok(l.every(([k, t]) => k && t)); if ((v.dood || []).some((d) => d.id === p.id)) assert.ok(l.some(([k]) => k === 'erg')); }
     assert.equal(V.flatMap((v) => [...(v.dood || []).map((d) => d.id), ...(v.uit || [])]).length, s.geesten.length, 'elke dode staat één keer in het verslag');
     const k = s.s.winnaar.kant; winst[k] = (winst[k] || 0) + 1;
   }
@@ -338,7 +337,7 @@ test('eerst kiezen, dan zien wat je deed, dan pas de tv, de ochtend, het briefje
   assert.equal(s.s.fase.naam, 'straat', 'zodra iedereen Gezien tikte'); assert.ok(s.speler('p2').leeft && !JSON.stringify(s.openbaar()).includes('"p2","oorzaak')); s.gezien(s.s.fase.id); assert.equal(s.s.fase.naam, 'ochtend'); assert.ok(!s.speler('p2').leeft); s.gezien(s.s.fase.id);
   assert.equal(s.s.fase.naam, 'dag', 'op dag 1 is er nog geen briefje'); stem(g, { p3: 'p4', p5: 'p4', p6: 'p0' }); assert.ok(!('verslag' in s.openbaar())); assert.ok(!JSON.stringify(s.voorSpeler('p3')).includes('"stem":{')); film(s); tijd(g); tijd(g); film(s);
   assert.equal(s.s.fase.naam, 'brief'); assert.equal(s.vraag('p3'), null); assert.ok(!doe(s, 'p3', { klaar: true })); const n = s.speler('p8').notities.filter((x) => x.k === 'brief'); assert.equal(n.length, 1); assert.equal(n[0].ronde, 1); klok.t += 1000; assert.ok(doe(s, 'p8', { klaar: true })); assert.equal(s.s.fase.naam, 'dag');
-  s.eind('dorp', []); const V = s.openbaar().verslag; assert.deepEqual(V[0].stem, { p3: 'p4', p5: 'p4', p6: 'p0' }); assert.deepEqual(V[0].uit, ['p4']); assert.deepEqual(daden(V[0], 'p2', (x) => s.naam(x)).map((x) => x.tekst), ['Sliep thuis', 'Gedood door de wolven']);
+  s.eind('dorp', []); const V = s.openbaar().verslag; assert.deepEqual(V[0].stem, { p3: 'p4', p5: 'p4', p6: 'p0' }); assert.deepEqual(V[0].uit, ['p4']); assert.deepEqual(lot(V[0], 'p2'), [['erg', 'Wolvenbeet']]);
   assert.ok(!s.leiderDoet('p3', { wat: 'blad', blad: 1 })?.ok); s.leiderDoet('p0', { wat: 'blad', blad: 2 }); assert.equal(s.openbaar().fase.data.blad, 2); s.leiderDoet('p0', { wat: 'blad', blad: 99 }); assert.equal(s.openbaar().fase.data.blad, null);
 });
 test('sliep de geliefde van een wolf bij die wolf, dan ziet die alleen of de ander er was', () => {
@@ -349,5 +348,5 @@ test('sliep de geliefde van een wolf bij die wolf, dan ziet die alleen of de and
 test('de plaat van de nacht zet iedereen op de plek waar hij echt was', () => {
   const g = potje(W, W, S, K, B, M, D, D, Z), { s } = g; nacht(g, { kies: { p0: ['jacht', 'p2'], p3: ['bezoek', 'p2'], p4: ['licht', 'p2'], p5: ['slot', 'p6'], p6: ['bezoek', 'p7'], p8: ['toren', 'p0'] }, brouw: { p3: { knop: 'gif', doel: 'p7' } } });
   const v = s.s.dossier[0], ziel = (id) => lot(v, id).map((x) => x[1]); for (const p of s.s.spelers) if (p.leeft || v.dood.some((d) => d.id === p.id)) assert.equal(plekVan(v, p.id), s.s.waar[p.id], p.id);
-  assert.deepEqual(ziel('p2'), ['Beschermd', 'Overleefde de aanval']); assert.deepEqual(ziel('p3'), ['Gedood door de wolven']); assert.deepEqual(ziel('p0'), ['Meegenomen door de stroper']); assert.deepEqual(ziel('p7'), ['Vergiftigd']); assert.equal(v.slot, 'p6');
+  assert.deepEqual(ziel('p2'), ['Beschermd']); assert.deepEqual(ziel('p3'), ['Wolvenbeet']); assert.deepEqual(ziel('p0'), ['Pijlschot']); assert.deepEqual(ziel('p7'), ['Vergiftigd']); assert.equal(v.slot, 'p6');
 });

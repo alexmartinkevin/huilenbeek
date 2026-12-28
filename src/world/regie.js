@@ -246,6 +246,12 @@ export class Regie {
   draaiNaar(q, v) { const p = q.pop.g.position; return this.w.draai(q, Math.atan2(v.x - p.x, v.z - p.z)); }
 
   // ---------- einde ----------
+  // Het verslag na afloop: het dorp zoals op het beginscherm, maar dan 's avonds. `licht` zijn de huizen waar iemand was.
+  verslag(licht) {
+    const W = this.w; if (!licht) { if (this.inVerslag) { this.inVerslag = false; W.drift = 1; this.scene(); this.schoon(); this.s_einde(this.scene(), this.st.fase.data); } return; }
+    if (!this.inVerslag) { this.inVerslag = true; this.scene(); this.schoon(); W.snij(); W.allesBinnen(); W.fx.leeg?.(); W.naarTijd('schemer', 0.4); W.shot('verslag', 0); W.zwart(false, 0.3); }
+    W.drift = 0; for (const [id, q] of W.poppen) q.huis.zetLicht(licht.has(id) ? 1 : 0);
+  }
   async s_einde(s, d) {
     const W = this.w, win = d.winnaars.map((id) => this.q(id)).filter(Boolean); W.allesBinnen();
     const kring = (l) => l.forEach((q, i) => { q.pop.g.visible = true; q.buiten = true; W.zetPop(q, ...W.kringPlek(i, l.length)); });

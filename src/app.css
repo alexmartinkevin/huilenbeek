@@ -284,46 +284,28 @@ button:focus-visible,input:focus-visible{outline:3px solid #8fb8ff;outline-offse
 .blader footer{display:flex;justify-content:center;position:static;background:none;padding:0;gap:calc(var(--u)*1)}
 .blader footer .knop{width:calc(var(--u)*15)}
 
-/* Eén nacht als plaat: het dorp opengewerkt, met wie waar was */
-.blader .plaat{inset:2% 1.6%;gap:calc(var(--u)*.6)}
-.plaat .inhoud{display:grid;grid-template-rows:auto 1fr;overflow:hidden}
-.plaat .vkop{margin-bottom:calc(var(--u)*.6)}
-.blader .plaat footer .knop{padding-top:calc(var(--u)*.55);padding-bottom:calc(var(--u)*.55);min-height:0;font-size:calc(var(--u)*1.35);width:calc(var(--u)*12)}
-.dorp{--m:1;position:relative;min-height:0;overflow:hidden;border-radius:calc(var(--u)*1.2);display:flex;flex-direction:column;justify-content:space-evenly;padding:calc(var(--u)*.5) calc(var(--u)*.7);font-size:calc(var(--u)*1.12*var(--m));background:linear-gradient(#0000 39%,#3f6350 39.2%,#55764f 70%,#6b7f58),radial-gradient(1px 1px at 20% 12%,#fff 99%,#0000),radial-gradient(2px 2px at 33% 7%,#fff9 99%,#0000),radial-gradient(1px 1px at 47% 14%,#fff 99%,#0000),radial-gradient(2px 2px at 61% 5%,#fffa 99%,#0000),radial-gradient(1px 1px at 74% 11%,#fff 99%,#0000),linear-gradient(#1b2560,#4b4a86 42%,#3d5a58 60%,#4c6a4e)}
-.dorp .maan{position:absolute;left:3%;top:3%;width:calc(var(--u)*3.6);height:calc(var(--u)*3.6);border-radius:50%;background:#ffeec2;box-shadow:0 0 calc(var(--u)*3) #ffe2a070}
-.dorp .rij{position:relative;display:flex;align-items:flex-end;justify-content:center;gap:calc(var(--u)*.55)}
-.dorp svg{display:block;width:100%;height:100%}
-.dorp .huis{--muur:color-mix(in srgb,#f0dfc0 72%,var(--k));position:relative;flex:var(--w) 1 0;min-width:0;max-width:calc(var(--u)*17*var(--w));color:#2a1a24}
-.dorp .breed{max-width:calc(var(--u)*26)}
-.dorp .dak{display:block;height:3.5em;margin:0 2% -1px}
-.dorp .muur{fill:var(--muur)}.dorp .lijst{fill:#fffaf0}.dorp .rook{fill:#b98d72}
-.dorp h3{position:relative;margin:0 auto;font-family:inherit;font-weight:700;font-size:1.12em;line-height:1.1;background:var(--k);color:#fff;text-shadow:0 1px 2px #0009;text-align:center;border-radius:.45em;padding:.16em .4em .26em;margin-top:-1.5em;width:max-content;max-width:96%;box-shadow:0 .12em 0 #0004}
-.dorp h3 small{display:block;font-size:.68em;font-weight:400;line-height:1}
-.dorp ul{list-style:none;margin:0 2%;padding:.35em .4em;display:grid;gap:.3em;background:linear-gradient(#ffe9b8,#ffd694);border:solid var(--muur);border-width:.3em .35em 0}
-.dorp .breed ul{grid-template-columns:1fr 1fr}
-.dorp li{color:#2a1a24;display:flex;gap:.4em;align-items:flex-start;background:#fffaf0;border-radius:.5em;padding:.25em .35em;box-shadow:inset .22em 0 0 var(--k);line-height:1.12;min-width:0}
-.dorp li img{flex:none;width:2.1em;height:2.1em;border-radius:50%;object-fit:cover;background:var(--k)}
-.dorp li>div{min-width:0}
-.dorp li b{font-size:1.06em}.dorp li small{font-size:.92em;color:#5b4a56;white-space:nowrap}
-.dorp li p{margin:.08em 0 0;font-size:.88em;color:#5b4a56}
-.dorp li em{font-style:normal;font-weight:700;font-size:.88em;color:#c22b62;white-space:nowrap;margin-left:.3em}
-.dorp .tk{display:inline-block;width:.95em;height:.95em;vertical-align:-.12em;margin-right:.22em;fill:currentColor}
-.dorp .wolf{background:#3a2130;color:#ffe9dc}.dorp .wolf small,.dorp .wolf p{color:#ffb39a}.dorp .wolf em{color:#ff9dbf}
-.dorp .geest{background:#e3e9ffcc;border:1px dashed #7c88c4}.dorp .geest img{opacity:.55}
-.dorp .dood img{filter:grayscale(1)}
-.dorp li .lot{width:max-content;max-width:100%;margin-top:.18em;border-radius:.4em;padding:.08em .4em .12em;color:#fff;font-weight:700;background:#a3241c}
-.dorp li .schild{background:#8a5a00}.dorp li .gif{background:#2e7a2a}.dorp li .fles,.dorp li .hart{background:#1f6f74}.dorp li .boog{background:#7a4520}.dorp li .breuk{background:#a02757}.dorp li .oog{background:#4b4f7d}
-.dorp .niemand{background:none;box-shadow:none;justify-content:center;color:#7d6440;font-size:.9em;padding:.4em 0}
-.dorp .pui{position:relative;display:flex;align-items:flex-end;justify-content:space-evenly;height:2.9em;margin:0 2%;background:var(--muur);border-bottom:.22em solid #b8ab98}
-.dorp .raam{align-self:center;width:1.9em;height:1.4em;background:linear-gradient(90deg,#0000 46%,#fffaf0 46% 54%,#0000 54%),linear-gradient(#0000 44%,#fffaf0 44% 56%,#0000 56%),#ffc266;border:.18em solid #fffaf0;box-shadow:-.42em 0 0 -.02em var(--k),.42em 0 0 -.02em var(--k)}
-.dorp .deur{width:1.75em;height:2.5em;background:radial-gradient(circle at 82% 55%,#ffd766 .13em,#0000 .15em),var(--k);border:.18em solid #fffaf0;border-bottom:0;border-radius:.3em .3em 0 0;display:grid;place-items:center}
-.dorp .deur .tk{margin:0;width:1.45em;height:1.45em;color:#fff;filter:drop-shadow(0 0 2px #000)}
-.dorp .dicht .pui b{position:absolute;right:.2em;top:-.75em;background:#a3241c;color:#fff;border-radius:.35em;padding:.05em .4em .12em;font-size:.88em}
-.dorp .verlaten{filter:saturate(.35) brightness(.72)}.dorp .verlaten .raam{background-color:#2a3050}
-.dorp .toren{--k:#5f8f8a;--muur:#8d93a8}.dorp .koepel{fill:#4f8f88}.dorp .kier{fill:#1b2560}
-.dorp .raven{position:absolute;z-index:2;right:10%;top:.1em;color:#141a38;background:#dfe6ff;border-radius:1em;padding:.1em .5em;font-weight:700}.dorp .raven .tk{margin-right:0}
-.dorp .plein{position:relative;flex:1.5 1 0;min-width:calc(var(--u)*13);max-width:calc(var(--u)*30);align-self:stretch;display:grid;align-content:end;justify-items:center;gap:.4em}
-.dorp .plein::before{content:"";position:absolute;left:0;right:0;bottom:-.3em;height:5.2em;border-radius:50%;background:#dcc59c;border:.35em solid #f0e8da}
-.dorp .plein ul{position:relative;background:none;border:0;grid-template-columns:repeat(auto-fit,minmax(9em,max-content));justify-content:center;width:100%}
-.dorp .vuur{position:relative;display:block;width:4.6em;height:5em;margin-bottom:1.2em;filter:drop-shadow(0 0 1em #ff9a3c)}
-.dorp::before{content:"";position:absolute;left:0;right:0;top:17%;height:23%;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20212%20100%22%20fill%3D%22%2323405a%22%3E%3Cpath%20d%3D%22M14%2040l7%2018h-4l8%2018h-5l9%2026H-1l9-26h-5l8-18h-4z%22/%3E%3Cpath%20d%3D%22M36%2056l7%2013h-4l8%2013h-5l9%2020H21l9-20h-5l8-13h-4z%22/%3E%3Cpath%20d%3D%22M54%2030l7%2021h-4l8%2021h-5l9%2030H39l9-30h-5l8-21h-4z%22/%3E%3Cpath%20d%3D%22M76%2050l7%2015h-4l8%2015h-5l9%2022H61l9-22h-5l8-15h-4z%22/%3E%3Cpath%20d%3D%22M94%2034l7%2020h-4l8%2020h-5l9%2028H79l9-28h-5l8-20h-4z%22/%3E%3Cpath%20d%3D%22M118%2060l7%2012h-4l8%2012h-5l9%2018H103l9-18h-5l8-12h-4z%22/%3E%3Cpath%20d%3D%22M136%2038l7%2019h-4l8%2019h-5l9%2027H121l9-27h-5l8-19h-4z%22/%3E%3Cpath%20d%3D%22M156%2048l7%2016h-4l8%2016h-5l9%2023H141l9-23h-5l8-16h-4z%22/%3E%3Cpath%20d%3D%22M174%2026l7%2022h-4l8%2022h-5l9%2032H159l9-32h-5l8-22h-4z%22/%3E%3Cpath%20d%3D%22M198%2052l7%2014h-4l8%2014h-5l9%2021H183l9-21h-5l8-14h-4z%22/%3E%3C/svg%3E") 0 100%/auto 100% repeat-x}
+/* Eén nacht op tv: het echte dorp, met korte tekstjes bij de huizen */
+.chips{display:flex;flex-wrap:wrap;gap:.3em;margin-top:.22em}
+.chips i{font-style:normal;font-weight:700;font-size:.92em;line-height:1;padding:.2em .5em .28em;border-radius:.45em;border:.13em solid #ff4a3d;color:#fff;background:#5a1016}
+.chips .goed{border-color:#6fcf8a;background:#123f2a}
+.lief{font-style:normal;color:#ff6f9c;margin-left:.3em}
+.slotje{margin-left:.6em;color:#ffd27a;font-weight:700}
+.eind.stil{opacity:0}
+.eind.stil .weer{visibility:hidden}
+.blader.dorpbeeld{background:linear-gradient(#070b22d9,#070b2200 17%,#070b2200 86%,#070b22d9)}
+.blader .plaat{inset:2% 1.6%;gap:0}
+.plaat .inhoud{overflow:visible}
+.blader .plaat footer .knop{padding:calc(var(--u)*.5) 0;min-height:0;font-size:calc(var(--u)*1.3);width:calc(var(--u)*11)}
+.plaatlaag{position:fixed;inset:0;pointer-events:none;font-size:calc(var(--u)*1.25)}
+.proef .plaatlaag{position:absolute}
+.lijnen svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.lijnen line{stroke-width:3;stroke-linecap:round;opacity:.9}
+.bij{font-size:calc(var(--u)*1.25*var(--m,1));position:absolute;left:0;top:0;list-style:none;margin:0;padding:.4em .6em .5em;width:max-content;max-width:15.5em;display:grid;gap:.38em;background:#0a1030e0;color:var(--room);border-radius:.6em;border-top:.24em solid var(--k);line-height:1.12}
+.bij.breed{grid-template-columns:auto auto;column-gap:1em;max-width:27em}
+.bij.lang{grid-template-columns:repeat(4,auto);max-width:none}
+.bij b{font-size:1.06em}.bij small{font-size:.9em;color:#c3cbee}
+.bij .wolf b,.bij .wolf small{color:#ff9a80}
+.bij .geest{opacity:.62;font-style:italic}
+.bij .dood b{text-decoration:line-through;text-decoration-thickness:.1em}
+.torenbord,.opslot{position:absolute;left:0;top:0;white-space:nowrap;font-weight:700;line-height:1;border-radius:.6em;padding:.36em .6em .42em;background:#0a1030d9;color:var(--room)}
+.opslot{background:#ffcf52;color:#2a1408;font-size:.95em;box-shadow:0 2px 8px #0008}
