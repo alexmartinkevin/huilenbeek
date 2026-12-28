@@ -8,48 +8,46 @@ Een weerwolvenspel voor 4 tot 16 spelers. Iedereen speelt op zijn eigen telefoon
 2. Iedereen scant de QR-code met zijn telefoon.
 3. De eerste speler is spelleider: die kiest de rollen en start het spel.
 
-Niemand hoeft zijn ogen dicht te doen. 's Nachts krijgt iedereen een vraag op zijn telefoon, ook spelers zonder gave. Zo valt niemand op. De tv laat 's nachts alleen vaste plekken in het dorp zien, nooit het huis van een speler.
+Niemand hoeft zijn ogen dicht te doen. 's Nachts tikt iedereen op de telefoon. Wie niets te kiezen heeft, krijgt een willekeurige tikopdracht zonder gevolgen. Zo valt niemand op. De tv laat 's nachts alleen vaste plekken in het dorp zien, nooit het huis van een speler.
 
 ### De burgemeester
 
-Aan het begin kiest het dorp op de telefoon een burgemeester. Bij een gelijke stand beslist het lot. Na elke stemming ziet de burgemeester op de eigen telefoon het briefje van één willekeurige andere speler. Is de burgemeester dood of weggestuurd, dan kiest het dorp de volgende ochtend een nieuwe.
+Voor de eerste nacht kiest het dorp op de telefoon een burgemeester. Bij een gelijke stand beslist het lot. Na elke stemming ziet de burgemeester op de eigen telefoon het briefje van één willekeurige andere speler. Gaat de burgemeester dood of moet die weg, dan kiest die zelf een levende speler als opvolger. Kiest die niet binnen 45 seconden, dan loot het spel.
 
 ### Stemmen
 
-Stemmen is anoniem. De tv laat alleen zien hoeveel stemmen iemand kreeg. Wie de nacht ervoor wakker bleef, kan wel tikken, maar die stem telt niet. Dat hoort niemand, behalve de burgemeester als die net dat briefje krijgt. Wie te laat stemt, wordt nooit aan de burgemeester getoond. 'Heeft niet gestemd' betekent dus altijd dat iemand wakker is gebleven.
+Stemmen is anoniem. De tv laat alleen zien hoeveel stemmen iemand kreeg. Je stemt op een ander of op niemand. Bij een gelijke stand blijft iedereen. Wie zich de nacht ervoor verstopte, kan wel tikken, maar die stem telt niet. Dat hoort niemand, behalve de burgemeester als die net dat briefje krijgt. Wie te laat stemt, wordt nooit aan de burgemeester getoond. 'Heeft niet gestemd' betekent dus altijd dat iemand zich verstopte.
 
 ### De nacht
 
-De nacht bestaat uit twee delen.
+Al in de eerste nacht kan er iemand sterven, en op de eerste dag wordt er gestemd.
 
-**Deel 1: je plan.** Iedereen kiest tegelijk op de eigen telefoon:
+**Deel 1: je plan.** Iedereen kiest tegelijk op de eigen telefoon en tikt daarna op Klaar. Tot die tik mag je wisselen.
 
-- slapen: je merkt niets;
-- je verstoppen in je eigen huis: je ziet wie er binnenkomt en niemand ziet jou, maar je stem telt de volgende dag niet;
-- naar het huis van een ander gaan: je ziet bij naam wie er is, maar niet welke rol iemand heeft;
-- je eigen gave: de sterrentoren, een huis bewaken, een deur op slot doen of op jacht gaan.
+- Slapen: je merkt niets.
+- Verstoppen, één keer per spel: je bent veilig voor de wolven, ziet wie er binnenkomt en niemand ziet jou, maar je stem telt de volgende dag niet.
+- Op bezoek: je ziet bij naam wie er in dat huis is, maar niet welke rol iemand heeft.
+- Je eigen gave: naar de sterrentoren, iemand beschermen, een deur op slot doen of op jacht gaan.
 
-Daarna krijgt iedereen één makkelijke vraag over wat er net gebeurd is, met drie antwoorden en twee kansen. Alleen wie naar een ander wil, heeft het goede antwoord nodig. Twee keer fout betekent thuis slapen.
+Is iemand dood of weggestemd, dan is dat huis dicht en kan niemand het nog kiezen.
 
-**Deel 2: jouw nacht.** Zodra iedereen klaar is, ziet iedereen op de telefoon de beelden van de eigen nacht. Wat je ziet, hangt af van wat de anderen kozen. Daarna kiest de kruidenmenger een drankje, geesten sturen een raaf en de rest tikt aan wie ze verdenken.
+**Deel 2: jouw nacht.** Zodra iedereen klaar is, ziet iedereen op de telefoon de beelden van de eigen nacht. Daarna kiest de kruidenmenger een drankje en sturen geesten een raaf.
 
-Verder geldt:
+De rollen, en de volgorde waarin het spel de nacht uitrekent:
 
-1. De wolven gaan samen naar één huis en doden één willekeurige persoon die daar is. De anderen vluchten in het donker en zien niet wie de wolven zijn. De wolven mogen ook naar de sterrentoren, waar alleen de sterrenkijker gevaar loopt. Een wolf mag ook iets anders doen, als alibi. Is er niemand, dan sterft er niemand.
-2. Waar de lantaarnwachter is, is iedereen veilig. De kruidenmenger kan één van de slachtoffers redden.
-3. De slotenmaker doet elke nacht één huis op slot, niet twee keer achter elkaar hetzelfde. Niemand kan erin of eruit, ook de wolven niet. Geesten gaan wel door de muur.
-4. De sterrenkijker volgt één speler en ziet waar die was: thuis, verstopt, in een ander huis of in de toren. De sterren zeggen nooit waarom. Een wolf op jacht ziet er dus net zo uit als iemand die op bezoek ging.
-5. De stroper kan zich elke nacht verstoppen zonder zijn stem te verliezen. Hij ziet wie er binnenkomt, ook de eerste wolf van de roedel, zonder te weten wie een wolf is. Eén keer per spel mag hij op een van hen schieten. Is dat een wolf op jacht, dan vlucht de roedel en sterft er niemand anders.
-6. Geliefden zijn elke nacht samen. Ze kiezen in wiens huis ze beginnen en maken samen één plan; wie het laatst kiest, bepaalt het. Eén goed antwoord is genoeg voor allebei. Gebruikt de een zijn gave, dan gaat de ander mee. Sterft er 's nachts één, dan sterft de ander ook. Stuurt het dorp er één weg, dan blijft de ander leven.
-7. 's Ochtends hoort iedereen wie er dood is en waar diegene gevonden is.
+1. **Slotenmaker**: doet elke nacht één huis op slot. Niemand kan erin of eruit, ook de wolven niet. Elk huis mag maar één keer per spel.
+2. **Weerwolf**: de roedel kiest samen één huis, ook dat van een wolf, of de sterrentoren. De meeste stemmen tellen. Iedereen die daar is sterft, behalve wolven, wie zich verstopte en wie beschermd wordt.
+3. **Beschermer** (in de code `lantaarnwachter`): kiest elke nacht één ander die niet dood kan gaan, waar die ook is. Iedereen mag maar één keer per spel.
+4. **Geliefden**, gekozen door de **Liefdesmaker** (in de code `speelman`): kiezen elke nacht elk voor zich of ze thuis slapen of bij de ander. Samen overleven ze de eerste aanval. Gaat de één dood of weg, dan gaat de ander mee. Een verliefde wolf houdt zijn gewone keuzes.
+5. **Stroper**: grijpen de wolven hem, dan sleept hij één jagende wolf mee, zolang er meer dan één wolf leeft.
+6. **Sterrenkijker**: ziet vanuit de toren de rol van één speler.
+7. **Kruidenmenger**: ziet wie er door de aanval is gedood, zonder rol. Kan één keer één van hen redden, ook per ongeluk een wolf, en één keer iemand vergiftigen.
 
-### Rustig begin
-
-Deze instelling staat aan en de spelleider kan hem uitzetten. In de eerste nacht sterft er niemand en op de eerste dag wordt er niet gestemd. De wolven winnen als ze met meer zijn dan de rest, of als er nog één wolf en één ander over zijn.
+'s Ochtends hoort iedereen wie er dood is en waar diegene gevonden is. De wolven winnen als ze met meer zijn dan de rest, of als er nog één wolf en één ander over zijn.
 
 ### Geesten en raven
 
-Wie dood is, speelt verder als geest. Een geest krijgt elke nacht dezelfde vraag als een dorpeling en mag na een goed antwoord een huis in zweven. De geest ziet bij naam wie er is, ook de wolven, maar niet dat het wolven zijn. Een geest heeft geen gave meer en hoort niet door wie hij is gedood.
+Wie dood is, speelt verder als geest. Een geest mag elke nacht het huis van een levende speler in zweven. De geest ziet bij naam wie er is, ook de wolven, maar niet dat het wolven zijn. Een geest heeft geen gave meer en hoort niet door wie hij is gedood.
 
 Elke nacht mag een geest een raaf sturen naar wie hij verdenkt. 's Ochtends zit die raaf op het dak, zonder afzender. Raven tellen niet mee bij de stemming. Dode wolven sturen ook raven en mogen misleiden, dus een raaf is nooit zeker bewijs. Overdag zwijgen geesten en stemmen ze niet. De nacht wacht hooguit 40 seconden op geesten.
 
@@ -78,7 +76,6 @@ De kant-en-klare site staat in `docs/`. Zet in GitHub bij **Settings > Pages** d
 | Bestand | Wat |
 |---|---|
 | `src/engine.js` | spelregels, zonder scherm |
-| `src/vragen.js` | de vraag van elke nacht |
 | `src/notities.js` | wat je 's nachts ziet, als zin |
 | `src/net.js` | versleutelde verbinding tussen tv en telefoons via openbare MQTT-servers |
 | `src/telefoon.js`, `src/tv.js` | de twee schermen |

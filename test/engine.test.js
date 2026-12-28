@@ -1,57 +1,63 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Spel, botZet } from '../src/engine.js';
+import { Spel, botZet, TIK } from '../src/engine.js';
+import { zin, hardop } from '../src/notities.js';
+import { scenes } from '../src/nachtfilm.js';
 
+// Rollen heten in de code nog lantaarnwachter (op het scherm: Beschermer) en speelman (Liefdesmaker).
 function rngVan(seed) {
   return () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
+const D = 'dorpeling', Z = 'sterrenkijker', K = 'kruidenmenger', B = 'lantaarnwachter', S = 'stroper', M = 'slotenmaker', L = 'speelman', W = 'wolf';
 function maak(n, rollen, seed = 1) {
-  const klok = { t: 1000 };
-  const s = new Spel({ rng: rngVan(seed), now: () => klok.t });
+  const klok = { t: 1000 }, s = new Spel({ rng: rngVan(seed), now: () => klok.t });
   for (let i = 0; i < n; i++) s.meedoen({ id: 'p' + i, naam: 'S' + i });
-  if (rollen) { s.zetOpties({ rustig: false }); s.start(); s.s.spelers.forEach((p, i) => (p.rol = rollen[i])); s.s.burgemeester = 'p' + (n - 1); }
+  if (rollen) { s.start(); s.s.spelers.forEach((p, i) => (p.rol = rollen[i])); s.s.burgemeester = 'p' + (n - 1); }
   return { s, klok };
 }
+const potje = (...rollen) => maak(rollen.length, rollen);
 const FILM = ['nacht', 'gekozen', 'ochtend', 'uitslag'];
-// Is de burgemeester dood, dan kiest het dorp eerst een nieuwe. Zonder stemmen beslist het lot.
 const film = (s) => { while (FILM.includes(s.s.fase.naam)) s.gezien(s.s.fase.id); };
-const naarDag = ({ s, klok }) => { film(s); if (s.s.fase.naam === 'verkiezing') { klok.t += 90000; s.tik(); film(s); } };
-// Korte schrijfwijze: { keus: ['p3'] } wordt wat die rol met p3 doet.
-const pad = (s, id, m) => { if (!m.keus) return m; const wie = m.keus[0], rol = s.speler(id).rol; return rol === 'wolf' ? { wat: 'jacht', wie } : rol === 'sterrenkijker' ? { wat: 'toren', wie } : rol === 'lantaarnwachter' ? { wat: 'licht', wie } : rol === 'slotenmaker' ? { wat: 'slot', wie } : { wat: 'bezoek', wie }; };
-// Goed is meteen raak; pas na twee missers is het echt fout.
-const beantwoord = (s, id, goed) => { const f = s.s.fase, q = f.data.quiz[id], n = f.keus[id]?.mis1; for (const a of goed ? [q.goed] : [1, 2].map((i) => (q.goed + i) % 3).filter((i) => i !== n)) assert.ok(s.invoer(id, { fase: f.id, antwoord: a })); };
-// Wie nog niets koos, slaapt. Daarna beantwoordt iedereen de vraag; `fout` zijn spelers die het mis hebben.
-const antwoord = (s, fout = []) => { const f = s.s.fase; for (const p of s.levend.filter((q) => f.keus[q.id]?.antwoord == null)) { const g = f.data.quiz[p.id].goed; if (!f.keus[p.id]) assert.ok(s.invoer(p.id, { fase: f.id, wat: 'thuis' })); if (s.s.fase === f) beantwoord(s, p.id, !fout.includes(p.id)); } };
-const nacht = (g, keuzes) => { // keuzes: {kies:{p0:..}, brouw:{..}}
-  const { s, klok } = g;
-  if (s.s.fase.naam === 'rollen') { s.nieuweNacht(); }
-  if (s.s.fase.naam === 'nacht') s.gezien(s.s.fase.id);
-  for (const stap of ['lied', 'kies', 'brouw']) {
-    if (s.s.fase.naam !== stap) continue;
-    for (const [id, m] of Object.entries(keuzes[stap] || {})) assert.ok(s.invoer(id, { fase: s.s.fase.id, ...(stap === 'kies' ? pad(s, id, m) : m) }), `${stap} ${id}`);
-    if (stap === 'kies') antwoord(s, keuzes.fout);
-    if (s.s.fase.naam === stap) { klok.t += 90000; s.tik(); }
-  }
+const tijd = ({ s, klok }) => { klok.t += 90000; s.tik(); };
+const doe = (s, id, m) => s.invoer(id, { fase: s.s.fase.id, ...m });
+// Filmpjes uitkijken, en een opvolger door het lot laten kiezen als dat nodig is.
+const verder = (g) => { film(g.s); if (g.s.s.fase.naam === 'opvolger') { tijd(g); film(g.s); } };
+const naarKies = (g, stel) => { const { s } = g; s.nieuweNacht(); s.gezien(s.s.fase.id); if (s.s.fase.naam === 'lied') { if (stel) assert.ok(doe(s, s.metRol(L)[0].id, { keus: stel })); tijd(g); } assert.equal(s.s.fase.naam, 'kies'); };
+// Speelt één nacht tot de ochtend. kies: { p0: ['jacht', 'p3'], p1: { bed: 'p2' } }, brouw: { p2: { knop, doel } }
+const nacht = (g, { stel, kies = {}, brouw = {} } = {}) => {
+  const { s } = g; if (s.s.fase.naam === 'nacht') { s.gezien(s.s.fase.id); } else naarKies(g, stel);
+  for (const [id, k] of Object.entries(kies)) assert.ok(doe(s, id, Array.isArray(k) ? { wat: k[0], wie: k[1] } : k), `kies ${id}`);
+  tijd(g); assert.equal(s.s.fase.naam, 'brouw');
+  for (const [id, m] of Object.entries(brouw)) assert.ok(doe(s, id, m), `brouw ${id}`);
+  tijd(g); assert.equal(s.s.fase.naam, 'ochtend'); return s.s.fase.data.weg;
 };
-const stem = (g, op) => {
-  const { s, klok } = g;
-  naarDag(g); if (s.s.fase.naam === 'dag') s.naarStemmen();
-  assert.equal(s.s.fase.naam, 'stem');
-  for (const [id, k] of Object.entries(op)) assert.ok(s.invoer(id, { fase: s.s.fase.id, ...(k === '-' ? { niemand: true } : { keus: [k] }) }));
-  if (s.s.fase.naam === 'stem') { klok.t += 90000; s.tik(); }
-};
+const stem = (g, op = {}) => { const { s } = g; verder(g); if (s.s.fase.naam === 'dag') s.naarStemmen(); assert.equal(s.s.fase.naam, 'stem'); for (const [id, k] of Object.entries(op)) assert.ok(doe(s, id, k === '-' ? { niemand: true } : { keus: [k] })); if (s.s.fase.naam === 'stem') tijd(g); };
+const ids = (weg) => weg.map((d) => d.id).sort();
+const soorten = (s, id) => s.speler(id).notities.map((n) => n.k);
+const nota = (s, id, k) => s.speler(id).notities.findLast((n) => n.k === k);
+const sterf = (s, ...l) => l.forEach((id) => { const p = s.speler(id); p.leeft = false; p.weg = { oorzaak: 'wolf', ronde: 0 }; });
 
-test('duizend botpotjes lopen allemaal af', () => {
+// ---------- hele potjes ----------
+test('duizend botpotjes lopen allemaal af, met kloppende zinnen en filmpjes', () => {
   const winst = {};
   for (let i = 0; i < 1000; i++) {
-    const n = 4 + (i % 13), rng = rngVan(i * 7 + 3);
-    const { s, klok } = maak(n, null, i);
-    if (i % 3 === 0) s.zetOpties({ rollen: ['sterrenkijker', 'kruidenmenger', 'lantaarnwachter', 'stroper', 'speelman', 'slotenmaker'] });
+    const n = 4 + (i % 13), rng = rngVan(i * 7 + 3), { s, klok } = maak(n, null, i);
+    if (i % 3 === 0) s.zetOpties({ rollen: [Z, K, B, S, L, M] });
+    if (i % 5 === 0) s.zetOpties({ toonRol: false });
     assert.ok(s.start().ok);
-    let stappen = 0;
+    let stappen = 0, gezien = 0;
     while (s.s.fase.naam !== 'einde') {
-      assert.ok(++stappen < 600, `loopt vast in ${s.s.fase.naam}`);
-      film(s);
+      assert.ok(++stappen < 900, `loopt vast in ${s.s.fase.naam}`); film(s);
+      if (s.s.fase.naam === 'brouw' && gezien !== s.s.ronde) {
+        gezien = s.s.ronde; const naam = (id) => s.naam(id);
+        for (const p of s.s.spelers) {
+          const N = p.notities.filter((x) => x.ronde === s.s.ronde); assert.ok(N.length, `${p.rol} zag niets`);
+          for (const x of N) assert.ok(zin(x, naam) && !/undefined|\?/.test(zin(x, naam)), `${x.k}: ${zin(x, naam)}`);
+          for (const x of p.zeg || []) if (p.leeft) assert.ok(hardop(x, naam) && !/undefined/.test(hardop(x, naam)), x.k);
+          const f = scenes({ notities: N, ik: p, geest: !p.leeft, roedel: 2 }), staat = f.flatMap((q) => q.regels); assert.equal(f.length, 3);
+          if (p.leeft) for (const x of N) assert.ok(staat.includes(x), `${x.k} ontbreekt in de film van ${N.map((y) => y.k)}`);
+        }
+      }
       for (const p of s.s.spelers) { const m = botZet(s, p.id, rng); if (m) assert.ok(s.invoer(p.id, m), `${p.rol} ${JSON.stringify(m)}`); }
       klok.t += 5000; s.tik();
     }
@@ -60,312 +66,194 @@ test('duizend botpotjes lopen allemaal af', () => {
   console.log(winst);
 });
 
-test('lantaarn en redmiddel houden de wolf tegen, gif niet', () => {
-  const R = ['wolf', 'lantaarnwachter', 'kruidenmenger', 'dorpeling', 'dorpeling', 'dorpeling'];
-  let g = maak(6, R);
-  nacht(g, { kies: { p0: { keus: ['p3'] }, p1: { keus: ['p3'] } } });
-  assert.deepEqual(g.s.s.fase.data.weg, []);
-  film(g.s); stem(g, { p0: '-', p1: '-', p2: '-' }); film(g.s);
-
-  g.s.gezien(g.s.s.fase.id); assert.ok(!g.s.vraag('p1').licht.includes('p3'), 'niet twee keer hetzelfde huis');
-  nacht(g, { kies: { p0: { keus: ['p4'] } }, brouw: { p2: { knop: 'red', doel: 'p4' } } });
-  assert.deepEqual(g.s.s.fase.data.weg, []);
-  film(g.s); stem(g, {}); film(g.s);
-  nacht(g, { kies: { p0: { keus: ['p4'] }, p1: { keus: ['p5'] } }, brouw: { p2: { knop: 'gif', doel: 'p5' } } });
-  assert.deepEqual(g.s.s.fase.data.weg.map((d) => d.id).sort(), ['p4', 'p5']);
+// ---------- de aanval ----------
+test('iedereen in het huis wordt gegrepen, en wie weg is niet', () => {
+  const g = potje(W, W, D, D, D, D, D, D, D), { s } = g;
+  const weg = nacht(g, { kies: { p0: ['jacht', 'p2'], p3: ['bezoek', 'p2'], p4: ['bezoek', 'p2'], p5: ['bezoek', 'p1'], p6: ['bezoek', 'p0'] } });
+  assert.deepEqual(ids(weg), ['p2', 'p3', 'p4']); assert.ok(weg.every((d) => d.plek === 'p2' && d.oorzaak === 'wolf'));
+  assert.deepEqual(nota(s, 'p5', 'erbij').wie, ['p1'], 'de thuisblijver heeft een alibi'); assert.ok(nota(s, 'p6', 'weg'), 'de jager is niet thuis');
+  for (const x of ['p2', 'p3', 'p4']) assert.ok(!JSON.stringify(s.speler(x).notities).includes('"p0"'), 'een slachtoffer merkt nog niets');
+});
+test('een leeg huis redt, en de toren is alleen gevaarlijk voor de sterrenkijker', () => {
+  let g = potje(W, Z, D, D, D, D); assert.deepEqual(nacht(g, { kies: { p0: ['jacht', 'p2'], p2: ['bezoek', 'p3'] } }), []); assert.ok(nota(g.s, 'p2', 'kras'));
+  g = potje(W, Z, D, D, D, D); assert.deepEqual(nacht(g, { kies: { p0: ['jacht', 'toren'], p1: ['toren', 'p0'] } }).map((d) => [d.id, d.plek]), [['p1', 'toren']]);
+  g = potje(W, Z, D, D, D, D); assert.deepEqual(nacht(g, { kies: { p0: ['jacht', 'toren'] } }), []);
+});
+test('de roedel mag in het huis van een wolf jagen: bezoek sterft, wolven niet', () => {
+  const g = potje(W, W, D, D, D, D, D), { s } = g; naarKies(g); assert.ok(s.vraag('p0').prooi.includes('p0') && s.vraag('p0').prooi.includes('p1'));
+  g.s.s.ronde--; const weg = nacht(g, { kies: { p0: ['jacht', 'p1'], p2: ['bezoek', 'p1'] } });
+  assert.deepEqual(ids(weg), ['p2']); assert.ok(s.speler('p1').leeft && s.speler('p0').leeft); assert.deepEqual(nota(s, 'p2', 'erbij').wie, ['p1'], 'de eigenaar was gewoon thuis');
+  stem(g, { p0: 'p1', p3: 'p1' }); assert.deepEqual(ids(s.s.fase.data.weg), ['p1'], 'wolven kunnen elkaar wegstemmen');
+});
+test('de meeste stemmen van de roedel tellen, en de wolven zien elkaars keuze', () => {
+  const g = potje(W, W, W, D, D, D, D, D, D), { s } = g; naarKies(g); doe(s, 'p0', { wat: 'jacht', wie: 'p3' }); doe(s, 'p1', { wat: 'jacht', wie: 'p4' }); doe(s, 'p2', { wat: 'jacht', wie: 'p4' });
+  assert.deepEqual(s.voorSpeler('p0').ik.roedelKeus, { p0: 'p3', p1: 'p4', p2: 'p4' }); assert.ok(!('roedelKeus' in s.voorSpeler('p5').ik)); tijd(g); assert.equal(s.s.fase.data.doel, 'p4');
+});
+test('al in de eerste nacht kan er iemand sterven en op dag 1 wordt gestemd', () => {
+  const g = potje(W, D, D, D, D, D); assert.deepEqual(ids(nacht(g, { kies: { p0: ['jacht', 'p2'] } })), ['p2']); assert.equal(g.s.s.ronde, 1); stem(g, {});
+  assert.equal(g.s.s.fase.naam, 'uitslag');
 });
 
-test('geliefden sterven ’s nachts samen, en winnen samen als laatste twee', () => {
-  const g = maak(5, ['wolf', 'speelman', 'dorpeling', 'dorpeling', 'dorpeling']);
-  nacht(g, { lied: { p1: { keus: ['p0', 'p2'] } }, kies: { p0: { keus: ['p1'] } } });
-  film(g.s); stem(g, { p0: 'p3', p2: 'p3' }); film(g.s);
-  nacht(g, { kies: { p0: { keus: ['p4'] } } }); film(g.s);
-  assert.equal(g.s.s.winnaar.kant, 'geliefden');
-  const h = maak(6, ['wolf', 'speelman', 'dorpeling', 'dorpeling', 'dorpeling', 'dorpeling']);
-  nacht(h, { lied: { p1: { keus: ['p4', 'p2'] } }, kies: { p2: { nest: 'p2' }, p0: { keus: ['p2'] } } });
-  assert.deepEqual(h.s.s.fase.data.weg.map((d) => d.oorzaak), ['wolf', 'liefde']);
+// ---------- kiezen en klaar ----------
+test('kiezen, wisselen en dan pas Klaar; de nacht begint als iedereen klaar is', () => {
+  const g = potje(W, W, D, D, D, D), { s } = g; naarKies(g); const f = s.s.fase;
+  assert.ok(!doe(s, 'p2', { klaar: true }), 'eerst iets kiezen'); assert.ok(!('quiz' in f.data)); assert.ok(!doe(s, 'p2', { wat: 'jacht', wie: 'p3' }) && !doe(s, 'p2', { wat: 'toren', wie: 'p3' }), 'geen gave van een ander');
+  for (const p of s.levend) { assert.ok(doe(s, p.id, { wat: 'thuis' })); assert.ok(!f.klaar[p.id]); } assert.equal(s.s.fase, f);
+  assert.ok(doe(s, 'p0', { klaar: true })); assert.ok(doe(s, 'p0', { wat: 'jacht', wie: 'p2' })); assert.ok(!f.klaar.p0, 'wie wisselt, is niet meer klaar'); assert.ok(doe(s, 'p1', { klaar: true }) && doe(s, 'p1', { klaar: false }) && !f.klaar.p1);
+  for (const p of s.levend) doe(s, p.id, { klaar: true }); assert.equal(s.s.fase.naam, 'brouw', 'zonder op de klok te wachten'); assert.deepEqual(s.s.fase.data.dood, ['p2']);
+});
+test('wie niets te kiezen heeft, krijgt een tikopdracht zonder gevolgen', () => {
+  const g = potje(W, L, K, D, D, D, D), { s } = g; s.nieuweNacht(); s.gezien(s.s.fase.id); assert.equal(s.s.fase.naam, 'lied');
+  for (const id of ['p0', 'p2', 'p3']) { const v = s.vraag(id); assert.equal(v.soort, 'tik'); assert.ok(TIK.includes(v.ding) && v.keer >= 1 && v.keer <= 3); }
+  assert.equal(s.vraag('p1').soort, 'kies'); tijd(g); tijd(g); assert.equal(s.s.fase.naam, 'brouw');
+  for (const id of ['p0', 'p1', 'p3']) { assert.equal(s.vraag(id).soort, 'tik'); assert.ok(!doe(s, id, { keus: ['p4'] })); assert.ok(doe(s, id, { klaar: true })); assert.deepEqual(s.speler(id).vermoedens, []); }
+});
+test('huizen van doden zijn voor niemand te kiezen', () => {
+  const g = potje(W, Z, B, M, D, D, D, D), { s } = g; sterf(s, 'p6', 'p7'); naarKies(g);
+  for (const id of ['p0', 'p1', 'p2', 'p3', 'p4', 'p7']) { const v = s.vraag(id); for (const l of [v.uit, v.prooi, v.ster, v.licht, v.slot]) assert.ok(!l?.includes('p6') && !l?.includes('p7'), id); }
 });
 
-test('gelijke stand geeft een herstemming, daarna niemand', () => {
-  const g = maak(6, ['wolf', 'dorpeling', 'dorpeling', 'dorpeling', 'dorpeling', 'dorpeling']);
-  nacht(g, {}); film(g.s);
-  stem(g, { p0: 'p2', p2: 'p0' }); film(g.s);
-  assert.equal(g.s.s.fase.naam, 'stem');
-  assert.deepEqual(g.s.s.fase.data.uit.sort(), ['p0', 'p2']);
-  stem(g, { p0: 'p2', p2: 'p0' }); film(g.s);
-  assert.equal(g.s.s.ronde, 2);
+// ---------- verstoppen ----------
+test('verstoppen is veilig, laat zien wie er binnenkomt en kost je stem', () => {
+  const g = potje(W, W, D, D, D, D, D, D), { s } = g, weg = nacht(g, { kies: { p2: ['wakker'], p0: ['jacht', 'p2'], p3: ['bezoek', 'p2'] } });
+  assert.deepEqual(ids(weg), ['p3']); assert.deepEqual(nota(s, 'p2', 'langs').wie.sort(), ['p0', 'p3'], 'ook de wolf, zonder rol'); assert.ok(!JSON.stringify(s.speler('p2').notities).includes('wolf'));
+  assert.ok(nota(s, 'p3', 'weg') && nota(s, 'p3', 'leeg'), 'bezoek ziet je niet');
+  verder(g); s.naarStemmen(); assert.ok(s.voorSpeler('p2').ik.slaapt); for (const x of ['p2', 'p4']) doe(s, x, { keus: [x === 'p2' ? 'p5' : 'p0'] }); tijd(g);
+  assert.deepEqual(s.s.fase.data.tel, { p0: 1 });
+});
+test('verstoppen kan één keer per spel, voor elke rol', () => {
+  const g = potje(W, S, K, D, D, D, D), { s } = g; nacht(g, { kies: { p1: ['wakker'], p2: ['wakker'], p0: ['wakker'] } }); assert.ok(s.isWakker('p1'), 'ook de stem van de stroper telt dan niet');
+  stem(g); film(s); assert.equal(s.s.fase.naam, 'kies'); for (const x of ['p0', 'p1', 'p2']) assert.ok(!s.vraag(x).knoppen.includes('wakker') && !doe(s, x, { wat: 'wakker' })); assert.ok(s.vraag('p3').knoppen.includes('wakker'));
 });
 
-test('niets geheims in het openbare beeld of bij een ander', () => {
-  const g = maak(7, ['wolf', 'sterrenkijker', 'kruidenmenger', 'lantaarnwachter', 'speelman', 'dorpeling', 'dorpeling']);
-  const { s, klok } = g; s.nieuweNacht(); s.gezien(s.s.fase.id);
-  const controle = () => {
-    const o = JSON.stringify(s.openbaar());
-    for (const x of ['prooi', '"ster"', 'wakker', 'slaapt', '"licht', '"keus"', 'notities', 'quiz', 'goed', 'nest', '"zeg', 'kroniek', '"waar', 'doel', 'jacht', 'gasten', 'pijl', 'jagers']) assert.ok(!o.includes(x), `${x} lekt in ${s.s.fase.naam}`);
-    assert.ok(s.openbaar().spelers.every((p) => p.rol === null));
-    const v = s.voorSpeler('p5');
-    assert.ok(!('roedel' in v.ik) && !('prooi' in v.ik) && !('alles' in v.ik));
-  };
-  controle();
-  s.invoer('p4', { fase: s.s.fase.id, keus: ['p1', 'p2'] }); controle(); klok.t += 90000; s.tik();
-  controle(); assert.ok(!('goed' in s.voorSpeler('p5').ik.vraag.quiz), 'antwoord pas na het tikken');
-  s.invoer('p0', { fase: s.s.fase.id, wat: 'jacht', wie: 'p5' }); s.invoer('p1', { fase: s.s.fase.id, wat: 'toren', wie: 'p0' }); controle(); antwoord(s);
-  assert.equal(s.s.fase.naam, 'brouw'); controle();
-  assert.deepEqual(s.voorSpeler('p2').ik.prooi, ['p5']);
-  assert.deepEqual((({ wie, deed, plek }) => [wie, deed, plek])(nota(s, 'p1', 'ster')), ['p0', 'huis', 'p5']); assert.ok(!JSON.stringify(s.voorSpeler('p1')).includes('"wolf"'), 'de sterren noemen geen rol');
-  // Elke levende speler heeft in elke nachtstap iets te doen.
-  for (const p of s.levend) assert.ok(s.vraag(p.id));
+// ---------- rollen ----------
+test('de beschermer kiest een ander, die nergens aan doodgaat, en iedereen maar één keer', () => {
+  const g = potje(W, B, K, D, D, D, D, D), { s } = g; naarKies(g); assert.ok(!s.vraag('p1').licht.includes('p1'), 'niet jezelf'); s.s.ronde--;
+  assert.deepEqual(ids(nacht(g, { kies: { p0: ['jacht', 'p4'], p1: ['licht', 'p3'], p3: ['bezoek', 'p4'] }, brouw: { p2: { knop: 'gif', doel: 'p3' } } })), ['p4'], 'op bezoek in het aangevallen huis, en vergiftigd'); assert.ok(nota(s, 'p3', 'beschermd'));
+  for (let i = 0; i < 2; i++) { stem(g); film(s); assert.ok(!s.vraag('p1').licht.includes('p3'), 'het hele spel niet meer'); nacht2(g); }
+});
+const nacht2 = (g) => { tijd(g); tijd(g); };
+test('is er niemand meer te kiezen, dan vervalt de gave', () => {
+  const g = potje(W, B, M, D, D, D), { s } = g; s.s.beschermd = ['p0', 'p2', 'p3', 'p4', 'p5']; s.s.opslot = ['p0', 'p1', 'p2', 'p3', 'p4', 'p5']; naarKies(g); assert.ok(!s.vraag('p1').knoppen.includes('licht')); assert.ok(!s.vraag('p2').knoppen.includes('slot'));
+});
+test('de sterrenkijker ziet de rol, en alleen de sterrenkijker', () => {
+  for (const [wie, rol] of [['p0', W], ['p2', B], ['p3', D]]) { const g = potje(W, Z, B, D, D, D), { s } = g; naarKies(g); doe(s, 'p1', { wat: 'toren', wie }); tijd(g); assert.equal(nota(s, 'p1', 'ster').rol, rol); assert.ok(!JSON.stringify(s.speler('p3').notities).includes('"rol"')); }
+});
+test('een huis op slot houdt wolven en bezoek buiten, en houdt bewoners binnen', () => {
+  const R = [W, M, Z, D, D, D, D]; let g = potje(...R), { s } = g;
+  assert.deepEqual(nacht(g, { kies: { p0: ['jacht', 'p3'], p1: ['slot', 'p3'], p3: ['bezoek', 'p4'], p4: ['bezoek', 'p3'] } }), []);
+  assert.equal(nota(s, 'p0', 'jacht').hoe, 'slot'); assert.deepEqual(soorten(s, 'p3'), ['opslot', 'schild']); assert.deepEqual(soorten(s, 'p4'), ['dicht']);
+  stem(g); film(s); assert.ok(!s.vraag('p1').slot.includes('p3') && s.vraag('p1').slot.includes('p1') && !s.vraag('p1').slot.includes('toren'));
+  g = potje(...R); s = g.s; assert.deepEqual(nacht(g, { kies: { p0: ['jacht', 'p3'], p1: ['slot', 'p0'] } }), [], 'een opgesloten wolf jaagt niet'); assert.deepEqual(soorten(s, 'p0'), ['opslot']);
+  g = potje(...R); s = g.s; assert.deepEqual(ids(nacht(g, { kies: { p0: ['jacht', 'p1'], p1: ['slot', 'p2'], p2: ['toren', 'p0'] } })), ['p1'], 'de slotenmaker slaapt gewoon thuis'); assert.ok(!nota(s, 'p2', 'ster'));
+});
+test('de stroper sleept een jagende wolf mee, maar niet als het de laatste is', () => {
+  let g = potje(W, W, S, D, D, D, D, D), weg = nacht(g, { kies: { p0: ['jacht', 'p2'], p3: ['bezoek', 'p2'] } });
+  assert.deepEqual(ids(weg), ['p0', 'p2', 'p3']); assert.equal(weg.find((d) => d.id === 'p0').oorzaak, 'stroper'); assert.ok(g.s.speler('p1').leeft, 'wie niet jaagt, wordt niet meegesleept');
+  g = potje(W, W, S, D, D, D, D, D); assert.deepEqual(ids(nacht(g, { kies: { p0: ['jacht', 'p3'], p2: ['bezoek', 'p3'] } })), ['p0', 'p2', 'p3'], 'ook op bezoek');
+  g = potje(W, D, S, D, D, D); assert.deepEqual(ids(nacht(g, { kies: { p0: ['jacht', 'p2'] } })), ['p2'], 'de laatste wolf blijft leven');
+  g = potje(W, W, S, D, D, D, D, D); assert.deepEqual(nacht(g, { kies: { p0: ['jacht', 'p2'], p2: ['wakker'] } }), [], 'verstopt is niet gegrepen');
+  g = potje(W, W, S, B, D, D, D, D); assert.deepEqual(nacht(g, { kies: { p0: ['jacht', 'p2'], p3: ['licht', 'p2'] } }), [], 'beschermd ook niet');
+  g = potje(W, W, S, D, D, D, D, D); g.s.s.opties.toonRol = false; weg = nacht(g, { kies: { p0: ['jacht', 'p2'] } }); assert.ok(weg.every((d) => d.oorzaak === 'wolf' && d.rol === null), 'zonder rollen verraadt de oorzaak niets');
+});
+test('de kruidenmenger ziet alle doden zonder rol en redt er hooguit één, ook een wolf', () => {
+  const R = [W, W, S, D, K, D, D, D], kies = { p0: ['jacht', 'p2'], p3: ['bezoek', 'p2'] }; let g = potje(...R), { s } = g; naarKies(g); for (const [id, [wat, wie]] of Object.entries(kies)) doe(s, id, { wat, wie }); tijd(g);
+  assert.deepEqual(s.voorSpeler('p4').ik.dood.slice().sort(), ['p0', 'p2', 'p3']); assert.ok(!('dood' in s.voorSpeler('p5').ik)); assert.ok(!JSON.stringify(s.voorSpeler('p4')).includes('"wolf"'));
+  g = potje(...R); assert.deepEqual(ids(nacht(g, { kies, brouw: { p4: { knop: 'red', doel: 'p3' } } })), ['p0', 'p2']);
+  g = potje(...R); assert.deepEqual(ids(nacht(g, { kies, brouw: { p4: { knop: 'red', doel: 'p0' } } })), ['p2', 'p3'], 'per ongeluk een wolf');
+  g = potje(...R); assert.deepEqual(ids(nacht(g, { kies, brouw: { p4: { knop: 'red', doel: 'p2' } } })), ['p0', 'p3'], 'de wolf sterft toch');
+  stem(g); film(g.s); tijd(g); assert.deepEqual(g.s.vraag('p4').knoppen, ['gif', 'niets'], 'redden kan één keer');
+  g = potje(W, W, D, D, K, D, D, D); g.s.nieuweNacht(); g.s.gezien(g.s.s.fase.id); doe(g.s, 'p4', { wat: 'wakker' }); doe(g.s, 'p0', { wat: 'jacht', wie: 'p2' }); tijd(g); assert.equal(g.s.vraag('p4').soort, 'tik', 'verstopt kan die niets brouwen');
 });
 
-const soorten = (s, id) => s.speler(id).notities.map((n) => n.k);
-const nota = (s, id, k) => s.speler(id).notities.find((n) => n.k === k);
-test('alleen met een goed antwoord mag je gaan kijken, een gave werkt altijd', () => {
-  const g = maak(6, ['wolf', 'sterrenkijker', 'lantaarnwachter', 'dorpeling', 'dorpeling', 'dorpeling']), { s, klok } = g;
-  s.nieuweNacht(); s.gezien(s.s.fase.id); const f = s.s.fase;
-  const kies = (id, wat, wie) => s.invoer(id, { fase: f.id, wat, wie });
-  assert.ok(!s.invoer('p3', { fase: f.id, antwoord: 0 }), 'eerst kiezen');
-  for (const [id, wat, wie] of [['p0', 'jacht', 'p5'], ['p1', 'toren', 'p0'], ['p2', 'licht', 'p2'], ['p3', 'bezoek', 'p4'], ['p4', 'bezoek', 'p3']]) assert.ok(kies(id, wat, wie), id);
-  assert.ok(!kies('p3', 'jacht', 'p4') && !kies('p3', 'toren', 'p4'), 'geen gave van een ander');
-  for (const id of ['p0', 'p1', 'p2', 'p3']) beantwoord(s, id, false); beantwoord(s, 'p4', true);
-  assert.ok(!s.invoer('p3', { fase: f.id, antwoord: f.data.quiz.p3.goed }), 'twee kansen, niet meer');
-  assert.equal(f.keus.p3.wat, 'thuis'); assert.ok(!kies('p3', 'bezoek', 'p4') && !kies('p3', 'wakker'), 'na een fout antwoord geen huis in en niet alsnog verstoppen');
-  assert.ok(kies('p4', 'thuis') && kies('p4', 'bezoek', 'p3'), 'wisselen mag');
-  assert.ok(kies('p5', 'bezoek', 'p1')); assert.ok(!f.klaar.p5); s.gezien(f.id); klok.t += 90000; s.tik();
-  assert.equal(s.s.fase.naam, 'brouw'); assert.deepEqual(s.s.fase.data.prooi, ['p5'], 'te laat met antwoorden is thuisblijven');
-  assert.ok(nota(s, 'p1', 'toren') && nota(s, 'p2', 'licht') && nota(s, 'p3', 'thuis') && nota(s, 'p4', 'erbij'));
+// ---------- geliefden ----------
+const STEL = [W, L, W, D, D, D, D, D, D];
+test('geliefden kiezen elk hun eigen bed en kunnen niet op bezoek of zich verstoppen', () => {
+  const g = potje(W, L, W, D, Z, D, D, D), { s } = g; naarKies(g, ['p3', 'p4']);
+  assert.deepEqual(s.vraag('p3').knoppen, ['thuis']); assert.deepEqual(s.vraag('p4').knoppen, ['thuis', 'toren']); assert.deepEqual(s.vraag('p3').bed, ['p3', 'p4']);
+  assert.ok(!doe(s, 'p3', { wat: 'wakker' }) && !doe(s, 'p3', { wat: 'bezoek', wie: 'p5' }) && !doe(s, 'p3', { bed: 'p5' })); assert.ok(doe(s, 'p3', { bed: 'p4' })); assert.ok(doe(s, 'p3', { klaar: true }));
+  assert.ok(!s.s.fase.keus.p4, 'de ander kiest zelf'); assert.ok(!s.vraag('p5').bed);
 });
-test('deel 2 begint zodra iedereen klaar is, en een wolf mag ook op bezoek', () => {
-  const g = maak(6, ['wolf', 'wolf', 'dorpeling', 'dorpeling', 'dorpeling', 'dorpeling']), { s } = g; naarKies(g); const f = s.s.fase;
-  s.invoer('p0', { fase: f.id, wat: 'jacht', wie: 'p2' }); s.invoer('p1', { fase: f.id, wat: 'bezoek', wie: 'p3' });
-  assert.deepEqual(s.voorSpeler('p1').ik.roedelKeus, { p0: 'p2' }); antwoord(s);
-  assert.equal(s.s.fase.naam, 'brouw', 'zonder op de klok of de tv te wachten');
-  assert.deepEqual(nota(s, 'p1', 'erbij').wie, ['p3']); assert.deepEqual(s.s.fase.data.prooi, ['p2']);
+test('samen overleven ze de eerste aanval, bij de tweede sterven ze', () => {
+  const g = potje(...STEL), { s } = g, kies = { p0: ['jacht', 'p3'], p4: { bed: 'p3' } }; assert.deepEqual(nacht(g, { stel: ['p3', 'p4'], kies: { ...kies, p5: ['bezoek', 'p3'] } }).map((d) => d.id), ['p5'], 'bezoek sterft wel');
+  for (const x of ['p3', 'p4']) assert.ok(nota(s, x, 'gespaard')); assert.ok(nota(s, 'p0', 'jacht').hoe === 'raak'); stem(g); film(s);
+  assert.deepEqual(ids(nacht3(g, kies)), ['p3', 'p4']);
 });
-test('de wolven grijpen één iemand in het huis, en de rest vlucht zonder iets te herkennen', () => {
-  const R = ['wolf', 'wolf', 'dorpeling', 'dorpeling', 'dorpeling', 'dorpeling', 'dorpeling', 'dorpeling', 'dorpeling'];
-  const g = maak(9, R), { s } = g;
-  nacht(g, { kies: { p0: { wat: 'jacht', wie: 'p2' }, p1: { wat: 'thuis' }, p3: { wat: 'bezoek', wie: 'p2' }, p4: { wat: 'bezoek', wie: 'p2' }, p5: { wat: 'bezoek', wie: 'p1' }, p6: { wat: 'bezoek', wie: 'p0' }, p7: { wat: 'bezoek', wie: 'p3' }, p8: { wat: 'bezoek', wie: 'p3' } } });
-  const weg = s.s.fase.data.weg; assert.equal(weg.length, 1); assert.equal(weg[0].plek, 'p2'); assert.ok(['p2', 'p3', 'p4'].includes(weg[0].id));
-  for (const x of ['p2', 'p3', 'p4']) { assert.equal(!!nota(s, x, 'vlucht'), x !== weg[0].id); assert.ok(!JSON.stringify(s.speler(x).notities).includes('"p0"')); }
-  assert.deepEqual(nota(s, 'p5', 'erbij').wie, ['p1'], 'de thuisblijver heeft een alibi');
-  assert.ok(nota(s, 'p6', 'weg') && nota(s, 'p6', 'leeg'), 'de jager is niet thuis');
-  assert.deepEqual(nota(s, 'p7', 'erbij').wie, ['p8']); assert.ok(nota(s, 'p7', 'weg'));
-  assert.deepEqual(soorten(s, 'p1'), ['thuis', 'alibi'], 'wie slaapt, merkt geen bezoek');
+const nacht3 = (g, kies) => { for (const [id, k] of Object.entries(kies)) assert.ok(doe(g.s, id, Array.isArray(k) ? { wat: k[0], wie: k[1] } : k)); tijd(g); tijd(g); return g.s.s.fase.data.weg; };
+test('apart sterft de gegrepen geliefde meteen en gaat de ander mee', () => {
+  let g = potje(...STEL); assert.deepEqual(nacht(g, { stel: ['p3', 'p4'], kies: { p0: ['jacht', 'p3'] } }).map((d) => [d.id, d.oorzaak]), [['p3', 'wolf'], ['p4', 'liefde']]);
+  g = potje(...STEL); assert.deepEqual(nacht(g, { stel: ['p3', 'p4'], kies: { p0: ['jacht', 'p3'], p3: { bed: 'p4' }, p4: { bed: 'p3' } } }).map((d) => d.id), ['p4', 'p3'], 'van huis geruild is ook apart'); assert.ok(nota(g.s, 'p4', 'apart'));
+  g = potje(W, L, B, D, D, D, D, D); assert.deepEqual(ids(nacht(g, { stel: ['p3', 'p4'], kies: { p0: ['jacht', 'p3'], p2: ['licht', 'p4'] } })), ['p3'], 'een beschermde geliefde sterft niet mee');
 });
-test('leeg huis redt, en de toren is alleen gevaarlijk voor de sterrenkijker', () => {
-  const R = ['wolf', 'sterrenkijker', 'dorpeling', 'dorpeling', 'dorpeling', 'dorpeling'];
-  let g = maak(6, R); nacht(g, { kies: { p0: { wat: 'jacht', wie: 'p2' }, p2: { wat: 'bezoek', wie: 'p3' } } });
-  assert.deepEqual(g.s.s.fase.data.weg, []); assert.ok(nota(g.s, 'p2', 'kras'));
-  g = maak(6, R); nacht(g, { kies: { p0: { wat: 'jacht', wie: 'toren' }, p1: { wat: 'toren', wie: 'p0' } } });
-  assert.deepEqual(g.s.s.fase.data.weg.map((d) => [d.id, d.plek]), [['p1', 'toren']]);
-  g = maak(6, R); nacht(g, { kies: { p0: { wat: 'jacht', wie: 'toren' } } });
-  assert.deepEqual(g.s.s.fase.data.weg, []);
-  g = maak(6, R); nacht(g, { kies: { p0: { wat: 'jacht', wie: 'p1' }, p1: { wat: 'toren', wie: 'p0' } } });
-  assert.deepEqual(g.s.s.fase.data.weg, [], 'in de toren ben je niet thuis');
+test('wordt een geliefde weggestemd, dan gaat de ander mee', () => {
+  const g = potje(...STEL); nacht(g, { stel: ['p3', 'p4'] }); stem(g, { p0: 'p3', p2: 'p3', p5: 'p3' }); assert.deepEqual(g.s.s.fase.data.weg.map((d) => [d.id, d.oorzaak]), [['p3', 'stem'], ['p4', 'liefde']]);
 });
-test('geliefden slapen samen, en het lege huis redt', () => {
-  const g = maak(7, ['wolf', 'speelman', 'dorpeling', 'dorpeling', 'dorpeling', 'dorpeling', 'dorpeling']), { s } = g;
-  nacht(g, { lied: { p1: { keus: ['p2', 'p3'] } }, kies: { p2: { nest: 'p3' }, p0: { wat: 'jacht', wie: 'p2' }, p4: { wat: 'bezoek', wie: 'p3' } } });
-  assert.deepEqual(s.s.fase.data.weg, []); assert.deepEqual(nota(s, 'p4', 'erbij').wie.sort(), ['p2', 'p3']); assert.ok(nota(s, 'p2', 'kras'));
+test('een verliefde wolf houdt zijn gewone keuzes, en verliest zijn partner als de roedel in zijn huis jaagt', () => {
+  let g = potje(...STEL), { s } = g; naarKies(g, ['p0', 'p4']); assert.ok(!s.vraag('p0').bed); assert.ok(s.vraag('p0').knoppen.includes('bezoek') && s.vraag('p0').knoppen.includes('jacht')); assert.ok(!s.vraag('p0').prooi.includes('p4') && s.vraag('p2').prooi.includes('p4')); assert.deepEqual(s.vraag('p4').bed, ['p4', 'p0']);
+  g = potje(...STEL); assert.deepEqual(ids(nacht(g, { stel: ['p0', 'p4'], kies: { p2: ['jacht', 'p0'], p4: { bed: 'p0' } } })), ['p0', 'p4'], 'ook al slapen ze samen');
 });
-test('elke vraag heeft precies één goed antwoord dat klopt met wat er gebeurde', () => {
-  const soort = new Set();
-  for (let i = 0; i < 300; i++) {
-    const n = 4 + (i % 13), rng = rngVan(i + 9), { s, klok } = maak(n, null, i); s.start(); let k = 0;
-    while (s.s.fase.naam !== 'einde' && ++k < 600) {
-      film(s); const f = s.s.fase;
-      if (f.naam === 'kies' && !f.gezien) { f.gezien = true; for (const p of s.levend) {
-        const q = f.data.quiz[p.id], juist = q.opties[q.goed]; soort.add(q.tekst.split(' ').slice(0, 2).join(' '));
-        assert.ok(q.opties.length >= 3 && new Set(q.opties).size === q.opties.length, q.tekst);
-        let m = /^Wie overleefde/.exec(q.tekst); if (m) { const d = s.s.kroniek.findLast((x) => x.nacht).nacht.map((x) => s.naam(x.id)); assert.deepEqual(q.opties.filter((o) => (d.length ? d.includes(o) : o === 'Niemand')), [juist]); }
-        m = /^Wie stuurde/.exec(q.tekst); if (m) { const w = s.s.kroniek.findLast((x) => x.stem).stem.weg; assert.equal(juist, w ? s.naam(w) : 'Niemand'); }
-        m = /^Welke kleur hoort bij (.+)\?/.exec(q.tekst); if (m) assert.equal(q.opties.length, 3);
-      } }
-      for (const p of s.s.spelers) { const m = botZet(s, p.id, rng); if (m) s.invoer(p.id, m); }
-      klok.t += 5000; s.tik();
-    }
-  }
-  assert.ok(soort.size >= 6, [...soort].join(', '));
+test('de geliefden winnen samen als laatste twee', () => {
+  const g = potje(W, L, D, D, D), { s } = g; nacht(g, { stel: ['p0', 'p2'], kies: { p0: ['jacht', 'p1'] } }); s.s.burgemeester = 'p2'; stem(g, { p0: 'p3', p2: 'p3' }); film(s); nacht3(g, { p0: ['jacht', 'p4'] }); film(s); assert.equal(s.s.winnaar.kant, 'geliefden');
 });
 
 // ---------- geesten ----------
-const sterf = (s, ...ids) => ids.forEach((id) => { const p = s.speler(id); p.leeft = false; p.weg = { oorzaak: 'wolf', ronde: 0 }; });
-const naarKies = (g) => { g.s.nieuweNacht(); g.s.gezien(g.s.s.fase.id); while (g.s.s.fase.naam !== 'kies') { g.klok.t += 90000; g.s.tik(); } };
-test('een geest krijgt dezelfde vraag, bekijkt een huis en herkent de wolven niet', () => {
-  const g = maak(8, ['wolf', 'wolf', 'sterrenkijker', 'dorpeling', 'dorpeling', 'dorpeling', 'dorpeling', 'dorpeling']), { s, klok } = g;
-  sterf(s, 'p2', 'p3', 'p4'); naarKies(g); const f = s.s.fase;
-  assert.ok(!s.invoer('p2', { fase: f.id, wat: 'toren', wie: 'p0' }), 'de gave is weg');
-  assert.ok(!s.invoer('p2', { fase: f.id, wat: 'bezoek', wie: 'p3' }), 'alleen huizen van levenden');
-  for (const [id, wat, wie] of [['p2', 'bezoek', 'p5'], ['p3', 'bezoek', 'p5'], ['p4', 'bezoek', 'p0'], ['p6', 'bezoek', 'p5'], ['p0', 'jacht', 'p5']]) assert.ok(s.invoer(id, { fase: f.id, wat, wie }), id);
-  beantwoord(s, 'p2', true); beantwoord(s, 'p3', false); beantwoord(s, 'p4', true);
-  assert.ok(!s.invoer('p3', { fase: f.id, wat: 'bezoek', wie: 'p5' }), 'fout antwoord'); antwoord(s);
-  assert.deepEqual(nota(s, 'p2', 'erbij').wie.sort(), ['p0', 'p5', 'p6'], 'de wolf staat gewoon tussen de rest');
-  assert.deepEqual(soorten(s, 'p2'), ['zweef', 'erbij'], 'niets wijst op wolven'); assert.ok(!JSON.stringify(s.voorSpeler('p2')).includes('"wolf":true'));
-  for (const x of ['p5', 'p6']) assert.ok(!JSON.stringify(s.speler(x).notities).includes('"p0"'), 'een slachtoffer weet niet wie de moordenaar is');
-  assert.deepEqual(soorten(s, 'p3'), ['hof']); assert.ok(nota(s, 'p4', 'weg'));
-  assert.ok(!soorten(s, 'p5').includes('langs') || !nota(s, 'p5', 'langs').wie.includes('p2'), 'levenden zien geen geest');
-  const v = s.voorSpeler('p2'); assert.ok(!('alles' in v.ik) && !('roedel' in v.ik));
-  assert.ok(v.spelers.filter((p) => p.leeft).every((p) => p.rol === null));
-  klok.t += 90000; s.tik(); assert.equal(s.s.fase.data.weg.length, 1, 'een geest sterft niet nog eens');
+test('een geest bezoekt huizen van levenden en ziet iedereen, maar geen rollen', () => {
+  const g = potje(W, W, Z, D, D, D, D, D), { s } = g; sterf(s, 'p2', 'p3', 'p4'); naarKies(g);
+  assert.ok(!doe(s, 'p2', { wat: 'toren', wie: 'p0' }) && !doe(s, 'p2', { wat: 'wakker' }) && !doe(s, 'p2', { wat: 'bezoek', wie: 'p3' }));
+  for (const [id, wat, wie] of [['p2', 'bezoek', 'p5'], ['p4', 'bezoek', 'p0'], ['p6', 'bezoek', 'p5'], ['p0', 'jacht', 'p5'], ['p7', 'wakker']]) assert.ok(doe(s, id, { wat, wie }), id); tijd(g);
+  assert.deepEqual(nota(s, 'p2', 'erbij').wie.sort(), ['p0', 'p5', 'p6']); assert.deepEqual(soorten(s, 'p3'), ['hof']); assert.ok(nota(s, 'p4', 'weg')); assert.ok(s.voorSpeler('p2').spelers.filter((p) => p.leeft).every((p) => p.rol === null));
 });
 test('raven zijn openbaar zonder afzender en tellen niet mee met de stemming', () => {
-  const g = maak(8, ['wolf', 'wolf', 'dorpeling', 'dorpeling', 'dorpeling', 'dorpeling', 'dorpeling', 'dorpeling']), { s, klok } = g;
-  sterf(s, 'p1', 'p2', 'p3'); naarKies(g); klok.t += 90000; s.tik();
-  const id = s.s.fase.id; assert.equal(s.s.fase.naam, 'brouw');
-  assert.ok(!s.invoer('p2', { fase: id, keus: ['p3'] }), 'geen raaf naar een dode');
-  assert.ok(s.invoer('p1', { fase: id, keus: ['p4'] }), 'ook een dode wolf stuurt een raaf');
-  assert.ok(s.invoer('p2', { fase: id, keus: ['p4'] })); assert.ok(s.invoer('p3', { fase: id, niemand: true }));
-  assert.equal(s.openbaar().raven, null, 'pas in de ochtend');
-  klok.t += 90000; s.tik(); film(s);
-  assert.equal(s.s.fase.naam, 'dag'); assert.deepEqual(s.openbaar().raven, { p4: 2 });
-  assert.ok(!('van' in s.openbaar().fase.data));
-  s.naarStemmen(); assert.equal(s.vraag('p2'), null); assert.ok(!s.invoer('p2', { fase: s.s.fase.id, keus: ['p4'] }));
-  stem(g, { p4: 'p0', p5: '-', p6: '-', p7: '-', p0: '-' }); film(s);
-  assert.ok(s.speler('p4').leeft, 'twee raven zijn geen stemmen');
+  const g = potje(W, W, D, D, D, D, D, D), { s } = g; sterf(s, 'p1', 'p2', 'p3'); naarKies(g); tijd(g);
+  assert.ok(!doe(s, 'p2', { keus: ['p3'] }), 'geen raaf naar een dode'); assert.ok(doe(s, 'p1', { keus: ['p4'] }) && doe(s, 'p2', { keus: ['p4'] }) && doe(s, 'p3', { niemand: true })); assert.equal(s.openbaar().raven, null, 'pas in de ochtend');
+  tijd(g); film(s); assert.deepEqual(s.openbaar().raven, { p4: 2 }); s.naarStemmen(); assert.equal(s.vraag('p2'), null); stem(g, { p4: 'p0', p5: '-', p6: '-', p7: '-', p0: '-' }); film(s); assert.ok(s.speler('p4').leeft);
 });
 test('de nacht wacht hooguit even op een geest, en niet op wie weg is', () => {
-  for (const [online, wacht] of [[true, 41000], [false, 15000]]) {
-    const g = maak(6, ['wolf', 'dorpeling', 'dorpeling', 'dorpeling', 'dorpeling', 'dorpeling']), { s, klok } = g;
-    sterf(s, 'p1'); s.speler('p1').online = online; naarKies(g);
-    antwoord(s); s.tik(); if (online) assert.equal(s.s.fase.naam, 'kies');
-    klok.t += wacht; s.tik(); assert.equal(s.s.fase.naam, 'brouw');
-  }
+  for (const [online, wacht] of [[true, 41000], [false, 15000]]) { const g = potje(W, D, D, D, D, D), { s, klok } = g; sterf(s, 'p1'); s.speler('p1').online = online; naarKies(g); for (const p of s.levend) { doe(s, p.id, { wat: 'thuis' }); doe(s, p.id, { klaar: true }); } s.tik(); if (online) assert.equal(s.s.fase.naam, 'kies'); klok.t += wacht; s.tik(); assert.equal(s.s.fase.naam, 'brouw'); }
 });
 
-// ---------- wakker blijven, anoniem stemmen en de burgemeester ----------
-const R9 = ['wolf', 'wolf', 'dorpeling', 'dorpeling', 'dorpeling', 'dorpeling', 'kruidenmenger', 'dorpeling', 'dorpeling'];
-test('wie wakker blijft, ziet wie er binnenkomt en wordt zelf niet gezien', () => {
-  const g = maak(9, R9), { s, klok } = g; naarKies(g); const f = s.s.fase;
-  assert.ok(s.invoer('p2', { fase: f.id, wat: 'wakker' }));
-  beantwoord(s, 'p2', false); assert.ok(f.klaar.p2, 'verstoppen gaat ook door na een fout antwoord');
-  s.invoer('p3', { fase: f.id, wat: 'bezoek', wie: 'p2' }); s.invoer('p4', { fase: f.id, wat: 'bezoek', wie: 'p5' }); for (const id of ['p3', 'p4']) beantwoord(s, id, true);
-  assert.ok(!JSON.stringify(s.openbaar()).includes('wakker')); klok.t += 90000; s.tik();
-  assert.deepEqual(soorten(s, 'p2'), ['wakker', 'langs']); assert.deepEqual(nota(s, 'p2', 'langs').wie, ['p3']);
-  assert.deepEqual(soorten(s, 'p3'), ['bezoek', 'weg', 'leeg'], 'het huis lijkt leeg');
-  assert.deepEqual(soorten(s, 'p5'), ['thuis'], 'wie slaapt, merkt niets van bezoek');
+// ---------- stemmen en de burgemeester ----------
+test('bij een gelijke stand gaat niemand weg en komt er geen herstemming', () => {
+  for (const op of [{ p0: 'p2', p2: 'p0' }, { p0: 'p2', p2: '-' }, { p0: '-', p1: '-', p2: 'p0' }, {}]) { const g = potje(W, D, D, D, D, D), { s } = g; nacht(g); stem(g, op); assert.deepEqual(s.s.fase.data.weg, []); film(s); assert.equal(s.s.fase.naam, 'kies'); assert.equal(s.s.ronde, 2); }
 });
-test('wie wakker blijft, sterft mee bij een aanval en doet zijn rol die nacht niet', () => {
-  const g = maak(9, R9), { s, klok } = g; naarKies(g); const f = s.s.fase;
-  s.invoer('p2', { fase: f.id, wat: 'wakker' }); s.invoer('p6', { fase: f.id, wat: 'wakker' }); s.invoer('p1', { fase: f.id, wat: 'wakker' }); s.invoer('p0', { fase: f.id, wat: 'jacht', wie: 'p2' }); klok.t += 90000; s.tik();
-  assert.equal(s.vraag('p6').soort, 'kies'); assert.ok(!('prooi' in s.voorSpeler('p6').ik)); assert.ok(!nota(s, 'p1', 'jacht'));
-  assert.ok(!JSON.stringify(s.speler('p2').notities).includes('p0'), 'hij ziet niet door wie');
-  klok.t += 90000; s.tik(); assert.deepEqual(s.s.fase.data.weg.map((d) => d.id), ['p2']);
-});
-const naarStem = (g, wakker = []) => { const { s, klok } = g; naarKies(g); for (const id of wakker) assert.ok(s.invoer(id, { fase: s.s.fase.id, wat: 'wakker' })); klok.t += 90000; s.tik(); klok.t += 90000; s.tik(); naarDag(g); s.naarStemmen(); };
-test('stemmen is anoniem en een stem na een doorwaakte nacht telt niet', () => {
-  const g = maak(9, R9), { s, klok } = g; naarStem(g, ['p2', 'p3']);
-  const id = s.s.fase.id; assert.ok(s.voorSpeler('p2').ik.slaapt); assert.ok(!('slaapt' in s.voorSpeler('p4').ik));
-  for (const x of ['p2', 'p3']) assert.ok(s.invoer(x, { fase: id, keus: ['p7'] })); s.invoer('p4', { fase: id, keus: ['p0'] }); s.invoer('p5', { fase: id, niemand: true });
-  assert.ok(s.openbaar().klaar.includes('p2'), 'op tv lijkt iedereen te stemmen'); assert.ok(!JSON.stringify(s.voorSpeler('p4')).includes('slaapt'));
-  s.invoer('p6', { fase: id, keus: ['p0'] }); klok.t += 90000; s.tik();
-  const d = s.openbaar().fase.data; assert.equal(s.s.fase.naam, 'uitslag'); assert.deepEqual(d.tel, { p0: 2 }); assert.deepEqual(d.weg.map((x) => x.id), ['p0']);
-  assert.deepEqual(Object.keys(d).sort(), ['blijft', 'tel', 'weg']); assert.ok(!JSON.stringify(s.s.kroniek).includes('stemmen'));
-});
-test('de burgemeester ziet na elke stemming één briefje, en niet gestemd is altijd wakker gebleven', () => {
+test('de burgemeester ziet na elke stemming één briefje, en niet gestemd is altijd verstopt', () => {
   const zag = new Set();
   for (let i = 0; i < 60; i++) {
-    const g = maak(9, R9, i), { s, klok } = g; naarStem(g, ['p2']); const id = s.s.fase.id;
-    s.invoer('p2', { fase: id, keus: ['p0'] }); s.invoer('p3', { fase: id, keus: ['p1'] }); s.invoer('p4', { fase: id, niemand: true }); s.invoer('p8', { fase: id, niemand: true }); klok.t += 90000; s.tik();
-    const b = s.speler('p8').notities.filter((n) => n.k === 'brief'); assert.equal(b.length, 1); zag.add(b[0].wie);
-    assert.equal(b[0].op, { p2: null, p3: 'p1', p4: '-' }[b[0].wie]); assert.ok(s.s.spelers.every((p) => p.id === 'p8' || !p.notities.some((n) => n.k === 'brief')));
+    const g = maak(9, [W, W, D, D, D, D, K, D, D], i), { s } = g; nacht(g, { kies: { p2: ['wakker'] } }); stem(g, { p2: 'p0', p3: 'p1', p4: '-', p8: '-' });
+    const b = s.speler('p8').notities.filter((n) => n.k === 'brief'); assert.equal(b.length, 1); zag.add(b[0].wie); assert.equal(b[0].op, { p2: null, p3: 'p1', p4: '-' }[b[0].wie]); assert.ok(s.s.spelers.every((p) => p.id === 'p8' || !p.notities.some((n) => n.k === 'brief')));
   }
-  assert.deepEqual([...zag].sort(), ['p2', 'p3', 'p4'], 'wie te laat was en de burgemeester zelf doen niet mee');
+  assert.deepEqual([...zag].sort(), ['p2', 'p3', 'p4']);
 });
-test('het dorp kiest een burgemeester, en een nieuwe als die er niet meer is', () => {
-  const g = maak(7), { s, klok } = g; s.zetOpties({ rustig: false }); s.start(); s.s.spelers.forEach((p, i) => (p.rol = i ? 'dorpeling' : 'wolf')); klok.t += 61000; s.tik();
-  assert.equal(s.s.fase.naam, 'verkiezing'); const id = s.s.fase.id; assert.ok(!s.invoer('p3', { fase: id, keus: ['p3'] }), 'niet op jezelf');
-  for (const x of ['p1', 'p2', 'p4']) assert.ok(s.invoer(x, { fase: id, keus: ['p3'] })); s.invoer('p3', { fase: id, keus: ['p1'] }); klok.t += 90000; s.tik();
-  assert.equal(s.s.fase.naam, 'gekozen'); assert.deepEqual(s.openbaar().fase.data, { wie: 'p3', lot: false, na: 'nacht', eerste: true }); assert.equal(s.openbaar().burgemeester, 'p3');
-  s.gezien(s.s.fase.id); assert.equal(s.s.fase.naam, 'nacht'); assert.equal(s.s.ronde, 1);
-  nacht(g, { kies: { p0: { wat: 'jacht', wie: 'p3' } } }); film(s); assert.equal(s.s.fase.naam, 'verkiezing'); assert.equal(s.openbaar().burgemeester, null);
-  assert.equal(s.vraag('p3'), null, 'een geest kiest niet mee'); klok.t += 90000; s.tik(); film(s); assert.equal(s.s.fase.naam, 'dag'); assert.ok(s.burgemeester && s.burgemeester !== 'p3');
+test('het dorp kiest de eerste burgemeester, daarna kiest die zelf een opvolger', () => {
+  const g = maak(7), { s, klok } = g; s.start(); s.s.spelers.forEach((p, i) => (p.rol = i ? D : W)); klok.t += 61000; s.tik(); assert.equal(s.s.fase.naam, 'verkiezing'); assert.ok(!doe(s, 'p3', { keus: ['p3'] }) && !doe(s, 'p3', { niemand: true }));
+  for (const x of ['p1', 'p2', 'p4']) doe(s, x, { keus: ['p3'] }); tijd(g); assert.equal(s.openbaar().burgemeester, 'p3'); film(s); assert.equal(s.s.ronde, 1);
+  // 's Nachts gestorven: eerst de opvolger, dan het gesprek.
+  doe(s, 'p0', { wat: 'jacht', wie: 'p3' }); tijd(g); tijd(g); film(s); assert.equal(s.s.fase.naam, 'opvolger'); assert.deepEqual(s.openbaar().fase.data, { oud: 'p3', na: 'dag' }); assert.equal(s.vraag('p1'), null); assert.ok(!doe(s, 'p1', { keus: ['p1'] }) && !doe(s, 'p3', { keus: ['p3'] }));
+  assert.ok(doe(s, 'p3', { keus: ['p5'] })); assert.equal(s.s.fase.naam, 'gekozen'); assert.equal(s.s.fase.data.lot, false); film(s); assert.equal(s.s.fase.naam, 'dag'); assert.equal(s.burgemeester, 'p5');
+  // Weggestemd: geen briefje, en meteen na de uitslag een opvolger. Kiest die niet op tijd, dan loot het spel.
+  stem(g, { p1: 'p5', p2: 'p5' }); assert.ok(!s.s.spelers.some((p) => p.notities.some((n) => n.k === 'brief'))); film(s); assert.equal(s.s.fase.naam, 'opvolger'); tijd(g); assert.equal(s.s.fase.data.lot, true); assert.ok(s.burgemeester); film(s); assert.equal(s.s.fase.naam, 'kies'); assert.equal(s.s.ronde, 2);
 });
-
-// ---------- stoppen en opnieuw ----------
-test('na afloop zet de spelleider het volgende potje klaar, en de tv kan altijd stoppen of leegmaken', () => {
-  const g = maak(6, ['wolf', 'dorpeling', 'dorpeling', 'dorpeling', 'dorpeling', 'dorpeling']), { s } = g;
-  s.eind('dorp', []); assert.notEqual(s.leider, 'p3'); assert.ok(!s.leiderDoet('vreemd', { wat: 'opnieuw' })?.ok);
-  assert.equal(s.s.fase.naam, 'einde'); assert.ok(s.leiderDoet('p3', { wat: 'opnieuw' }).fout); assert.equal(s.s.fase.naam, 'einde');
-  s.leiderDoet(s.leider, { wat: 'opnieuw' }); assert.equal(s.s.fase.naam, 'lobby'); assert.equal(s.s.spelers.length, 6);
-  assert.ok(s.start().ok); assert.ok(s.leiderDoet('p3', { wat: 'stop' }).fout, 'tijdens het spel alleen de spelleider');
-  s.naarLobby(); assert.equal(s.s.fase.naam, 'lobby'); assert.ok(s.start().ok);
-  s.leegmaken(); assert.equal(s.s.fase.naam, 'lobby'); assert.equal(s.s.spelers.length, 0); assert.ok(s.meedoen({ id: 'p0', naam: 'S0' }).ok);
+test('de beste speurneus is wie het vaakst op een wolf stemde', () => {
+  const g = potje(W, W, D, D, D, D, D), { s } = g; nacht(g); stem(g, { p2: 'p0', p3: 'p4' }); s.eind('dorp', []); assert.deepEqual(s.s.fase.data.speurneus, { id: 'p2', raak: 1 });
 });
 
-// ---------- slotenmaker en een rustig begin ----------
-test('een huis op slot houdt wolven en bezoek buiten, en houdt bewoners binnen', () => {
-  const R = ['wolf', 'slotenmaker', 'sterrenkijker', 'dorpeling', 'dorpeling', 'dorpeling', 'dorpeling'];
-  let g = maak(7, R), { s } = g; nacht(g, { kies: { p0: { wat: 'jacht', wie: 'p3' }, p1: { wat: 'slot', wie: 'p3' }, p3: { wat: 'bezoek', wie: 'p4' }, p4: { wat: 'bezoek', wie: 'p3' } } });
-  assert.deepEqual(s.s.fase.data.weg, []); assert.equal(nota(s, 'p0', 'jacht').hoe, 'slot');
-  assert.deepEqual(soorten(s, 'p3'), ['opslot', 'schild']); assert.deepEqual(soorten(s, 'p4'), ['dicht']); assert.deepEqual(soorten(s, 'p1'), ['slot']);
-  film(s); stem(g, {}); film(s); s.gezien(s.s.fase.id); assert.ok(!s.vraag('p1').slot.includes('p3') && s.vraag('p1').slot.includes('p1'), 'niet twee keer hetzelfde huis');
-  g = maak(7, R); s = g.s; nacht(g, { kies: { p0: { wat: 'jacht', wie: 'p3' }, p1: { wat: 'slot', wie: 'p0' } } });
-  assert.deepEqual(s.s.fase.data.weg, [], 'een opgesloten wolf jaagt niet'); assert.deepEqual(soorten(s, 'p0'), ['opslot']);
-  g = maak(7, R); s = g.s; nacht(g, { kies: { p0: { wat: 'jacht', wie: 'p1' }, p1: { wat: 'slot', wie: 'p2' }, p2: { wat: 'toren', wie: 'p0' } } });
-  assert.deepEqual(s.s.fase.data.weg.map((d) => d.id), ['p1'], 'de slotenmaker slaapt daarna gewoon thuis'); assert.ok(!nota(s, 'p2', 'ster'));
+// ---------- geheim blijven ----------
+test('niets geheims in het openbare beeld of bij een ander', () => {
+  const g = potje(W, Z, K, B, L, D, D), { s } = g; s.nieuweNacht(); s.gezien(s.s.fase.id);
+  const controle = () => {
+    const o = JSON.stringify(s.openbaar()); for (const x of ['prooi', '"ster"', 'wakker', 'verstopt', 'slaapt', '"licht', '"keus"', 'notities', '"bed', '"zeg', 'kroniek', '"waar', 'doel', 'jacht', '"dood', '"mee', 'veilig', 'beschermd', 'opslot', 'stelAangevallen', 'jagers', '"tik']) assert.ok(!o.includes(x), `${x} lekt in ${s.s.fase.naam}`);
+    assert.ok(s.openbaar().spelers.every((p) => p.rol === null)); const v = s.voorSpeler('p5'); for (const x of ['roedel', 'dood', 'gehad', 'geliefde']) assert.ok(!(x in v.ik), x);
+  };
+  controle(); doe(s, 'p4', { keus: ['p1', 'p2'] }); controle(); tijd(g); controle(); doe(s, 'p0', { wat: 'jacht', wie: 'p5' }); doe(s, 'p1', { wat: 'toren', wie: 'p0' }); doe(s, 'p3', { wat: 'licht', wie: 'p6' }); controle(); tijd(g); assert.equal(s.s.fase.naam, 'brouw'); controle();
+  for (const p of s.levend) assert.ok(s.vraag(p.id), 'iedereen heeft iets te doen');
 });
-test('een stel begint de nacht in één huis, dus alleen het slot op dat huis houdt hen tegen', () => {
-  const R = ['wolf', 'speelman', 'slotenmaker', 'dorpeling', 'dorpeling', 'dorpeling', 'dorpeling'];
-  const doe = (slot) => { const g = maak(7, R); nacht(g, { lied: { p1: { keus: ['p3', 'p4'] } }, kies: { p2: { wat: 'slot', wie: slot }, p3: { nest: 'p3' }, p4: { wat: 'bezoek', wie: 'p5' } } }); return g.s; };
-  let s = doe('p3'); for (const x of ['p3', 'p4']) assert.deepEqual(soorten(s, x), ['samen', 'opslot']);
-  s = doe('p4'); for (const x of ['p3', 'p4']) assert.deepEqual(nota(s, x, 'erbij').wie, ['p5']);
-});
-test('een rustig begin: de eerste nacht jaagt niemand en de eerste dag wordt er niet gestemd', () => {
-  const g = maak(7, ['wolf', 'kruidenmenger', 'dorpeling', 'dorpeling', 'dorpeling', 'dorpeling', 'dorpeling']), { s, klok } = g; s.s.opties.rustig = true;
-  s.nieuweNacht(); s.gezien(s.s.fase.id); assert.ok(s.openbaar().rustig); assert.ok(!s.invoer('p0', { fase: s.s.fase.id, wat: 'jacht', wie: 'p2' }));
-  antwoord(s); assert.deepEqual(s.vraag('p1').knoppen, ['niets']); klok.t += 90000; s.tik(); assert.deepEqual(s.s.fase.data.weg, []); film(s);
-  assert.equal(s.s.fase.naam, 'dag'); for (const p of s.levend) s.invoer(p.id, { fase: s.s.fase.id, klaar: true });
-  assert.equal(s.s.fase.naam, 'nacht'); assert.equal(s.s.ronde, 2); s.gezien(s.s.fase.id); assert.ok(s.vraag('p0').knoppen.includes('jacht')); assert.ok(!s.openbaar().rustig);
-});
+
+// ---------- einde en opnieuw ----------
 test('één wolf tegen één dorpeling is het einde, twee tegen twee nog niet', () => {
-  const g = maak(6, ['wolf', 'wolf', 'dorpeling', 'dorpeling', 'dorpeling', 'dorpeling']), { s } = g;
-  sterf(s, 'p2', 'p3'); assert.equal(s.checkEinde(), false); sterf(s, 'p1', 'p4'); assert.equal(s.checkEinde(), true); assert.equal(s.s.winnaar.kant, 'wolven');
+  const g = potje(W, W, D, D, D, D), { s } = g; sterf(s, 'p2', 'p3'); assert.equal(s.checkEinde(), false); sterf(s, 'p1', 'p4'); assert.equal(s.checkEinde(), true); assert.equal(s.s.winnaar.kant, 'wolven');
 });
-
-// ---------- geliefden, stroper en sterrenkijker ----------
-const LIEF = (rol3 = 'dorpeling') => { const g = maak(8, ['wolf', 'speelman', 'wolf', rol3, 'dorpeling', 'dorpeling', 'dorpeling', 'dorpeling']); return g; };
-const naarPlan = (g, stel) => { const { s, klok } = g; s.nieuweNacht(); s.gezien(s.s.fase.id); assert.ok(s.invoer('p1', { fase: s.s.fase.id, keus: stel })); klok.t += 90000; s.tik(); assert.equal(s.s.fase.naam, 'kies'); return s.s.fase; };
-test('een stel heeft samen één plan, en één goed antwoord is genoeg', () => {
-  let g = LIEF(), { s } = g, f = naarPlan(g, ['p3', 'p4']);
-  assert.ok(!s.vraag('p3').uit.includes('p4'), 'je gaat niet bij elkaar op bezoek'); assert.ok(s.invoer('p3', { fase: f.id, wat: 'bezoek', wie: 'p5' }));
-  assert.equal(s.voorSpeler('p4').ik.keus.wat, 'bezoek'); beantwoord(s, 'p3', false); assert.equal(f.keus.p3.wat, 'bezoek', 'de ander kan het nog goed hebben');
-  beantwoord(s, 'p4', true); antwoord(s); for (const x of ['p3', 'p4']) assert.deepEqual(nota(s, x, 'erbij').wie, ['p5']);
-  g = LIEF(); s = g.s; f = naarPlan(g, ['p3', 'p4']); s.invoer('p3', { fase: f.id, wat: 'bezoek', wie: 'p5' }); beantwoord(s, 'p3', false); beantwoord(s, 'p4', false);
-  assert.equal(f.keus.p3.wat, 'thuis'); assert.equal(f.keus.p4.wat, 'thuis'); assert.ok(!s.invoer('p4', { fase: f.id, wat: 'bezoek', wie: 'p6' }));
-});
-test('samen verstoppen kost beide stemmen, en wie het laatst kiest bepaalt', () => {
-  const g = LIEF(), { s } = g, f = naarPlan(g, ['p3', 'p4']); s.invoer('p3', { fase: f.id, wat: 'bezoek', wie: 'p5' }); s.invoer('p4', { fase: f.id, wat: 'wakker' }); s.invoer('p4', { fase: f.id, nest: 'p4' });
-  s.invoer('p5', { fase: f.id, wat: 'bezoek', wie: 'p4' }); beantwoord(s, 'p5', true); antwoord(s);
-  for (const x of ['p3', 'p4']) { assert.deepEqual(nota(s, x, 'langs').wie, ['p5']); assert.ok(s.isWakker(x)); } assert.ok(nota(s, 'p5', 'leeg'));
-});
-test('stuurt het dorp een geliefde weg, dan leeft de ander verder', () => {
-  const g = LIEF(); nacht(g, { lied: { p1: { keus: ['p3', 'p4'] } } }); stem(g, { p0: 'p3', p2: 'p3', p5: 'p3' });
-  assert.deepEqual(g.s.s.fase.data.weg.map((d) => d.id), ['p3']); assert.ok(g.s.speler('p4').leeft); assert.ok(!g.s.isGeliefd('p4'));
-});
-test('een verliefde wolf neemt de geliefde mee, en die is dan geen prooi', () => {
-  const g = LIEF(), { s } = g, f = naarPlan(g, ['p0', 'p4']); assert.ok(!s.vraag('p0').prooi.includes('p4')); assert.ok(!s.vraag('p4').knoppen.includes('jacht'));
-  s.invoer('p0', { fase: f.id, wat: 'jacht', wie: 'p5' }); antwoord(s); assert.deepEqual(s.s.fase.data.prooi, ['p5']); assert.deepEqual(soorten(s, 'p4'), ['samen', 'mee']);
-  assert.ok(!JSON.stringify(s.speler('p4').notities).includes('p2'), 'de rest van de roedel blijft geheim');
-});
-const SR = ['wolf', 'wolf', 'stroper', 'dorpeling', 'dorpeling', 'dorpeling', 'dorpeling', 'dorpeling'];
-test('de stroper ziet één wolf binnenkomen en jaagt met een rake pijl de roedel weg', () => {
-  const g = maak(8, SR), { s, klok } = g; naarKies(g); const f = s.s.fase;
-  for (const [id, wat, wie] of [['p2', 'wakker'], ['p0', 'jacht', 'p2'], ['p1', 'jacht', 'p2'], ['p3', 'bezoek', 'p2']]) assert.ok(s.invoer(id, { fase: f.id, wat, wie })); antwoord(s);
-  const gast = nota(s, 'p2', 'langs').wie, wolf = gast.find((x) => x !== 'p3'); assert.equal(gast.length, 2); assert.ok(['p0', 'p1'].includes(wolf)); assert.ok(!s.isWakker('p2'), 'zijn stem telt gewoon');
-  assert.deepEqual(s.vraag('p2').knoppen, ['pijl', 'niets']); assert.ok(!s.invoer('p2', { fase: s.s.fase.id, knop: 'pijl', doel: 'p5' }), 'alleen op wie er binnenkwam');
-  assert.ok(s.invoer('p2', { fase: s.s.fase.id, knop: 'pijl', doel: wolf })); klok.t += 90000; s.tik();
-  assert.deepEqual(s.s.fase.data.weg.map((d) => [d.id, d.oorzaak, d.plek]), [[wolf, 'pijl', 'p2']]); assert.ok(nota(s, wolf === 'p0' ? 'p1' : 'p0', 'gevlucht'));
-  film(s); stem(g, {}); film(s); s.gezien(s.s.fase.id); s.invoer('p2', { fase: s.s.fase.id, wat: 'wakker' }); s.invoer('p3', { fase: s.s.fase.id, wat: 'bezoek', wie: 'p2' }); antwoord(s); klok.t += 90000; s.tik();
-  assert.equal(s.vraag('p2').soort, 'kies', 'er is maar één pijl');
-});
-test('schiet de stroper op de verkeerde, dan gaat de aanval gewoon door', () => {
-  const g = maak(8, SR), { s, klok } = g; naarKies(g); const f = s.s.fase; for (const [id, wat, wie] of [['p2', 'wakker'], ['p0', 'jacht', 'p2'], ['p3', 'bezoek', 'p2']]) s.invoer(id, { fase: f.id, wat, wie }); antwoord(s);
-  const prooi = s.s.fase.data.prooi[0]; s.invoer('p2', { fase: s.s.fase.id, knop: 'pijl', doel: 'p3' }); klok.t += 90000; s.tik();
-  const weg = Object.fromEntries(s.s.fase.data.weg.map((d) => [d.id, d.oorzaak])); assert.deepEqual(weg, prooi === 'p3' ? { p3: 'wolf' } : { p2: 'wolf', p3: 'pijl' });
-});
-test('de sterren tonen waar iemand was, en verraden niet waarom', () => {
-  const R = ['wolf', 'sterrenkijker', 'lantaarnwachter', 'slotenmaker', 'dorpeling', 'dorpeling', 'dorpeling'];
-  for (const [wie, wat, op, deed, plek] of [['p0', 'jacht', 'p5', 'huis', 'p5'], ['p2', 'licht', 'p5', 'huis', 'p5'], ['p3', 'slot', 'p5', 'huis', 'p5'], ['p4', 'bezoek', 'p5', 'huis', 'p5'], ['p0', 'wakker', undefined, 'wakker', 'p0'], ['p0', 'thuis', undefined, 'thuis', 'p0']]) {
-    const g = maak(7, R), { s } = g; nacht({ ...g, s }, { kies: { p1: { wat: 'toren', wie }, [wie]: { wat, wie: op } } }); const n = nota(s, 'p1', 'ster'); assert.deepEqual([n.deed, n.plek], [deed, plek], `${wat}`);
-  }
+test('na afloop zet de spelleider het volgende potje klaar, en de tv kan altijd stoppen of leegmaken', () => {
+  const g = potje(W, D, D, D, D, D), { s } = g; s.speler('p2').verstopt = true; s.s.beschermd = ['p1']; s.eind('dorp', []); assert.notEqual(s.leider, 'p3'); assert.ok(s.leiderDoet('p3', { wat: 'opnieuw' }).fout); assert.equal(s.s.fase.naam, 'einde');
+  s.leiderDoet(s.leider, { wat: 'opnieuw' }); assert.equal(s.s.fase.naam, 'lobby'); assert.equal(s.s.spelers.length, 6); assert.ok(!s.speler('p2').verstopt && !s.s.beschermd.length, 'alles begint opnieuw');
+  assert.ok(s.start().ok); assert.ok(s.leiderDoet('p3', { wat: 'stop' }).fout); s.leegmaken(); assert.equal(s.s.fase.naam, 'lobby'); assert.equal(s.s.spelers.length, 0); assert.ok(s.meedoen({ id: 'p0', naam: 'S0' }).ok);
 });
