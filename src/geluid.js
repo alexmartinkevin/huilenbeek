@@ -6,7 +6,7 @@ const LUS = { lobby: 62.6087, nacht: 82.7586, sluip: 39.1837, wolven: 41.3793, g
 // Welke achtergrond bij een stuk hoort. Bij stilte blijft de laatste hangen.
 const LUCHT = { dag: 'daglucht', feest: 'nachtlucht', lobby: 'nachtlucht', nacht: 'nachtlucht', sluip: 'nachtlucht', wolven: 'nachtlucht', geesten: 'nachtlucht', stem: 'nachtlucht', droef: 'daglucht', liefde: 'nachtlucht' };
 const LOS = ['huil1', 'huil2', 'huil3', 'grom', 'gedaante', 'deur', 'slot', 'stappen', 'sluipen', 'poten', 'kraak', 'klok', 'gong', 'trom', 'omslag', 'uil', 'kraai', 'haan', 'schot', 'borrel', 'plop', 'sterren', 'lantaarn', 'lied', 'goed', 'weg', 'spook', 'zucht', 'keus', 'erbij', 'tik', 'pijl', 'knal'];
-const STERKTE = { keus: 0.45, tik: 0.5, stappen: 0.6, sluipen: 0.7, schot: 0.8, kraai: 0.7, haan: 0.8, slot: 0.7 };
+const STERKTE = { keus: 0.45, tik: 0.5, stappen: 0.6, sluipen: 0.7, schot: 0.8, kraai: 0.7, haan: 0.8, slot: 0.7, knal: 0.3 };
 const STUKKEN = 3; // zoveel uitgepakte muziekstukken blijven in het geheugen
 
 export class Geluid {

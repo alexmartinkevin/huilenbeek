@@ -6,14 +6,15 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { LICHT, gloedTex, maakRng, lerp, klem, inUit, glad } from './util.js';
-import { maakGrond, maakPlein, maakRots, maakNatuur, hoogte, beekZ, PAD_X, TOREN, MOLEN, KERK, HUT, HOF, ROTS } from './land.js';
+import { maakGrond, maakPlein, maakRots, maakNatuur, hoogte, beekZ, PAD_X, TOREN, MOLEN, KERK, HUT, ROTS } from './land.js';
 import { maakHuis, PLEKKEN } from './huis.js';
 import * as G from './gebouwen.js';
-import { maakWolf, maakRaaf, maakPodium, maakGraf } from './figuren.js';
-import { maakPop, maakWachter, maakSpeelman, maakKruidenvrouw, maakSchim, maakSlotenmaker, maakStroper, maakSpook } from './pop.js';
+import { maakWolf, maakRaaf, maakPodium } from './figuren.js';
+import { maakPop, maakSchim } from './pop.js';
 import { maakLucht, MAAN, OCHTENDZON } from './lucht.js';
 import { maakAankleding, AANKLEED_PLEK } from './aankleding.js';
 import { maakFx } from './fx.js';
+import { Bollen, Hart } from './bollen.js';
 
 const KLEURPAS = {
   uniforms: { tDiffuse: { value: null }, t: { value: 0 }, px: { value: new THREE.Vector2() }, scherp: { value: 1 }, midden: { value: 0.52 }, vig: { value: 1 }, dicht: { value: 0 }, bloed: { value: 0 }, nacht: { value: 1 }, bron: { value: new THREE.Vector2() }, straal: { value: 0 }, straalkl: { value: new THREE.Color() }, stappen: { value: 14 } },
@@ -39,7 +40,7 @@ const KLEURPAS = {
 export const SHOTS = {
   dorp: { p: [-1, 12.5, 47], l: [0, 6.4, -8], f: 35 },
   lobby: { p: [-13, 11, 47], l: [-7.5, 6.4, -8], f: 38 },
-  plein: { p: [0, 7.5, 25], l: [0, 2.8, -4], f: 36 },
+  plein: { p: [0, 7.8, 26], l: [0, 2.9, -4], f: 39 },
   kring: { p: [1.5, 4.6, 17.5], l: [0, 2.2, -2], f: 38 },
 };
 
@@ -52,12 +53,12 @@ export class Wereld {
     const s = (this.scene = new THREE.Scene()); this.cam = new THREE.PerspectiveCamera(34, 16 / 9, 0.5, 700);
     this.lucht = maakLucht(s); this.tijdNu = 'nacht'; this.lucht.meng('nacht', 'nacht', 0);
     s.add(maakGrond(), maakPlein(), maakRots());
-    this.kerk = G.maakKerk(); this.molen = G.maakMolen(); this.toren = G.maakToren(); this.hut = G.maakHut(); this.brug = G.maakBrug(); this.poort = G.maakPoort(); this.vuur = G.maakBron(); this.hof = G.maakHof();
-    s.add(...[this.kerk, this.molen, this.toren, this.hut, this.brug, this.poort, this.vuur, this.hof].map((q) => q.groep));
-    const verboden = [...PLEKKEN.map((p) => ({ x: p.x, z: p.z, r: 4.1 })), { ...TOREN, r: 5.5 }, { ...MOLEN, r: 6.5 }, { x: KERK.x + 1, z: KERK.z - 3, r: 9 }, { ...HUT, r: 5.5 }, { x: HUT.x - 4, z: HUT.z + 2, r: 4 }, { ...HOF, r: 7.2 }, { ...ROTS, r: 11 }, { x: ROTS.x + 3, z: ROTS.z + 11, r: 8 }, { x: ROTS.x + 5.5, z: ROTS.z + 20, r: 5 }, { x: PAD_X, z: 28, r: 5 }, ...AANKLEED_PLEK];
+    this.kerk = G.maakKerk(); this.molen = G.maakMolen(); this.toren = G.maakToren(); this.hut = G.maakHut(); this.brug = G.maakBrug(); this.poort = G.maakPoort(); this.vuur = G.maakBron();
+    s.add(...[this.kerk, this.molen, this.toren, this.hut, this.brug, this.poort, this.vuur].map((q) => q.groep));
+    const verboden = [...PLEKKEN.map((p) => ({ x: p.x, z: p.z, r: 3.7 })), { ...TOREN, r: 5.5 }, { ...MOLEN, r: 6.5 }, { x: KERK.x + 1, z: KERK.z - 3, r: 9 }, { ...HUT, r: 5.5 }, { x: HUT.x - 4, z: HUT.z + 2, r: 4 }, { ...ROTS, r: 11 }, { x: ROTS.x + 3, z: ROTS.z + 11, r: 8 }, { x: ROTS.x + 5.5, z: ROTS.z + 20, r: 5 }, { x: PAD_X, z: 28, r: 5 }, ...AANKLEED_PLEK];
     s.add((this.natuur = maakNatuur(verboden)));
     this.kleed = maakAankleding(); s.add(this.kleed.groep);
-    this.lantaarns = [[-9.3, 6.6, 2.4], [9.6, 6.2, 0.9], [-10.6, -3.6, 3.6], [10.6, -3.6, -0.5], [-5.2, 16.2, 0.5], [6.8, 15.8, 3.14]].map(([x, z, a], i) => { const l = G.maakLantaarn(maakRng(i)); l.groep.position.set(x, hoogte(x, z), z); l.groep.rotation.y = a; s.add(l.groep); return l; });
+    this.lantaarns = [[-9.3, 6.6, 2.4], [9.6, 6.2, 0.9], [-5.2, 16.2, 0.5], [6.8, 15.8, 3.14]].map(([x, z, a], i) => { const l = G.maakLantaarn(maakRng(i)); l.groep.position.set(x, hoogte(x, z), z); l.groep.rotation.y = a; s.add(l.groep); return l; });
     this.linde = G.maakLinde(); this.linde.position.set(-20.5, 0, 15.5); s.add(this.linde);
     this.vuurlicht = new THREE.PointLight('#ff8a3c', 0, 34, 1.5); this.vuurlicht.position.set(0, 2.4, 0); s.add(this.vuurlicht);
     this.extra = new THREE.PointLight('#fff', 0, 30, 1.4); s.add(this.extra);
@@ -65,12 +66,10 @@ export class Wereld {
     this.huizen = PLEKKEN.map((_, i) => null); this.poppen = new Map(); this.figuren = new Set();
     // vaste nachtfiguranten
     this.wolven = [1.2, 1.12, 1.05, 1.1, 1.08, 1.15].map((k) => maakWolf(k)); this.wolven.forEach((w) => { w.g.visible = false; s.add(w.g); });
-    this.wachter = maakWachter(); this.speelman = maakSpeelman(); this.kruiden = maakKruidenvrouw(); this.slotenmaker = maakSlotenmaker(); this.stroper = maakStroper(); [this.wachter, this.speelman, this.kruiden, this.slotenmaker, this.stroper].forEach((q) => { q.g.visible = false; s.add(q.g); });
-    this.schimmen = []; this.mantels = [];
-    const hk = this.hut.ketel.localToWorld ? (this.hut.groep.updateMatrixWorld(true), this.hut.ketel.localToWorld(new THREE.Vector3(0, 0, 0))) : null; this.ketelPlek = hk;
+    this.schimmen = []; this.bollen = new Bollen(s); this.hart = new Hart(s); this.zonY = 0.12; this.maanY = MAAN.y;
     this.beeld = maakSterrenbeeld(); s.add(this.beeld.g);
     this.podium = maakPodium(); this.podium.g.position.set(0, 0.14, PODIUM_Z); s.add(this.podium.g);
-    this.geesten = []; this.raven = [];
+    this.raven = [];
     this.camNu = { p: new THREE.Vector3(...SHOTS.dorp.p), l: new THREE.Vector3(...SHOTS.dorp.l), f: 34 }; this.drift = 1; this.schud = 0;
     this.vuurkracht = 1; this.lampen = 1; this.wind = 1;
     this.scherm = { dicht: 1, bloed: 0 };
@@ -87,17 +86,18 @@ export class Wereld {
   }
   maat(w, h) { this.w = w; this.h = h; this.cam.aspect = w / h; this.renderer.setSize(w, h, false); this.comp.setPixelRatio(this.renderer.getPixelRatio()); this.comp.setSize(w, h); this.bloom.resolution?.set(w / 2, h / 2); this.nab.uniforms.px.value.set(1 / w, 1 / h); }
 
-  // Naamloze figuren in een mantel, zoveel als er nodig zijn: met lantaarn, of zonder.
+  // Naamloze figuren met een lantaarn, zoveel als er nodig zijn.
   schim(i) { return (this.schimmen[i] ||= this.figurant(maakSchim(i))); }
-  mantel(i) { return (this.mantels[i] ||= this.figurant(maakSchim(i + 2, false))); }
-  get figuranten() { return [...this.schimmen, ...this.mantels].filter(Boolean); }
+  get figuranten() { return this.schimmen.filter(Boolean); }
   figurant(f) { f.g.visible = false; this.scene.add(f.g); return f; }
 
   zetLampen(v) { this.lampdoel = v; }
   // ---------- tijd en overgangen ----------
   wacht(sec) { return new Promise((r) => this.wachters.push({ t: this.t + sec, r })); }
   tween(duur, fn, ease = inUit) { return new Promise((r) => this.tweens.push({ b: this.t, d: duur, fn, ease, r })); }
-  naarTijd(naam, duur = 4) { const van = this.tijdNu; this.tijdNu = naam; if (van === naam) return Promise.resolve(); return this.tween(duur, (k) => this.lucht.meng(van, naam, k), (x) => x); }
+  naarTijd(naam, duur = 4) { const van = this.tijdNu; this.tijdNu = naam; if (van === naam) return Promise.resolve(); const z = this.zonY, m = this.maanY, Z = { dag: 0.165, dageraad: 0.115, schemer: 0.12 }[naam] ?? -0.1, M = naam === 'nacht' || naam === 'rood' ? 0.142 : -0.1;
+    // Bij het vallen van de avond zakt de zon achter de bergen; daarna klimt de maan omhoog.
+    return this.tween(duur, (k) => { this.lucht.meng(van, naam, k); this.zonY = lerp(z, Z, k); this.maanY = lerp(m, M, klem(k * 1.6 - 0.6)); }, (x) => x); }
   shot(s, duur = 3, ease = inUit) {
     if (typeof s === 'string') s = SHOTS[s];
     const id = (this.camId = (this.camId || 0) + 1), a = { p: this.camNu.p.clone(), l: this.camNu.l.clone(), f: this.camNu.f }, b = { p: new THREE.Vector3(...s.p), l: new THREE.Vector3(...s.l), f: s.f || 34 };
@@ -116,7 +116,7 @@ export class Wereld {
   zetKetting(id) { for (const q of this.poppen.values()) q.pop.keten.visible = q.id === id; }
   zetSpelers(lijst, direct = false) {
     const ids = new Set(lijst.map((p) => p.id));
-    for (const [id, q] of this.poppen) if (!ids.has(id)) { this.scene.remove(q.pop.g); this.scene.remove(q.huis.groep); this.huizen[q.plek] = null; this.poppen.delete(id); if (q.graf) this.scene.remove(q.graf, q.geest); }
+    for (const [id, q] of this.poppen) if (!ids.has(id)) { this.scene.remove(q.pop.g); this.scene.remove(q.huis.groep); this.huizen[q.plek] = null; this.poppen.delete(id); }
     for (const p of lijst) {
       if (this.poppen.has(p.id)) continue;
       const huis = maakHuis(p.plek, p.kleur), pop = maakPop(p.kleur, p.plek); this.huizen[p.plek] = huis; this.scene.add(huis.groep, pop.g); pop.g.visible = false;
@@ -126,7 +126,7 @@ export class Wereld {
   }
   zetPop(q, x, z, draai) { q.pop.x = x; q.pop.z = z; q.pop.g.position.set(x, this.grond(x, z), z); if (draai != null) q.pop.g.rotation.y = draai; }
   pad(huis) { // van de voordeur om de binnenring heen naar het plein
-    const P = PLEKKEN[huis.nr], v = huis.voor, w = [[v.x, v.z]]; if (P.ring) { const gaten = [162, 198, 127, 233, 92.5, 267.5, 58, 302], a = gaten.reduce((b, c) => (Math.abs(c - P.a) < Math.abs(b - P.a) ? c : b)) * Math.PI / 180; w.push([Math.sin(a) * 19, Math.cos(a) * 18], [Math.sin(a) * 11, Math.cos(a) * 10.4]); } return w;
+    const P = PLEKKEN[huis.nr], v = huis.voor, w = [[v.x, v.z]]; if (P.ring) { const gaten = [180, 159, 201, 138, 222, 117, 243, 95, 265], a = gaten.reduce((b, c) => (Math.abs(c - P.a) < Math.abs(b - P.a) ? c : b)) * Math.PI / 180; w.push([Math.sin(a) * 18.4, Math.cos(a) * 17.6], [Math.sin(a) * 11, Math.cos(a) * 10.4]); } return w;
   }
   kringPlek(i, n) { const b = Math.min(100, 30 + n * 7), a = (180 + lerp(-b, b, n === 1 ? 0.5 : i / (n - 1))) * Math.PI / 180, r = n > 9 ? 7.7 : 6.4; return [Math.sin(a) * r, Math.cos(a) * r * 0.86 + 0.4, Math.atan2(-Math.sin(a) * 0.7, 1.5 - Math.cos(a) * 0.5)]; }
   // Niemand loopt door het kampvuur: zet een extra punt ernaast als een stuk te dichtbij komt.
@@ -161,10 +161,10 @@ export class Wereld {
   // Zoekt een plekje op de voorgevel, zodat je de raven vanaf het plein ziet zitten.
   dakplek(q, i) {
     const g = q.huis.groep, st = new THREE.Raycaster(), F = q.huis.front, [x, z] = [[0, F - 0.1], [-1.15, F - 0.1], [1.15, F - 0.1], [0, F - 1.7], [-2, F - 0.1], [2, F - 0.1], [0, F - 3]][i % 7], v = g.localToWorld(new THREE.Vector3(x, 30, z)), d = []; g.updateMatrixWorld(true); g.traverse((m) => m.isMesh && m.visible && d.push(m));
-    st.set(v, new THREE.Vector3(0, -1, 0)); const r = st.intersectObjects(d, false)[0]; return { p: new THREE.Vector3(v.x, (r ? r.point.y : g.position.y + q.huis.hoog) + 0.78, v.z), draai: g.rotation.y + (i % 2 ? -0.5 : 0.35) };
+    st.set(v, new THREE.Vector3(0, -1, 0)); const r = st.intersectObjects(d, false)[0]; return { p: new THREE.Vector3(v.x, (r ? r.point.y : g.position.y + q.huis.hoog) + 0.39, v.z), draai: g.rotation.y + (i % 2 ? -0.5 : 0.35) };
   }
   zetRaaf(id, i, van, duur = 2.6) {
-    const q = this.poppen.get(id); if (!q) return Promise.resolve(); const r = maakRaaf(1.9, this.raven.length), d = this.dakplek(q, i), P = d.p; this.scene.add(r.g); this.raven.push(r); r.id = id;
+    const q = this.poppen.get(id); if (!q) return Promise.resolve(); const r = maakRaaf(0.95, this.raven.length), d = this.dakplek(q, i), P = d.p; this.scene.add(r.g); this.raven.push(r); r.id = id;
     if (!van) { r.zet(0); r.g.position.copy(P); r.g.rotation.y = d.draai; return Promise.resolve(); }
     const a = new THREE.Vector3(...van), m = a.clone().lerp(P, 0.55).add(new THREE.Vector3((r.nr % 2 ? 1 : -1) * 5, 5.5, 4)), oud = a.clone(); r.g.position.copy(a);
     return this.tween(duur, (k) => { const u = 1 - k; r.g.position.set(u * u * a.x + 2 * u * k * m.x + k * k * P.x, u * u * a.y + 2 * u * k * m.y + k * k * P.y, u * u * a.z + 2 * u * k * m.z + k * k * P.z); const dx = r.g.position.x - oud.x, dz = r.g.position.z - oud.z; if (dx * dx + dz * dz > 1e-5) r.g.rotation.y = Math.atan2(dx, dz); oud.copy(r.g.position); r.zet(1 - glad(0.9, 1, k)); if (k > 0.94) r.g.rotation.y = d.draai; }, (x) => 1 - (1 - x) * (1 - x) * (1 - x * 0.3)).then(() => { for (let j = 0; j < 7; j++) this.fx.rook({ x: P.x, y: P.y - 0.3, z: P.z, vx: (Math.random() - 0.5) * 2, vz: (Math.random() - 0.5) * 2, vy: 0.6, rem: 2, kleur: '#2c3152', maat: 0.2, maat2: 0.6, leven: 1, a: 0.6, vorm: 1, draai: j }); });
@@ -174,22 +174,9 @@ export class Wereld {
     l.forEach((r, i) => this.wacht(i * 0.18).then(() => { const p = r.g.position.clone(), h = r.g.rotation.y; this.tween(3.4, (k) => { r.zet(1); r.g.position.set(p.x + Math.sin(h) * k * 14 - k * k * 16, p.y + k * 15, p.z + Math.cos(h) * k * 9 - k * k * 30); r.g.rotation.y = h + k * 2.4; }, (x) => x * x * 0.4 + x * 0.6).then(() => { this.scene.remove(r.g); this.vertrek = this.vertrek.filter((q) => q !== r); }); }));
   }
 
-  // ---------- geesten in het dorp ----------
-  // Laat een doorschijnende geest over een pad zweven, met een sliert licht achter zich aan.
-  zweef(kleur, nr, punten, duur, { groot = 1.2, fase = 0 } = {}) {
-    const f = maakSpook(kleur, nr), g = f.g, c = new THREE.CatmullRomCurve3(punten.map((p) => new THREE.Vector3(...p))), id = this.zweefId = this.zweefId || 0; g.scale.setScalar(groot); f.zet(0, 0, groot); this.scene.add(g); this.geesten.push(g); let vorig = 0;
-    return this.tween(duur, (k) => { if (this.zweefId !== id) { g.visible = false; return; } const p = c.getPointAt(k), r = c.getTangentAt(Math.min(0.999, k)), t = this.t; g.position.set(p.x, p.y + Math.sin(t * 2 + fase) * 0.22, p.z); g.rotation.set(0.16, Math.atan2(r.x, r.z), Math.sin(t * 1.7 + fase) * 0.12); f.tik(t, 0); f.zet(Math.min(1, k * 7, (1 - k) * 7), g.position.y, groot);
-      if (t - vorig > 0.05) { vorig = t; this.fx.licht({ x: p.x + (Math.random() - 0.5) * 0.6, y: p.y + 0.3 + Math.random() * 0.7, z: p.z + (Math.random() - 0.5) * 0.6, vy: 0.15, wieg: 0.5, kleur: Math.random() < 0.5 ? kleur : '#bcd4ff', maat: 0.34, maat2: 0.04, leven: 2.2, helder: 1.2 }); } }, (x) => x).then(() => { this.scene.remove(g); this.geesten = this.geesten.filter((q) => q !== g); });
-  }
-  geestenWeg() { this.zweefId = (this.zweefId || 0) + 1; for (const q of this.poppen.values()) if (q.geest) q.geest.userData.op = false; }
-
-  // Graf en geest voor wie weg is.
-  zetWeg(id, direct = false) {
-    const q = this.poppen.get(id); if (!q || q.weg) return; q.weg = true; q.huis.zetLicht(0.0); q.pop.g.visible = false; const n = [...this.poppen.values()].filter((x) => x.graf).length, pl = this.hof.plek[n % this.hof.plek.length];
-    const g = (q.graf = maakGraf(q.kleur, n)), sp = (q.spook = maakSpook(q.kleur, q.plek)), ge = (q.geest = sp.g); ge.scale.setScalar(0.62); ge.userData.a = { value: 0 }; this.hof.groep.add(g, ge); g.position.set(pl[0], 0.05, pl[1]); ge.position.set(pl[0], 0.6, pl[1] + 0.5); ge.userData.f = n * 1.7; ge.userData.a.value = 0; if (!direct) { g.scale.setScalar(0.001); this.tween(1.4, (k) => g.scale.setScalar(Math.max(0.001, k))); }
-    this.tween(direct ? 0.01 : 3, (k) => (ge.userData.zicht = k)); return q;
-  }
-  terugZetten() { this.ravenWeg(true); this.geestenWeg(); for (const q of this.poppen.values()) { if (q.graf) { this.hof.groep.remove(q.graf, q.geest); q.graf = q.geest = null; } q.weg = false; q.huis.zetLicht(1); q.huis.breek(false); q.pop.g.scale.setScalar(1); } this.allesBinnen(); }
+  // Wie weg is: het huis blijft donker en de bewoner komt niet meer naar buiten.
+  zetWeg(id) { const q = this.poppen.get(id); if (!q || q.weg) return; q.weg = true; q.huis.zetLicht(0); q.pop.g.visible = false; q.buiten = false; }
+  terugZetten() { this.ravenWeg(true); for (const q of this.poppen.values()) { q.weg = false; q.huis.zetLicht(1); q.pop.g.scale.setScalar(1); } this.allesBinnen(); }
 
   naarScherm(v) { const p = v.clone().project(this.cam); return { x: (p.x * 0.5 + 0.5) * this.w, y: (-p.y * 0.5 + 0.5) * this.h, z: p.z, d: v.distanceTo(this.cam.position) }; }
 
@@ -200,25 +187,27 @@ export class Wereld {
     const klaar = this.wachters.filter((w) => w.t <= t); if (klaar.length) { this.wachters = this.wachters.filter((w) => w.t > t); klaar.forEach((w) => w.r()); }
     LICHT.uTijd.value = t; this.lampen += ((this.lampdoel ?? 1) - this.lampen) * Math.min(1, dt * 2.5); this.vuurkracht += ((this.vuurdoel ?? 1) - this.vuurkracht) * Math.min(1, dt * 1.5);
     // vuur
-    const fl = 0.86 + 0.14 * Math.sin(t * 9.1) * Math.sin(t * 5.3 + 1) + 0.08 * Math.sin(t * 23), vk = this.vuurkracht; this.vuur.mat.userData.licht.value = 0.3 + vk * fl; this.vuurlicht.intensity = vk * fl * lerp(14, 78, n); this.vuurlicht.position.x = Math.sin(t * 7) * 0.12;
-    if (vk > 0.05) { this.vuurrest = (this.vuurrest || 0) + dt * 46 * vk; while (this.vuurrest > 1) { this.vuurrest--; const a = Math.random() * 6.28, r = Math.random() * 0.62; this.fx.licht({ x: Math.sin(a) * r, y: 0.5 + Math.random() * 0.3, z: Math.cos(a) * r, vx: -Math.sin(a) * r * 0.6, vz: -Math.cos(a) * r * 0.6, vy: 1.9 + Math.random() * 1.7, kleur: ['#ff5a14', '#ff8a24', '#ffb03c'][Math.floor(Math.random() * 3)], maat: 1.35, maat2: 0.25, leven: 0.55 + Math.random() * 0.45, a: 0.5 * vk, helder: 1.1 }); if (Math.random() < 0.13) this.fx.licht({ x: Math.sin(a) * r, y: 1, z: Math.cos(a) * r, vy: 2.5 + Math.random() * 2, kleur: '#ffb050', maat: 0.13, maat2: 0.06, leven: 2 + Math.random() * 1.5, wieg: 1.2, helder: 3 }); } }
+    const fl = 0.86 + 0.14 * Math.sin(t * 9.1) * Math.sin(t * 5.3 + 1) + 0.08 * Math.sin(t * 23), vk = this.vuurkracht; this.vuur.mat.userData.licht.value = 0.3 + vk * fl; this.vuurlicht.intensity = vk * fl * lerp(16, 84, n); this.vuurlicht.position.x = Math.sin(t * 7) * 0.12;
+    if (vk > 0.05) { this.vuurrest = (this.vuurrest || 0) + dt * 15 * vk; while (this.vuurrest > 1) { this.vuurrest--; const a = Math.random() * 6.28, r = Math.random() * 0.62; this.fx.licht({ x: Math.sin(a) * r, y: 0.5 + Math.random() * 0.3, z: Math.cos(a) * r, vx: -Math.sin(a) * r * 0.6, vz: -Math.cos(a) * r * 0.6, vy: 1.9 + Math.random() * 1.7, kleur: ['#ff5a14', '#ff8a24', '#ffb03c'][Math.floor(Math.random() * 3)], maat: 0.8, maat2: 0.2, leven: 0.55 + Math.random() * 0.45, a: 0.5 * vk, helder: 1.1 }); if (Math.random() < 0.4) this.fx.licht({ x: Math.sin(a) * r, y: 1, z: Math.cos(a) * r, vy: 2.5 + Math.random() * 2, kleur: '#ffb050', maat: 0.13, maat2: 0.06, leven: 2 + Math.random() * 1.5, wieg: 1.2, helder: 3 }); } }
     // huizen, rook
     this.rookrest = (this.rookrest || 0) + dt;
     const rk = this.rookrest > 0.33; if (rk) this.rookrest = 0;
     for (const h of this.huizen) if (h) { h.tik(dt, t, n); if (rk && h.licht > 0.3 && h.groei >= 1 && (h.nr * 7) % 5 < 3) { const p = h.rook(); this.fx.rook({ x: p.x, y: p.y, z: p.z, vx: 0.35 * this.wind, vy: 0.75, wieg: 0.25, kleur: n > 0.5 ? '#7f8dc4' : '#e9e4de', maat: 0.55, maat2: 2.3, leven: 4.6, a: 0.24, vorm: 1, draai: Math.random() * 6, dv: 0.3 }); } }
+    this.vuur.tik(t, vk, this.cam.position);
     // bakens
     this.molen.wiek.rotation.z -= dt * 0.42 * this.wind; this.molen.mat.userData.licht.value = this.kerk.mat.userData.licht.value = lerp(0.25, 1.25, n); this.toren.mat.userData.licht.value = lerp(0.3, 1.4, n); this.toren.tik(dt); this.toren.kijker.rotation.y = Math.sin(t * 0.13) * 0.8 - 0.4;
     this.hut.mat.userData.licht.value = lerp(0.2, 0.75, n) * (1 + 0.12 * Math.sin(t * 5)); this.hut.kmat.userData.licht.value = lerp(0.3, 1.3, n); this.hut.gloed.material.opacity = n * (0.3 + 0.08 * Math.sin(t * 3)); this.brug.mat.userData.licht.value = lerp(0.1, 1, n) * this.lampen; this.brug.lampen.forEach((s) => (s.material.opacity = n * 0.75 * this.lampen));
     this.lantaarns.forEach((l, i) => { const q = this.lampen * n * (1 + 0.06 * Math.sin(t * 6 + i * 2)); l.mat.userData.licht.value = 0.1 + q; l.gloed.material.opacity = q * 0.75; l.plas.material.opacity = q * 0.5; });
     // figuren
-    for (const q of this.poppen.values()) { if (q.pop.g.visible) q.pop.tik(t, q.loop); if (q.geest) { const f = q.geest.userData; q.geest.position.y = 0.55 + Math.sin(t * 0.9 + f.f) * 0.22; q.geest.rotation.y = Math.sin(t * 0.5 + f.f) * 0.6; f.a.value = (f.zicht || 0) * (f.op ? 0 : lerp(0.12, 0.95, n) * (0.8 + 0.2 * Math.sin(t * 1.3 + f.f))); q.spook.tik(t + f.f, 0); q.spook.zet(f.a.value, q.geest.getWorldPosition(this.tmp2 ||= new THREE.Vector3()).y, 0.62); } }
-    for (const f of [this.wachter, this.speelman, this.kruiden, this.slotenmaker, this.stroper, ...this.figuranten]) if (f.g.visible) f.tik(t, f.loop);
+    for (const q of this.poppen.values()) { if (q.pop.g.visible) q.pop.tik(t, q.loop); }
+    for (const f of this.figuranten) if (f.g.visible) f.tik(t, f.loop);
     this.blikken(t); this.vogels.tik(t, n);
     this.wolven.forEach((w, i) => { if (!w.g.visible) return; w.tik(dt, t + i * 0.37, w.loop || 0); const P = w.g.position, r = w.g.rotation.y, s = w.g.scale.x;
       if (w.loop === 2 && Math.random() < dt * 26) this.fx.rook({ x: P.x + (Math.random() - 0.5), y: P.y + 0.1, z: P.z + (Math.random() - 0.5), vx: -Math.sin(r) * 1.5, vz: -Math.cos(r) * 1.5, vy: 0.7, rem: 1.6, kleur: '#7a5566', maat: 0.5, maat2: 1.9, leven: 0.9, a: 0.3, vorm: 1, draai: Math.random() * 6 });
       if (w.loop !== 2 && Math.sin(t * 2.6 + i * 2) > 0.55 && Math.random() < dt * 22) { const v = w.nek.getWorldPosition(this.tmp ||= new THREE.Vector3()); this.fx.rook({ x: v.x + Math.sin(r) * 0.8 * s, y: v.y - 0.1, z: v.z + Math.cos(r) * 0.8 * s, vx: Math.sin(r) * 0.9, vz: Math.cos(r) * 0.9, vy: 0.3, rem: 1.4, kleur: '#c9c3e6', maat: 0.14, maat2: 0.8, leven: 1.1, a: 0.045, vorm: 1, draai: Math.random() * 6 }); } }); this.raven.forEach((r) => r.tik(t)); this.vertrek?.forEach((r) => r.tik(t));
-    this.beeld.tik(t); this.kleed.tik(t, n); if (this.podium.g.visible) this.podium.tik(t);
+    this.beeld.tik(t); this.kleed.tik(t, n);
     this.fx.H(this.h * this.renderer.getPixelRatio() / (2 * Math.tan((this.cam.fov * Math.PI) / 360))); this.fx.tik(dt, t, n, this.wind, this.cam.position);
+    if (!this.staand) { L.u.zd.value.set(0.17, this.zonY, -1).normalize(); L.u.maan.value.set(-0.25, this.maanY, -1).normalize(); } this.bollen.tik(t); this.hart.tik(t);
     L.pas(this.scene, t, this.renderer, LICHT.uRand.value); L.u.bloed.value = this.scherm.bloed;
     // camera met lichte ademhaling
     const c = this.camNu, d = this.drift, a = c.p.distanceTo(c.l) * 0.012 * d; this.cam.position.set(c.p.x + Math.sin(t * 0.21) * a * 2.2, c.p.y + Math.sin(t * 0.17 + 1) * a, c.p.z + Math.cos(t * 0.13) * a);
@@ -251,4 +240,4 @@ function maakSterrenbeeld() {
   g.position.set(46, 62, -150); g.scale.setScalar(5); g.visible = false; let k = 0;
   return { g, zet(v) { k = v; g.visible = v > 0; u.k.value = v; }, tik(t) { if (!g.visible) return; st.forEach((s, i) => { const v = klem((k * 12 - i) * 2 + 1); s.scale.setScalar((0.8 + 0.18 * Math.sin(t * 3 + i * 2)) * v * (i > 7 ? 1.2 : 1) + 0.001); }); }, doof(q) { u.k.value = q; k = q; } };
 }
-export { THREE, hoogte, beekZ, PAD_X, TOREN, MOLEN, KERK, HUT, HOF, ROTS, PLEKKEN, MAAN };
+export { THREE, hoogte, beekZ, PAD_X, TOREN, MOLEN, KERK, HUT, ROTS, PLEKKEN, MAAN };

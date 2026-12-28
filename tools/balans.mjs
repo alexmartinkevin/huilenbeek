@@ -8,7 +8,7 @@ export function potje(n, seed, praat, opties) {
   const rng = rngVan(seed), klok = { t: 0 }, s = new Spel({ rng, now: () => klok.t }); let goed = 0, stemmen = 0;
   for (let i = 0; i < n; i++) s.meedoen({ id: 'p' + i, naam: 'S' + i }); if (opties) s.zetOpties(opties); s.start();
   for (let k = 0; s.s.fase.naam !== 'einde' && k < 900; k++) {
-    const f = s.s.fase; if (['nacht', 'gekozen', 'ochtend', 'uitslag'].includes(f.naam)) { if (f.naam === 'uitslag' && f.data.weg[0]) { stemmen++; if (s.speler(f.data.weg[0].id).rol === 'wolf') goed++; } s.gezien(f.id); continue; }
+    const f = s.s.fase; if (['hart', 'nacht', 'gekozen', 'ochtend', 'uitslag'].includes(f.naam)) { if (f.naam === 'uitslag' && f.data.weg[0]) { stemmen++; if (s.speler(f.data.weg[0].id).rol === 'wolf') goed++; } s.gezien(f.id); continue; }
     if (f.naam === 'dag') for (const p of s.levend) { let i = 0; while (p.zeg?.length && rng() < praat && i++ < 6) s.zegIets(p.id); }
     for (const p of s.s.spelers) { const m = botZet(s, p.id, rng); if (m) s.invoer(p.id, m); }
     if (s.s.fase === f) { klok.t += 45000; s.tik(); }

@@ -43,10 +43,6 @@ button:focus-visible,input:focus-visible{outline:3px solid #8fb8ff;outline-offse
 .label.burg i{width:1.05em;height:1.05em;margin:-.2em 0;border-radius:0;background:#ffcf52;clip-path:polygon(50% 0,63% 34%,100% 36%,71% 59%,81% 95%,50% 75%,19% 95%,29% 59%,0 36%,37% 34%)}
 .label.burg.klaar i{background:#c98f1a}
 .label.weg{filter:grayscale(.6)}
-.ballon{position:absolute;left:0;top:0;max-width:calc(var(--u)*27);background:#f8ebcb;color:#2a1a24;font-weight:700;font-size:calc(var(--u)*1.75);line-height:1.22;padding:.55em .85em .6em;border-radius:calc(var(--u)*1.1);opacity:0;transition:opacity .3s;box-shadow:0 calc(var(--u)*.5) calc(var(--u)*1.6) #05081f99;z-index:2000;will-change:transform}
-.ballon.aan{opacity:1}
-.ballon em{display:block;font-style:normal;font-size:.8em;color:#8a3a26}
-.ballon::after{content:"";position:absolute;left:calc(50% + var(--px,0px));bottom:calc(var(--u)*-.8);border:calc(var(--u)*.85) solid transparent;border-top-color:#f8ebcb;border-bottom:0;transform:translateX(-50%)}
 .klok{position:absolute;right:3%;top:5%;text-align:right;opacity:0;transition:opacity .5s}
 .klok.aan{opacity:1}
 .klok b{display:block;font:600 calc(var(--u)*5.4)/.9 Gotisch,serif;font-variant-numeric:tabular-nums;text-shadow:0 0 calc(var(--u)*1.5) #060a22,0 2px calc(var(--u)*.5) #060a22}
@@ -55,11 +51,6 @@ button:focus-visible,input:focus-visible{outline:3px solid #8fb8ff;outline-offse
 .kaart{position:absolute;right:7%;top:50%;width:calc(var(--u)*25);transform:translateY(-46%) rotate(5deg) scale(.86);opacity:0;transition:opacity .45s,transform .7s cubic-bezier(.2,1.3,.4,1);background:#f4e4bf;color:#2a1a24;border-radius:calc(var(--u)*1.2);padding:calc(var(--u)*1.1);box-shadow:0 calc(var(--u)*1.6) calc(var(--u)*4) #03051acc;text-align:center}
 .kaart{background:radial-gradient(circle at 50% 38%,#fbf0d2,#ecd6a4);box-shadow:inset 0 0 0 calc(var(--u)*.22) #c99a45,inset 0 0 0 calc(var(--u)*.45) #f8ebcb,0 calc(var(--u)*1.6) calc(var(--u)*4) #03051acc}
 .kaart.aan{opacity:1;transform:translateY(-50%) rotate(1.5deg)}
-.kaart .beeld{border-radius:calc(var(--u)*.7);height:calc(var(--u)*25);background:var(--rk,#54618f) center/cover;overflow:hidden}
-.kaart .beeld.leeg{display:grid;place-items:center;font:600 calc(var(--u)*13)/1 Gotisch,serif;color:#f4e4bf}
-.kaart h2{font-size:calc(var(--u)*3.7);margin-top:calc(var(--u)*1)}
-.kaart h3{font-size:calc(var(--u)*2.3);color:#8a3a26;margin-top:calc(var(--u)*.2)}
-.kaart p{font-size:calc(var(--u)*1.6);line-height:1.3;margin:calc(var(--u)*.6) calc(var(--u)*.6) calc(var(--u)*.5)}
 .lobby{position:absolute;inset:0;opacity:0;transition:opacity .6s;background:linear-gradient(90deg,#070b22e0,#070b2299 24%,#070b2200 44%)}
 .lobby.aan{opacity:1}
 .lobby .links{position:absolute;left:4.5%;top:6.5%;bottom:6.5%;width:calc(var(--u)*27);display:flex;flex-direction:column;justify-content:space-between;gap:calc(var(--u)*1.4)}
@@ -150,6 +141,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #8fb8ff;outline-offse
 .film .regels p{margin:8px 0 0;animation:regel .5s}
 .film .namen{position:absolute;inset:0;z-index:1;pointer-events:none}
 .film .namen b{position:absolute;left:0;top:0;padding:3px 11px 4px;border-radius:12px;background:#f8ebcb;color:#2a1a24;border-bottom:4px solid var(--k);font-size:17px;line-height:1.15;white-space:nowrap;box-shadow:0 4px 14px #050a2280}
+.film .namen b.wolf{background:#7d1f26;color:#ffe9dc}
 @keyframes regel{from{opacity:0;transform:translateY(6px)}}
 .proef .blad{left:auto;right:0;width:min(370px,34vw)}
 .geheim.groot{flex:1;min-height:320px;border-color:#ffd58a99}
@@ -216,3 +208,14 @@ button:focus-visible,input:focus-visible{outline:3px solid #8fb8ff;outline-offse
 .stembrief img{width:96px;height:96px;border-radius:50%;object-fit:cover;border:4px solid var(--k);background:var(--k)}
 .stembrief b{font-size:24px}
 .stembrief em{font-style:normal;font-size:20px}
+/* De plek die een andere wolf aantikt */
+.raster .maat,.keuzes .maat{outline:4px solid #ff5a45;outline-offset:2px}
+.raster .maat small{background:#b9291c;color:#fff}
+.kaart{padding:calc(var(--u)*2.4) calc(var(--u)*2) calc(var(--u)*2.2)}
+.kaart i{display:block;width:calc(var(--u)*3);height:calc(var(--u)*3);margin:0 auto calc(var(--u)*1);border-radius:50%;background:var(--k);box-shadow:0 0 0 calc(var(--u)*.3) #fff6}
+.kaart h2{font-size:calc(var(--u)*4.6)}
+.kaart p{font-size:calc(var(--u)*2.3);line-height:1.25;margin:calc(var(--u)*.6) 0 0;text-wrap:balance}
+/* Overdag is de lucht licht: een donkere rand houdt de tekst leesbaar */
+.tv .titel span,.tv .onder{text-shadow:0 0 3px #0a1030,0 1px 6px #0a1030,0 0 18px #0a1030;font-weight:700}
+/* Bij de stemming staat het aantal stemmen groot achter de naam */
+.label.telt em{font:700 1.15em/1 Lees,"Alegreya Sans",sans-serif;min-width:1.55em;margin:-.3em -.35em -.3em .1em;padding:.24em .35em .28em;border-radius:.45em;background:#ffc94d;color:#1a1636;text-align:center}

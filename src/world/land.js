@@ -4,13 +4,13 @@ import { Bouwer, VERF, verf, maakRng, ruis, fbm, glad, lerp, klem } from './util
 
 export const beekZ = (x) => 21 + 3.2 * Math.sin(x * 0.055 + 0.6) + 1.4 * Math.sin(x * 0.13);
 export const PAD_X = 3.5; // hier steekt de weg de beek over
-export const TOREN = { x: 31, z: -21 }, MOLEN = { x: -34, z: -19 }, KERK = { x: -7, z: -33 }, HUT = { x: 31, z: 13 }, HOF = { x: -27, z: 9 }, ROTS = { x: 15, z: -47 };
+export const TOREN = { x: 31, z: -21 }, MOLEN = { x: -34, z: -19 }, KERK = { x: -7, z: -33 }, HUT = { x: 31, z: 13 }, ROTS = { x: 15, z: -47 };
 
 export function hoogte(x, z) {
   const r = Math.hypot(x, z);
   let h = 0;
   const achter = glad(14, -16, z);
-  h += glad(19, 34, r) * 2.1 * achter;                       // tweede rij huizen ligt iets hoger
+  h += (glad(16.8, 20.8, r) * 3.3 + glad(24, 38, r) * 0.6) * achter; // de tweede rij huizen staat een stuk hoger
   h += glad(38, 80, r) * (1.5 + 6 * fbm(x * 0.028 + 5, z * 0.028)) * (0.25 + 0.75 * achter);
   h += glad(75, 130, r) * 7 * fbm(x * 0.016, z * 0.016 + 3) * achter;
   const bult = (c, s, a) => { const d = Math.hypot(x - c.x, z - c.z); return a * glad(s, s * 0.32, d); };
@@ -34,8 +34,7 @@ const padAfstand = (x, z) => {
   return Math.min(
     seg(0, 6, PAD_X, 18) + kr * 0.2, seg(PAD_X, 18, PAD_X + 1, 30) + kr * 0.3, seg(PAD_X + 1, 30, 9, 60) + kr,
     seg(0, -8, KERK.x + 1, KERK.z + 7) + kr * 0.5, seg(9, -4, TOREN.x - 2, TOREN.z + 4) + kr * 0.6, seg(-9, -4, MOLEN.x + 2, MOLEN.z + 4) + kr * 0.6,
-    seg(9, 5, HUT.x - 3, HUT.z) + kr * 0.6 + 0.5, seg(-9, 4, HOF.x + 5, HOF.z) + kr * 0.5 + 0.3,
-    Math.abs(Math.hypot(x, z) - 19.5) + 0.35 + (z > 10 ? 9 : 0),
+    seg(9, 5, HUT.x - 3, HUT.z) + kr * 0.6 + 0.5,
   );
 };
 
@@ -47,8 +46,8 @@ const BODEM = `
   diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * mix(vec3(.62, .74, .62), vec3(1.35, 1.32, 1.02), b2), ver * gr);
   diffuseColor.rgb *= 1. + (k - .5) * .34 * ver * (1. - gr);
   vec2 c = floor(q * 1.9), f = fract(q * 1.9) - .5; float h = bh(c), an = h * 40.; vec2 o = (vec2(bh(c + 7.), bh(c + 13.)) - .5) * .5; f = mat2(cos(an), -sin(an), sin(an), cos(an)) * (f - o);
-  float blad = smoothstep(.02, -.02, abs(f.x) * 1.9 + f.y * f.y * 6. - .11) * step(.74, h) * ver;
-  diffuseColor.rgb = mix(diffuseColor.rgb, h > .92 ? vec3(.62, .2, .06) : h > .83 ? vec3(.74, .4, .07) : vec3(.42, .13, .05), blad * .85); }`;
+  float blad = smoothstep(.02, -.02, abs(f.x) * 1.9 + f.y * f.y * 6. - .11) * step(.955, h) * ver;
+  diffuseColor.rgb = mix(diffuseColor.rgb, h > .985 ? vec3(.62, .2, .06) : h > .97 ? vec3(.74, .4, .07) : vec3(.42, .13, .05), blad * .85); }`;
 const BODEMKOP = `
 float bh(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float bv(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(bh(i), bh(i + vec2(1, 0)), f.x), mix(bh(i + vec2(0, 1)), bh(i + vec2(1, 1)), f.x), f.y); }`;
@@ -67,7 +66,7 @@ export function maakGrond() {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
     c.set('#6f8a3c').lerp(d.set('#a08a3a'), glad(0.35, 0.7, fbm(x * 0.09, z * 0.09)));
     c.lerp(d.set('#4c6b34'), glad(0.45, 0.65, fbm(x * 0.05 + 40, z * 0.05)) * 0.8);
-    c.lerp(d.set('#7f7a80'), glad(0.86, 0.68, nrm.getY(i)) * 0.95);
+    c.lerp(d.set('#7f7a80'), glad(0.86, 0.68, nrm.getY(i)) * 0.95 * glad(24, 30, Math.hypot(x, z)));
     const pd = padAfstand(x, z) + (ruis(x * 1.3, z * 1.3) - 0.5) * 0.7;
     c.lerp(d.set('#b08f62'), glad(1.5, 0.75, pd));
     const db = Math.abs(z - beekZ(x));
@@ -81,7 +80,6 @@ export function maakGrond() {
   return m;
 }
 
-// Kasseien: ringen van losse, iets scheve stenen rond het midden.
 export function maakRots() {
   const rng = maakRng(19), b = new Bouwer(rng);
   for (let i = 0; i < 46; i++) {
@@ -95,18 +93,13 @@ export function maakRots() {
     const [dx, dy, dz, r, h] = [[0.7, 0, 0, 2.3, 0.75], [2.3, -0.16, 0.3, 1.7, 0.9], [3.5, -0.4, 0.1, 1.15, 0.8], [-1.6, -0.25, 0.2, 1.9, 1], [0.2, -0.9, 0.9, 2.2, 1.3], [2.2, -1.2, 0.6, 1.8, 1.5], [-2.6, -1.1, 0.8, 1.7, 1.2], [0.9, -2.1, 1.4, 2.4, 1.4], [3.2, -2.3, 0.9, 1.7, 1.3]][i]; b.voeg(g, ['#8a8a98', '#7c7d8c', '#93909a'][i % 3], { p: [ROTS.x + dx, top + dy - 0.62 * h, ROTS.z + 2 + dz], s: [r, h, r * 0.85], r: [0, i * 0.9, 0], v: 0.05, k: (x, y) => 0.7 + 0.35 * klem((y - top + 1.6) / 1.6) }); }
   return b.mesh();
 }
+// Een rustig zandplein: zachte ringen in het zand, een nette rand van platte stenen en bloemen eromheen.
 export function maakPlein() {
-  const rng = maakRng(11), b = new Bouwer(rng);
-  b.voeg(new THREE.CylinderGeometry(9.6, 9.9, 0.12, 48), '#5d5348', { p: [0, 0.03, 0] });
-  const T = ['#a89880', '#978a78', '#b5a58a', '#8c8375', '#a18c74'];
-  for (let r = 1.9; r < 9.5; r += 0.62) {
-    const n = Math.floor((2 * Math.PI * r) / 0.82), o = rng();
-    for (let i = 0; i < n; i++) {
-      const a = ((i + o) / n) * Math.PI * 2, w = (2 * Math.PI * r) / n - 0.09;
-      const bijz = Math.abs(r - 5.62) < 0.3 ? '#6f7f8f' : T[Math.floor(rng() * T.length)];
-      b.voeg(new THREE.CylinderGeometry(0.36, 0.42, 0.16, 6), bijz, { p: [Math.sin(a) * r, 0.1 + rng() * 0.035, Math.cos(a) * r], r: [(rng() - 0.5) * 0.08, a, (rng() - 0.5) * 0.08], s: [w / 0.76, 1, 0.74], v: 0.03, vh: 0.16 });
-    }
-  }
+  const rng = maakRng(11), b = new Bouwer(rng), schijf = (r, y, k) => b.voeg(new THREE.CylinderGeometry(r, r, 0.1, 80), k, { p: [0, y, 0], v: 0 });
+  schijf(9.95, 0.035, '#9c855f'); schijf(9.3, 0.045, '#d2b88e'); schijf(7.6, 0.05, '#d9c198'); schijf(5.2, 0.055, '#dfc9a2'); schijf(2.9, 0.06, '#c8ab7e');
+  for (let i = 0, n = 58; i < n; i++) { const a = (i / n) * 6.2832; b.voeg(new THREE.CylinderGeometry(0.46, 0.49, 0.14, 7), i % 2 ? '#e6d9c0' : '#dccdb1', { p: [Math.sin(a) * 9.62, 0.09, Math.cos(a) * 9.62], r: [0, a, 0], s: [1, 1, 0.62], v: 0.015 }); }
+  // bloemen langs de rand, met openingen waar iedereen loopt
+  const K = ['#ff8fa3', '#ffd45e', '#ffffff', '#c79bff']; for (let i = 0; i < 150; i++) { const a = rng() * 6.283, gr = ((a * 180) / Math.PI) % 24; if (gr < 9 || Math.abs(a) < 0.35 || a > 5.93) continue; const q = 10.35 + rng() * 0.7, x = Math.sin(a) * q, z = Math.cos(a) * q, y = hoogte(x, z), h = 0.2 + rng() * 0.16; b.bol(0.17 + rng() * 0.09, '#6f9a48', { p: [x, y + 0.08, z], s: [1, 0.8, 1], vh: 0.2 }); b.bol(0.075 + rng() * 0.035, K[i % 4], { p: [x + (rng() - 0.5) * 0.16, y + h + 0.06, z + (rng() - 0.5) * 0.16], g: 0.08 }); }
   const m = b.mesh(); m.castShadow = false; return m;
 }
 
