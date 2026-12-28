@@ -228,7 +228,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #8fb8ff;outline-offse
 .label.telt em{font:700 1.15em/1 Lees,"Alegreya Sans",sans-serif;min-width:1.55em;margin:-.3em -.35em -.3em .1em;padding:.24em .35em .28em;border-radius:.45em;background:#ffc94d;color:#1a1636;text-align:center}
 
 /* Resttijd op de telefoon */
-.rest{text-align:center;color:var(--zacht);font-weight:700;margin:0}
+.rest{position:sticky;top:8px;z-index:4;justify-self:center;align-self:center;width:max-content;margin:0 auto;padding:4px 18px 6px;border-radius:22px;background:#0f1740e6;color:var(--zacht);font-weight:700}
 .rest b{font:600 34px/1 Gotisch,serif;font-variant-numeric:tabular-nums;color:var(--room);margin-left:4px}
 .rest .haast{color:#ff8d6e}
 /* Het verslag na afloop, op telefoon en tv */
