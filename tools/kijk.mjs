@@ -2,7 +2,7 @@
 import { chromium } from 'playwright'; import esbuild from 'esbuild'; import fs from 'fs'; import http from 'http';
 fs.mkdirSync('.shots', { recursive: true });
 await esbuild.build({ entryPoints: ['tools/kijk.js'], bundle: true, outfile: '.shots/kijk.js', format: 'esm', logLevel: 'error' });
-const srv = http.createServer((q, r) => { const f = '.' + (q.url === '/' ? '/tools/kijk.html' : q.url); if (!fs.existsSync(f)) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', f.endsWith('js') ? 'text/javascript' : 'text/html'); r.end(fs.readFileSync(f)); }).listen(0);
+const srv = http.createServer((q, r) => { const f = '.' + (q.url === '/' ? '/tools/kijk.html' : q.url.split('?')[0]); if (!fs.existsSync(f)) { r.statusCode = 404; return r.end(); } r.setHeader('content-type', f.endsWith('js') ? 'text/javascript' : 'text/html'); r.end(fs.readFileSync(f)); }).listen(0);
 const [W, H] = (process.env.MAAT || '1280x720').split('x').map(Number);
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const p = await b.newPage({ viewport: { width: W, height: H } });
 p.on('console', (m) => ['error', 'warning'].includes(m.type()) && console.log(m.type(), m.text().slice(0, 600))); p.on('pageerror', (e) => console.log('PAGINA', e.stack.slice(0, 800)));

@@ -1,6 +1,7 @@
 // De regie: maakt van elke fase van het spel een scène in het dorp.
 // Nachtscènes tonen alleen vaste plekken en naamloze figuren, nooit het huis van
 // een speler. Zo ziet niemand op tv wie welke rol heeft.
+import { laadFiguur } from './pop.js';
 import * as THREE from 'three';
 import { Wereld, SHOTS, hoogte, beekZ, PAD_X, TOREN, HUT, ROTS, KERK, MOLEN, HOF, PODIUM_Z } from './wereld.js';
 import { lerp, klem, uit } from './util.js';
@@ -13,7 +14,9 @@ const POORT_Z = beekZ(PAD_X) + 8.5;
 const lijst = (n) => (n.length < 2 ? n[0] || '' : n.slice(0, -1).join(', ') + ' en ' + n[n.length - 1]);
 
 export class Regie {
-  constructor(w, ui, geluid) { this.w = w; this.ui = ui; this.g = geluid; this.n = 0; this.faseId = null; this.st = null; this.zaad = Math.random(); }
+  constructor(w, ui, geluid) { this.w = w; this.ui = ui; this.g = geluid; this.n = 0; this.faseId = null; this.st = null; this.zaad = Math.random(); this.laadNacht(); }
+  // De nachtfiguren alvast ophalen, zodat ze er in de eerste nacht meteen staan.
+  laadNacht() { const W = this.w; for (const f of [W.wachter, W.speelman, W.kruiden, W.slotenmaker, W.stroper]) f.laad?.(); for (const n of ['schim', 'mantel']) laadFiguur(n).catch(() => {}); }
 
   // Een scène stopt vanzelf zodra er een nieuwe begint.
   scene() {
