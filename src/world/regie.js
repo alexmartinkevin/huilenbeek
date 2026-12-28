@@ -94,7 +94,7 @@ export class Regie {
     this.g.muziek('stil'); this.g.speel('trom'); W.extra.color.set('#ffc98a'); W.extra.position.set(2.5, 5.5, PODIUM_Z + 5); W.extra.intensity = 9; s.shot({ p: [0.8, 5, 21.5], l: [0, 3, 0], f: 39 }, 2.4); this.ui.titel(d.eerste ? 'Het dorp heeft gekozen' : d.lot ? 'Er is geen opvolger gekozen' : `${this.naam(d.oud)} heeft gekozen`, '', 2.6); await s.wacht(1.8);
     // lichtbollen dalen neer om degene die het is geworden
     const P = q.pop.g.position.clone(); W.kijkNaar(d.wie); s.shot({ p: [P.x * 1.1, 3.9, P.z + 9.4], l: [P.x, 2.3, P.z], f: 40 }, 1.9); for (let i = 0; i < 6; i++) { W.bollen.daal(d.wie, () => q.pop.g.position, i, 6, 1.5); await s.wacht(0.16); } this.g.speel('keus'); await s.wacht(1.2);
-    W.gebaar(d.wie, 'schrik'); this.g.speel('goed'); W.fx.knal(P.x, 3.2, P.z, ['#ffd766', q.kleur], 40, 4); if (d.lot) this.ui.titel(d.eerste ? 'Het stond gelijk' : 'Het lot beslist', 'Het lot wijst de burgemeester aan.', 2.6); await s.wacht(d.lot ? 1.6 : 0.8);
+    W.gebaar(d.wie, 'schrik', d.lot ? 1.5 : 1); this.g.speel('goed'); W.fx.knal(P.x, 3.2, P.z, ['#ffd766', q.kleur], 40, 4); if (d.lot) this.ui.titel(d.eerste ? 'Het stond gelijk' : 'Het lot beslist', 'Het lot wijst de burgemeester aan.', 2.6); await s.wacht(d.lot ? 1.6 : 0.8);
     // naar het verhoogje, met de lichtbollen eromheen
     W.kijkNaar(null); this.g.speel('stappen'); const kant = P.x < 0 ? -1 : 1; s.shot({ p: [kant * 3.4, 3.4, 17], l: [0, 2.3, PODIUM_Z - 1], f: 36 }, 2.6); await s.klaar(W.loop(q, [[P.x, P.z], [kant * 4.4, 2.6], [kant * 3, PODIUM_Z + 2.6], [0, PODIUM_Z + 2.9], [0, PODIUM_Z + 1.6], [0, PODIUM_Z]], 6, 1)); await W.draai(q, 0, 0.35);
     // de lichtbollen doven en worden de ketting
@@ -209,8 +209,8 @@ export class Regie {
   async s_brief(s) {
     const W = this.w, id = this.st.burgemeester, q = this.q(id); W.naarTijd('dag', 3); this.ramen(1); this.g.muziek('stil'); if (!this.levend().every((x) => x.buiten)) this.verzamel(s, true); if (!q) return; this.gezichten();
     const P = q.pop.g.position.clone(); W.kijkNaar(id); this.g.speel('keus'); this.ui.titel('Een stem van gisteren', `${this.naam(id)} leest één stembriefje. Daarna praten we.`, 0);
-    W.shot({ p: [P.x * 0.7 + 1, 4.4, P.z + 14], l: [P.x, 2.2, P.z], f: 38 }, 0); await s.shot({ p: [P.x * 0.7 + 0.4, 3.4, P.z + 9.6], l: [P.x, 2.2, P.z], f: 36 }, 5); W.gebaar(id, 'knik', 1.4);
-    for (; s.nu();) { await s.shot({ p: [P.x * 0.7 - 1.2, 3.5, P.z + 9.8], l: [P.x, 2.2, P.z], f: 36 }, 9); W.gebaar(id, 'knik', 1.2); await s.shot({ p: [P.x * 0.7 + 1.4, 3.5, P.z + 9.8], l: [P.x, 2.2, P.z], f: 36 }, 9); }
+    W.shot({ p: [P.x * 0.7 + 1, 4.4, P.z + 14], l: [P.x, 3.3, P.z], f: 40 }, 0); await s.shot({ p: [P.x * 0.7 + 0.4, 3.4, P.z + 10], l: [P.x, 3.2, P.z], f: 38 }, 5); W.gebaar(id, 'knik', 1.4);
+    for (; s.nu();) { await s.shot({ p: [P.x * 0.7 - 1.2, 3.5, P.z + 10.2], l: [P.x, 3.2, P.z], f: 38 }, 9); W.gebaar(id, 'knik', 1.2); await s.shot({ p: [P.x * 0.7 + 1.4, 3.5, P.z + 10.2], l: [P.x, 3.2, P.z], f: 38 }, 9); }
   }
   async s_stem(s) {
     const W = this.w; this.gezichten(); W.naarTijd('dag', 4); this.g.muziek('stem'); if (!this.levend().every((q) => q.buiten)) this.verzamel(s, true); this.g.speel('gong');

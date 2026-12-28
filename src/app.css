@@ -77,9 +77,10 @@ button:focus-visible,input:focus-visible{outline:3px solid #8fb8ff;outline-offse
 .eind .rij>div{flex:0 1 calc(var(--u)*9);text-align:center;font-size:calc(var(--u)*1.35);line-height:1.15}
 .eind .rij .pf{aspect-ratio:.92;overflow:hidden;border-radius:calc(var(--u)*.7);margin-bottom:calc(var(--u)*.4);border:calc(var(--u)*.25) solid var(--k)}
 .eind .rij img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.75);transform-origin:47% 40%}
+.eind .rij img[src*=rol-wolf]{transform:scale(2.1);transform-origin:66% 30%}
 .eind .rij .uit .pf{filter:grayscale(.75) brightness(.6)}
 .eind .rij b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.eind .rij span{display:block;color:var(--vuur);font-size:.86em;overflow-wrap:anywhere}
+.eind .rij span{display:block;color:var(--vuur);font-size:calc(var(--u)*min(1.16,13.2/var(--n)));overflow-wrap:anywhere}
 .eind .log{text-align:center;font-size:calc(var(--u)*1.9);min-height:3em;text-shadow:0 1px 6px #060a22}
 .tvknoppen{position:absolute;right:2%;bottom:3%;display:flex;gap:10px;pointer-events:auto}
 .tvknoppen button{opacity:0;transition:opacity .3s}
@@ -268,7 +269,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #8fb8ff;outline-offse
 .blader header{display:flex;align-items:center;justify-content:space-between;gap:calc(var(--u)*2)}
 .blader h2{font-size:calc(var(--u)*4.4);line-height:1;white-space:nowrap}
 .blader nav{margin:0;justify-content:flex-end;gap:calc(var(--u)*.6)}
-.blader nav button{font-size:calc(var(--u)*1.4);min-height:calc(var(--u)*3.2);padding:0 calc(var(--u)*1.1);border-radius:calc(var(--u)*.7)}
+.blader nav button{font-size:calc(var(--u)*1.3);min-height:calc(var(--u)*3);padding:0 calc(var(--u)*.85);border-radius:calc(var(--u)*.7)}
 .blader .inhoud{min-height:0;overflow:auto}
 .blader .vkop{font-size:calc(var(--u)*1.8);margin-bottom:calc(var(--u)*1)}
 .blader .daden{grid-template-columns:repeat(4,1fr);gap:calc(var(--u)*.7)}
@@ -276,8 +277,8 @@ button:focus-visible,input:focus-visible{outline:3px solid #8fb8ff;outline-offse
 .blader .daden img{width:calc(var(--u)*3.6);height:calc(var(--u)*3.6)}
 .blader .speur{display:flex;align-items:center;gap:calc(var(--u)*1.6);padding:calc(var(--u)*.7) calc(var(--u)*1.2);margin-bottom:calc(var(--u)*.9)}
 .blader .speur h3{margin:0}.blader .speur img{width:calc(var(--u)*2.8);height:calc(var(--u)*2.8)}
-.blader .tabel{font-size:calc(var(--u)*clamp(1,2.35 - var(--n)*.075,1.5))}
-.blader .tabel th,.blader .tabel td{padding:calc(var(--u)*.32) calc(var(--u)*.9)}
+.blader .tabel{font-size:calc(var(--u)*clamp(.95,15.5/(var(--n) + 2),1.5))}
+.blader .tabel th,.blader .tabel td{padding:calc(var(--u)*(22 - var(--n))*.022) calc(var(--u)*.9);line-height:1.2}
 .blader .tabel small{display:inline;margin-left:.5em}
 .blader .vleg{margin:calc(var(--u)*.5) 0 0}
 .blader footer{display:flex;justify-content:center;position:static;background:none;padding:0;gap:calc(var(--u)*1)}

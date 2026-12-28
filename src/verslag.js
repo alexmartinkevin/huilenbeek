@@ -13,12 +13,12 @@ export const bladnaam = (b) => (b === 'stem' ? 'Stemmen en speurneus' : `Nacht $
 export function daden(v, id, naam) {
   const d = v.doen[id], uit = [], plek = (x) => (x === 'toren' ? 'de sterrentoren' : x === id ? 'het eigen huis' : `het huis van ${naam(x)}`); if (!d) return uit;
   const zeg = (tekst, erg = false) => uit.push({ tekst, erg }), slaap = d.bed && d.bed !== id ? `Sliep bij ${naam(d.bed)}` : 'Sliep thuis';
-  if (d.geest) zeg(d.wat === 'bezoek' ? `Zweefde als geest door ${plek(d.wie)}` : 'Bleef als geest buiten');
+  if (d.geest) zeg(d.wat === 'bezoek' ? `Zweefde als geest ${d.wie === 'toren' ? 'in de sterrentoren' : `bij ${naam(d.wie)}`}` : 'Bleef als geest buiten');
   else if (d.stuk && !['licht', 'slot'].includes(d.wat)) zeg(d.stuk === 'opslot' ? 'Wilde weg, maar de eigen deur zat op slot' : `Wilde naar ${naam(v.slot)}, maar daar zat de deur op slot`);
-  else zeg({ thuis: slaap, wakker: 'Zat thuis verstopt', bezoek: `Ging op bezoek bij ${naam(d.wie)}`, toren: `Zag vanuit de sterrentoren de rol van ${naam(d.wie)}`, licht: `Beschermde ${naam(d.wie)}`, slot: `Deed ${plek(d.wie)} op slot`, jacht: `Ging op jacht in ${plek(v.doel)}` }[d.wat]);
+  else zeg({ thuis: slaap, wakker: 'Zat thuis verstopt', bezoek: `Ging op bezoek bij ${naam(d.wie)}`, toren: `Bekeek de rol van ${naam(d.wie)}`, licht: `Beschermde ${naam(d.wie)}`, slot: `Deed ${plek(d.wie)} op slot`, jacht: `Jaagde ${v.doel === 'toren' ? 'in de sterrentoren' : `bij ${naam(v.doel)}`}` }[d.wat]);
   if (['licht', 'slot'].includes(d.wat) && d.bed !== id) zeg(slaap);
   if (v.brouw?.van === id) zeg(v.brouw.wat === 'red' ? `Redde ${v.brouw.wie === id ? 'zichzelf' : naam(v.brouw.wie)}` : `Gaf gif aan ${naam(v.brouw.wie)}`);
-  if (v.raaf?.[id]) zeg(`Stuurde een raaf naar ${naam(v.raaf[id])}`);
+  if (v.raaf?.[id]) zeg(`Raaf naar ${naam(v.raaf[id])}`);
   const dood = (v.dood || []).find((x) => x.id === id);
   if (dood) zeg(STERF[dood.oorzaak], true);
   else if (v.brouw?.wat === 'red' && v.brouw.wie === id) zeg('Gebeten, maar gered', true);
