@@ -23,6 +23,7 @@ const PLAAT = {
 };
 const KEER = ['', 'één keer', 'twee keer', 'drie keer'];
 
+const VERDENK = 'Alleen jij ziet dit. Aan het eind hoort iedereen wie de beste speurneus was.';
 export class Telefoon {
   constructor(wortel, stuur, { bijNaam } = {}) { this.w = wortel; this.stuur = stuur; this.bijNaam = bijNaam; this.keus = []; this.st = null; this.status = 'verbinden'; this.gezienRol = false; this.teken(); this.tel = setInterval(() => this.klok(), 250); }
   zet(b) {
@@ -104,8 +105,8 @@ export class Telefoon {
     m.append(el('ul', { class: 'lijst' }, [...b.spelers].sort((x, y) => y.leeft - x.leeft).map((p) => el('li', { k: p.kleur, style: p.leeft ? null : 'opacity:.55' }, pop(p), el('span', {}, p.naam), el('small', {}, p.leeft ? [p.id === b.burgemeester && 'burgemeester', raven(b.raven?.[p.id])].filter(Boolean).join(', ') : ROLES[p.rol]?.naam || 'dood')))));
     return m;
   }
-  raster(b, v, { stand = {}, kies }) {
-    const uit = v.uit.map((id) => this.p(id)); return el('div', { class: 'raster' + (uit.length > 9 ? ' vier' : '') }, uit.map((p) => el('button', { type: 'button', class: this.keus.includes(p.id) ? 'gekozen' : null, 'aria-pressed': String(this.keus.includes(p.id)), k: p.kleur, onclick: () => kies(p.id) }, pop(p), el('span', {}, p.naam), stand[p.id] ? el('small', {}, stand[p.id]) : null)));
+  raster(b, v, { stand = {}, kies, keus = this.keus }) {
+    const uit = v.uit.map((id) => this.p(id)); return el('div', { class: 'raster' + (uit.length > 9 ? ' vier' : '') }, uit.map((p) => el('button', { type: 'button', class: keus.includes(p.id) ? 'gekozen' : null, 'aria-pressed': String(keus.includes(p.id)), k: p.kleur, onclick: () => kies(p.id) }, pop(p), el('span', {}, p.naam), stand[p.id] ? el('small', {}, stand[p.id]) : null)));
   }
   kiesScherm(b, ik, titel, uitleg, o = {}) {
     const v = ik.vraag, klaar = ik.klaar && !this.wijzig, n = v.aantal;
@@ -142,9 +143,9 @@ export class Telefoon {
     const T = {
       thuis: geest ? ['Blijf op het kerkhof', 'Je ziet vannacht niets.'] : lief ? ['Alleen slapen', 'Je gebruikt je gave vannacht niet.'] : ['Blijf slapen', v.prooi ? 'Dan heb je een alibi. Gaat er niemand op jacht, dan gebeurt er niets.' : 'Je merkt niets van wat er gebeurt.'],
       wakker: ['Verstop je in je eigen huis', 'Dit mag één keer per spel. Je bent veilig en ziet wie er binnenkomt. Van een wolf zie je niet wie het is. Je stem telt morgen niet.'],
-      bezoek: geest ? ['Zweef een huis in', 'Je ziet wie er vannacht zijn. Niemand ziet jou.'] : ['Ga naar het huis van een ander', 'Je ziet wie er thuis is en wie er nog meer langskomt. ' + (v.prooi ? 'Je gaat dan niet mee op jacht.' : 'Komen de wolven daar ook, dan sterf je.')],
+      bezoek: geest ? ['Zweef ergens naar binnen', 'Je ziet wie er vannacht zijn, en wie daarvan een wolf is. Niemand ziet jou.'] : ['Ga naar het huis van een ander', 'Je ziet wie er thuis is en wie er nog meer langskomt. ' + (v.prooi ? 'Je gaat dan niet mee op jacht.' : 'Komen de wolven daar ook, dan sterf je.')],
       toren: ['Bekijk iemands rol', 'Je kiest één speler en ziet welke rol die heeft. Je bent vannacht dan vanzelf in de sterrentoren. Komen de wolven daar, dan sterf je.'],
-      licht: ['Bescherm iemand', 'Die kan vannacht niet dood, waar diegene ook is. Je mag iedereen maar één keer kiezen.'],
+      licht: ['Bescherm iemand', 'Een wolvenbeet kan diegene vannacht niet doden, waar die ook is. Tegen gif helpt het niet. Je mag iedereen maar één keer kiezen.'],
       slot: ['Doe een huis op slot', 'Niemand kan erin of eruit, ook de wolven niet. Je mag elk huis maar één keer kiezen.'],
       jacht: ['Ga op jacht', 'De roedel kiest samen één plek. Iedereen die daar is, sterft. Wolven blijven leven.'],
     };
@@ -154,8 +155,8 @@ export class Telefoon {
     if (!lief || v.knoppen.length > 1) m.append(el('div', { class: 'keuzes' }, v.knoppen.map((x) => el('button', { type: 'button', class: nu === x ? 'gekozen' : null, 'aria-pressed': String(nu === x), onclick: () => { if (x === 'thuis' || x === 'wakker') return kies({ wat: x }); this.wat = x; this.teken(); this.w.querySelector('.wie')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, T[x][0], el('small', {}, T[x][1])))));
     if (lijstVan) {
       this.keus = wie ? [wie] : [];
-      m.append(el('div', { class: 'wie' }, el('p', {}, { bezoek: 'Bij wie ga je kijken?', toren: 'Van wie wil je de rol zien?', licht: 'Wie bescherm je vannacht?', slot: 'Welk huis doe je op slot?', jacht: 'In welk huis jaagt de roedel?' }[nu]), this.raster(b, { uit: lijstVan.filter((x) => x !== 'toren') }, { stand: nu === 'jacht' ? stand : {}, kies: (id) => kies({ wat: nu, wie: id }) }),
-        lijstVan.includes('toren') ? el('div', { class: 'keuzes' }, el('button', { type: 'button', class: wie === 'toren' ? 'gekozen' : null, onclick: () => kies({ wat: nu, wie: 'toren' }) }, 'Naar de sterrentoren', el('small', {}, (stand.toren ? `Gekozen door ${stand.toren}. ` : '') + 'Is de sterrenkijker daar, dan sterft die.'))) : null));
+      m.append(el('div', { class: 'wie' }, el('p', {}, { bezoek: geest ? 'Waar zweef je naar binnen?' : 'Bij wie ga je kijken?', toren: 'Van wie wil je de rol zien?', licht: 'Wie bescherm je vannacht?', slot: 'Welk huis doe je op slot?', jacht: 'In welk huis jaagt de roedel?' }[nu]), this.raster(b, { uit: lijstVan.filter((x) => x !== 'toren') }, { stand: nu === 'jacht' ? stand : {}, kies: (id) => kies({ wat: nu, wie: id }) }),
+        lijstVan.includes('toren') ? el('div', { class: 'keuzes' }, el('button', { type: 'button', class: wie === 'toren' ? 'gekozen' : null, onclick: () => kies({ wat: nu, wie: 'toren' }) }, 'Naar de sterrentoren', el('small', {}, geest ? 'Je ziet wie daar vannacht is.' : (stand.toren ? `Gekozen door ${stand.toren}. ` : '') + 'Is de sterrenkijker daar, dan sterft die.'))) : null));
     }
     // Een andere actie aangetikt maar nog niemand gekozen? Dan is het plan nog niet af.
     const af = !!k.wat && (!this.wat || this.wat === k.wat);
@@ -165,7 +166,7 @@ export class Telefoon {
   // Notities van één nacht, of van alle nachten met de nieuwste bovenaan.
   notities(b, ik, ronde) {
     const naam = (id) => (id === ik.id ? 'jou' : this.p(id)?.naam || '?'), N = ik.notities || [], r = ronde ? [ronde] : [...new Set(N.map((n) => n.ronde))].sort((x, y) => y - x);
-    return r.map((x) => el('div', { class: 'nacht' }, ronde ? null : el('h3', {}, `Nacht ${x}`), N.filter((n) => n.ronde === x).map((n) => el('p', { class: ['erbij', 'langs', 'wolfin', 'weg', 'brief', 'ster', 'beschermd', 'gespaard'].includes(n.k) ? 'sterk' : null }, zin(n, naam)))));
+    return r.map((x) => el('div', { class: 'nacht' }, ronde ? null : el('h3', {}, `Nacht ${x}`), N.filter((n) => n.ronde === x).map((n) => el('p', { class: ['erbij', 'langs', 'wolfin', 'ontmaskerd', 'weg', 'brief', 'ster', 'beschermd', 'gespaard'].includes(n.k) ? 'sterk' : null }, zin(n, naam)))));
   }
   boekje(b, ik) {
     if (!ik.notities?.length) return null;
@@ -187,12 +188,17 @@ export class Telefoon {
       const T = { red: P.length > 1 ? 'Red één van hen' : `Red ${P[0] === ik.id ? 'jezelf' : naam(P[0])}`, gif: 'Geef iemand gif', niets: 'Doe vannacht niets' }, nu = this.knop ?? ik.keus?.[0], kies = (k) => { this.knop = k; const een = k !== 'gif' && lijstVan[k]?.length === 1; if (een) this.stuur({ soort: 'invoer', fase: b.fase.id, knop: k, doel: lijstVan[k][0] }); else if (k !== 'niets') this.keus = []; else this.stuur({ soort: 'invoer', fase: b.fase.id, knop: k }); this.teken(); };
       m.append(el('div', { class: 'keuzes' }, v.knoppen.map((k) => el('button', { type: 'button', class: nu === k ? 'gekozen' : null, 'aria-pressed': String(nu === k), onclick: () => kies(k) }, T[k]))));
       if (nu === 'gif' || lijstVan[nu]?.length > 1) { if (!this.keus.length && ik.keus?.[0] === nu) this.keus = [ik.keus[1]]; m.append(this.raster(b, { uit: lijstVan[nu] }, { kies: (id) => { this.keus = [id]; this.stuur({ soort: 'invoer', fase: b.fase.id, knop: nu, doel: id }); this.teken(); } })); }
+      // Ook de kruidenmenger zegt wie die verdenkt.
+      const vd = ik.verdacht; m.append(el('div', {}, el('h2', { style: 'font-size:26px' }, 'Wie verdenk jij op dit moment?'), el('p', { class: 'uitleg', style: 'margin-top:6px;min-height:0' }, VERDENK)), this.raster(b, { uit: v.verdenk }, { keus: vd ? [vd] : [], kies: (id) => { this.stuur({ soort: 'invoer', fase: b.fase.id, verdacht: id }); } }), this.weetNiet(vd === '-', () => this.stuur({ soort: 'invoer', fase: b.fase.id, verdacht: '-' })));
+    } else if (v.verdenk) {
+      this.keus = ik.keus || []; m.children[0].textContent = 'Wie verdenk jij op dit moment?'; m.append(el('p', { class: 'uitleg', style: 'min-height:0' }, VERDENK), this.raster(b, v, { kies: (id) => { this.stuur({ soort: 'invoer', fase: b.fase.id, keus: [id] }); this.teken(); } }), this.weetNiet(this.keus[0] === '-', () => this.stuur({ soort: 'invoer', fase: b.fase.id, niemand: true })));
     } else if (v.geest) {
       this.keus = ik.keus || []; const geen = this.keus[0] === '-';
       m.append(el('p', { class: 'uitleg', style: 'min-height:0' }, el('b', {}, 'Wie is volgens jou een wolf? '), 'Morgenochtend zit jouw raaf daar op het dak. Niemand weet dat hij van jou komt.'), this.raster(b, v, { kies: (id) => { this.stuur({ soort: 'invoer', fase: b.fase.id, keus: [id] }); this.teken(); } }), el('button', { type: 'button', class: 'knop stil', disabled: geen, onclick: () => this.stuur({ soort: 'invoer', fase: b.fase.id, niemand: true }) }, geen ? 'Je stuurt geen raaf' : 'Stuur geen raaf'));
     } else return el('main', {}, ...this.tikScherm(b, ik), vak);
     m.append(el('p', { class: 'staat' }, ik.klaar ? 'Je keuze staat vast zodra de zon opkomt.' : 'Lees, en kies daarna.')); return m;
   }
+  weetNiet(aan, tik) { return el('button', { type: 'button', class: 'knop stil', disabled: aan, onclick: tik }, aan ? 'Je weet het nog niet' : 'Ik weet het nog niet'); }
   f_ochtend(b, ik) { return ik.leeft ? this.kijk('De zon komt op', 'Kijk naar de tv. Vertel straks wat je zag, of juist niet.') : this.dood(b, ik); }
   f_dag(b, ik) {
     if (!ik.leeft) return this.dood(b, ik); const l = b.spelers.filter((p) => p.leeft).length, kl = b.klaar.length, leider = b.leider === ik.id;

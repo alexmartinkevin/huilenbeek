@@ -31,15 +31,15 @@ Al in de eerste nacht kan er iemand sterven, en op de eerste dag wordt er gestem
 
 Is iemand dood of weggestemd, dan is dat huis dicht en kan niemand het nog kiezen.
 
-**Deel 2: jouw nacht.** Zodra iedereen klaar is, ziet iedereen op de telefoon de beelden van de eigen nacht. Daarna kiest de kruidenmenger een drankje en sturen geesten een raaf.
+**Deel 2: jouw nacht.** Zodra iedereen klaar is, ziet iedereen op de telefoon de beelden van de eigen nacht. Daarna zegt iedereen op de eigen telefoon wie die verdenkt, behalve de wolven: die krijgen een tikopdracht. De kruidenmenger kiest ook een drankje en geesten sturen een raaf. Aan het eind wordt bekend wie het vaakst een echte wolf verdacht: de beste speurneus.
 
 De rollen, en de volgorde waarin het spel de nacht uitrekent:
 
 1. **Slotenmaker**: doet elke nacht één huis op slot. Niemand kan erin of eruit, ook de wolven niet. Elk huis mag maar één keer per spel.
 2. **Weerwolf**: de roedel kiest samen één huis, ook dat van een wolf, of de sterrentoren. De meeste stemmen tellen. Iedereen die daar is sterft, behalve wolven, wie zich verstopte en wie beschermd wordt. De roedel ziet bij naam wie er was, ook wie beschermd werd. Alleen wie zich verstopte, zien ze niet.
-3. **Beschermer** (in de code `lantaarnwachter`): kiest elke nacht één ander die niet dood kan gaan, waar die ook is. Iedereen mag maar één keer per spel.
+3. **Beschermer** (in de code `lantaarnwachter`): kiest elke nacht één ander. Een wolvenbeet kan die niet doden, waar die ook is. Tegen gif, de stroper of liefdesverdriet helpt het niet. Iedereen mag maar één keer per spel.
 4. **Geliefden**, gekozen door de **Liefdesmaker** (in de code `speelman`): kiezen elke nacht elk voor zich of ze thuis slapen of bij de ander. Samen overleven ze de eerste aanval. Gaat de één dood of weg, dan gaat de ander mee. Een verliefde wolf houdt zijn gewone keuzes.
-5. **Stroper**: grijpen de wolven hem, dan sleept hij één jagende wolf mee, zolang er meer dan één wolf leeft.
+5. **Stroper**: is hij in zijn eigen huis en komen de wolven daar, dan sleept hij één jagende wolf mee, zolang er meer dan één wolf leeft. Ook als hij beschermd is of zich verstopte.
 6. **Sterrenkijker**: kiest één speler en ziet diens rol. Die nacht is hij vanzelf in de sterrentoren.
 7. **Kruidenmenger**: ziet wie er door de wolven is gebeten, zonder rol. Kan één keer één van hen redden (het drankje helpt alleen tegen een wolvenbeet), en één keer iemand vergiftigen.
 
@@ -47,7 +47,7 @@ De rollen, en de volgorde waarin het spel de nacht uitrekent:
 
 ### Geesten en raven
 
-Wie dood is, speelt verder als geest. Een geest mag elke nacht het huis van een levende speler in zweven. De geest ziet bij naam wie er is, ook de wolven, maar niet dat het wolven zijn. Een geest heeft geen gave meer en hoort niet door wie hij is gedood.
+Wie dood is, speelt verder als geest. Een geest mag elke nacht het huis van een levende speler of de sterrentoren in zweven. Hij ziet wie er is en wie daarvan een wolf is. De geest ziet bij naam wie er is, ook de wolven, maar niet dat het wolven zijn. Een geest heeft geen gave meer en hoort niet door wie hij is gedood.
 
 Elke nacht mag een geest een raaf sturen naar wie hij verdenkt. 's Ochtends zit die raaf op het dak, zonder afzender. Raven tellen niet mee bij de stemming. Dode wolven sturen ook raven en mogen misleiden, dus een raaf is nooit zeker bewijs. Overdag zwijgen geesten en stemmen ze niet. De nacht wacht hooguit 40 seconden op geesten.
 

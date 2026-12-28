@@ -230,14 +230,17 @@ export class Regie {
   }
   // Van welke kant zie je dit huis vrij? Huizen op de tweede rij staan soms achter een ander.
   vrij(h, F) {
-    const L = [...this.w.poppen.values()].filter((q) => q.huis !== h && q.huis.groep.visible).map((q) => q.huis.groep.position), ruim = ([dx, dz]) => { const [ax, , az] = F(dx, 0, dz), [bx, , bz] = F(2.2, 0, 3); return Math.min(...L.map((p) => { const u = klem(((p.x - ax) * (bx - ax) + (p.z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)); return Math.hypot(ax + (bx - ax) * u - p.x, az + (bz - az) * u - p.z); }), 99); };
-    const K = [[5.5, 18.5], [-3.5, 18.5], [1, 18.5], [-8, 16.5], [10, 16.5], [1, 14.5], [-6, 13], [8, 13], [3, 11.5], [-2, 11.5]], goed = K.find((k) => ruim(k) > 5) || K.map((k) => [ruim(k), k]).sort((a, b) => b[0] - a[0])[0][1];
-    return goed;
+    // Alle andere huizen als blokken. Kiest de eerste plek vanwaar er bij het begin en het eind van het shot niets voor staat.
+    const B = [...this.w.poppen.values()].filter((q) => q.huis !== h && q.huis.groep.visible).map((q) => new THREE.Box3().setFromObject(q.huis.groep).expandByScalar(-0.35)), ray = new THREE.Ray(), raak = new THREE.Vector3();
+    const dicht = (van, naar) => { const a = V(...van), b = V(...naar), d = b.clone().sub(a), l = d.length(); ray.set(a, d.normalize()); return B.filter((k) => k.containsPoint(a) || (ray.intersectBox(k, raak) && raak.distanceTo(a) < l)).length; };
+    const tel = ([x, z, op]) => { const a = F(x, 4.8 + op, z), b = F(2 + (x - 2) * 0.55, 3.5 + op * 0.9, z - 3); return [a, b].reduce((n, c) => n + dicht(c, F(-1.5, 3, 3)) + dicht(c, F(2.2, 3, 3)) + dicht(c, F(0, 5.5, 2)), 0); };
+    const K = [[5.5, 18.5, 0], [-3.5, 18.5, 0], [1, 18.5, 0], [-8, 16.5, 0], [10, 16.5, 0], [1, 14.5, 0], [-6, 13, 0], [8, 13, 0], [3, 11.5, 0], [-2, 11.5, 0], [2, 12.5, 4], [-5, 12, 4], [8, 12, 4], [2, 15, 8]];
+    let best = K[0], min = 99; for (const k of K) { const n = tel(k); if (n < min) { min = n; best = k; if (!n) break; } } return best;
   }
   // De plek waar de wolven toesloegen, met iedereen die er gevonden is.
   async gevonden(s, plek, wie) {
     const W = this.w, toren = plek === 'toren', ty = hoogte(TOREN.x, TOREN.z), h = toren ? null : this.q(plek).huis, g = h?.groep, F = (dx, y, dz) => { if (toren) return [TOREN.x - 3.4 + dx, ty + y, TOREN.z + 6 + dz]; const v = V(dx, y, dz).applyAxisAngle(V(0, 1, 0), g.rotation.y).add(g.position); return [v.x, v.y, v.z]; };
-    const [vx, vz] = toren ? [] : this.vrij(h, F), A = toren ? { p: [16, ty + 3.4, -1], l: [TOREN.x + 2.4, ty + 5.4, TOREN.z], f: 42 } : { p: F(vx, 4.8, vz), l: F(2.2, 3.6, 0), f: 36 }, B = toren ? { p: [18.5, ty + 2.6, -3.5], l: [TOREN.x + 2.2, ty + 5, TOREN.z], f: 40 } : { p: F(2 + (vx - 2) * 0.55, 3.5, vz - 3), l: F(2.3, 3.6, 0), f: 35 };
+    const [vx, vz, op] = toren ? [] : this.vrij(h, F), A = toren ? { p: [16, ty + 3.4, -1], l: [TOREN.x + 2.4, ty + 5.4, TOREN.z], f: 42 } : { p: F(vx, 4.8 + op, vz), l: F(2.2, 3.6, 0), f: 36 }, B = toren ? { p: [18.5, ty + 2.6, -3.5], l: [TOREN.x + 2.2, ty + 5, TOREN.z], f: 40 } : { p: F(2 + (vx - 2) * 0.55, 3.5 + op * 0.9, vz - 3), l: F(2.3, 3.6, 0), f: 35 };
     await s.knip(A, () => { h?.zetLicht(0, true); h?.breek(true); const e = F(-3.4, 3.6, 7.5); W.extra.color.set('#ffb98a'); W.extra.position.set(...e); W.extra.intensity = 17; }); s.shot(B, 7, uit); this.g.speel('kraak'); this.g.speel('kraai');
     for (let i = 0; i < 22; i++) { const [a, b, c] = F((Math.random() - 0.5) * 4.5, 0.4 + Math.random(), 2.6 + Math.random() * 1.4); W.fx.rook({ x: a, y: b, z: c, vy: 0.35, wieg: 0.4, kleur: '#b9b3c9', maat: 1.4, maat2: 3.4, leven: 5, a: 0.13, vorm: 1, draai: i }); }
     if (toren || wie.length > 1 || wie[0].id !== plek) { this.ui.titel(toren ? 'In de sterrentoren' : `In het huis van ${this.naam(plek)}`, wie.length > 1 ? `Hier liggen ${wie.length} slachtoffers.` : 'De wolven zijn hier geweest.', 2.4); await s.wacht(2.4); } else await s.wacht(1.5);
@@ -247,7 +250,7 @@ export class Regie {
   // Eén huis waar iemand niet meer opendoet.
   async verlies(s, x) {
     const W = this.w, q = this.q(x.id), h = q.huis, g = h.groep, r = g.rotation.y, F = (dx, y, dz) => { const v = V(dx, y, dz).applyAxisAngle(V(0, 1, 0), r).add(g.position); return [v.x, v.y, v.z]; };
-    const [vx, vz] = this.vrij(h, F); await s.knip({ p: F(vx, 4.8, vz), l: F(2.2, 3.6, 0), f: 36 }, () => { h.zetLicht(0, true); W.extra.color.set('#ffb98a'); W.extra.position.set(...F(-3.4, 3.6, 7.5)); W.extra.intensity = 17; }); s.shot({ p: F(2 + (vx - 2) * 0.55, 3.5, vz - 3), l: F(2.3, 3.6, 0), f: 35 }, 7, uit); this.g.speel(x.oorzaak === 'gif' ? 'borrel' : 'zucht'); this.g.speel('kraai');
+    const [vx, vz, op] = this.vrij(h, F); await s.knip({ p: F(vx, 4.8 + op, vz), l: F(2.2, 3.6, 0), f: 36 }, () => { h.zetLicht(0, true); W.extra.color.set('#ffb98a'); W.extra.position.set(...F(-3.4, 3.6, 7.5)); W.extra.intensity = 17; }); s.shot({ p: F(2 + (vx - 2) * 0.55, 3.5 + op * 0.9, vz - 3), l: F(2.3, 3.6, 0), f: 35 }, 7, uit); this.g.speel(x.oorzaak === 'gif' ? 'borrel' : 'zucht'); this.g.speel('kraai');
     const mist = x.oorzaak === 'gif' ? '#7fd65a' : x.oorzaak === 'liefde' ? '#e88aac' : '#b9b3c9';
     for (let i = 0; i < 22; i++) { const [a, b, c] = F((Math.random() - 0.5) * 4.5, 0.4 + Math.random(), 2.6 + Math.random() * 1.4); W.fx.rook({ x: a, y: b, z: c, vy: 0.35, wieg: 0.4, kleur: mist, maat: 1.4, maat2: 3.4, leven: 5, a: 0.3, vorm: 1, draai: i }); if (x.oorzaak === 'liefde') W.fx.licht({ x: a, y: b + 3, z: c, vy: -0.5, wieg: 0.5, kleur: '#ff7aa5', maat: 0.55, leven: 4, vorm: 3, helder: 1.1 }); }
     await s.wacht(1.5); const oms = { gif: 'Er hangt een groene damp.' + (x.plek ? ` Gevonden ${waar(x.plek, (id) => this.naam(id), x.id)}.` : ''), liefde: x.plek ? 'Gestorven van verdriet om de geliefde.' : 'Kon niet zonder de geliefde en ging mee.' }[x.oorzaak];

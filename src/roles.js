@@ -22,13 +22,13 @@ export const ROLES = {
   },
   lantaarnwachter: {
     naam: 'Beschermer', kant: 'dorp', kleur: '#ffb65c',
-    kort: 'Wie jij kiest, kan vannacht niet dood.',
-    uitleg: 'Elke nacht kies je één ander. Die kan deze nacht niet dood, waar diegene ook is. Jezelf kiezen mag niet, en je mag iedereen maar één keer per spel kiezen. Zelf slaap je thuis.',
+    kort: 'Wie jij kiest, is vannacht veilig voor een wolvenbeet.',
+    uitleg: 'Elke nacht kies je één ander. De wolven kunnen die speler deze nacht niet doodbijten, waar diegene ook is. Tegen gif, de stroper of liefdesverdriet helpt het niet. Jezelf kiezen mag niet, en je mag iedereen maar één keer per spel kiezen. Zelf slaap je thuis.',
   },
   stroper: {
     naam: 'Stroper', kant: 'dorp', kleur: '#c98f5e',
-    kort: 'Wie jou aanvalt, gaat er zelf aan.',
-    uitleg: 'Je hoeft hier niets voor te doen. Grijpen de wolven jou, thuis of op bezoek, dan sterf jij en sleep je één wolf met je mee. Leeft er nog maar één wolf, dan sterf je alleen.',
+    kort: 'Wie jou thuis aanvalt, gaat er zelf aan.',
+    uitleg: 'Je hoeft hier niets voor te doen. Ben je in je eigen huis en komen de wolven daar, dan sleep je één wolf mee de dood in. Dat kan alleen als er nog minstens twee wolven leven. Ben je ergens anders, dan gebeurt dat niet.',
   },
   speelman: {
     naam: 'Liefdesmaker', kant: 'dorp', kleur: '#ef7fa3',

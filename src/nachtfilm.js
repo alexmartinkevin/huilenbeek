@@ -12,7 +12,7 @@ export function scenes({ notities: N, ik, geest, roedel = 1 }) {
   if (geest) {
     const z = heb('zweef'), begin = { beeld: 'graf', regels: alle('hof') };
     if (!z) return [begin, { beeld: 'zweef', regels: [] }, { beeld: 'maan', geest: true, regels: [] }];
-    return [begin, { beeld: 'zweef', huis: z.wie, regels: [z] }, { beeld: 'kijk', huis: z.wie, bij: erbij?.wie || [], geest: true, donker: !erbij, regels: alle('weg', 'erbij', 'leeg') }];
+    return [begin, { beeld: 'zweef', huis: z.wie, regels: [z] }, { beeld: 'kijk', huis: z.wie, bij: erbij?.wie || [], ontmaskerd: heb('ontmaskerd')?.wie || [], geest: true, donker: !erbij, regels: alle('weg', 'erbij', 'leeg', 'ontmaskerd') }];
   }
   if (wakker) {
     const gast = heb('langs')?.wie || [];
@@ -67,7 +67,7 @@ export class Nachtfilm {
   zetNamen(t) {
     const l = toneel.namen(t); while (this.namen.children.length < l.length) this.namen.append(maak('b'));
     [...this.namen.children].slice(l.length).forEach((e) => (e.style.opacity = 0));
-    l.forEach((q, i) => { const e = this.namen.children[i], p = this.o.speler(q.id); if (e.textContent !== p.naam) { e.textContent = p.naam; e.style.setProperty('--k', p.kleur); } e.style.opacity = q.a; e.style.transform = `translate(-50%,-100%) translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px)`; });
+    l.forEach((q, i) => { const e = this.namen.children[i], p = this.o.speler(q.id); const nm = q.wolf ? `${p.naam}, weerwolf` : p.naam; if (e.textContent !== nm) { e.textContent = nm; e.classList.toggle('wolf', !!q.wolf); e.style.setProperty('--k', p.kleur); } e.style.opacity = q.a; e.style.transform = `translate(-50%,-100%) translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px)`; });
   }
   // Elke scène heeft zijn eigen zinnen. Heeft een scène er geen, dan blijven de vorige staan.
   schrijf(n) {

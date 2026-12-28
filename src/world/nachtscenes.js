@@ -163,7 +163,7 @@ export const nachtscenes = {
     this.ui.onder('Er is iemand die je beter met rust kunt laten.'); this.g.speel('uil'); e.color.set('#a9c4ff'); e.position.set(x - 2.2, y + 2.8, z + 2.4); e.intensity = 9;
     s.tween(4.8, (k) => { if (!f.g.visible) return; const t = k * 4.8; f.g.rotation.y = -0.75 + Math.sin(t * 0.9) * 0.35; f.g.position.y = y - 0.16 * klem(t - 1.4) + Math.sin(t * 2.4) * 0.012; }, (k) => k);
     s.shot({ p: [x - 2.6, y + 1.4, z + 4.8], l: [x + 0.4, y + 1.15, z], f: 32 }, 4.8, (k) => k); await s.wacht(4.6);
-    await s.knip({ p: [-1, 12, 46], l: [0, 11.6, -6], f: 40 }, () => { e.intensity = 0; f.g.visible = false; }); this.ui.onder('Kiezen de wolven de verkeerde deur, dan kost het hun zelf een leven.');
+    await s.knip({ p: [-1, 12, 46], l: [0, 11.6, -6], f: 40 }, () => { e.intensity = 0; f.g.visible = false; }); this.ui.onder('Vallen de wolven hem thuis aan, dan kost het hun zelf een leven.');
     let vorig = 0, los = false;
     await s.tween(5.4, (k) => {
       if (W.t - vorig < 0.05) return; vorig = W.t; const zicht = klem(k * 3.4), weg = klem((k - 0.58) / 0.3), span = klem((k - 0.3) / 0.2) * (weg ? 0 : 1), a = klem((1 - k) * 7);

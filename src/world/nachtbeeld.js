@@ -38,7 +38,7 @@ export class Nachtbeeld {
     const w = this.w; w.allesBinnen(); this.lampen.forEach((l) => l.removeFromParent()); this.slot.visible = this.sleutel.visible = false; w.beeld.g.visible = false; w.extra.intensity = 0; w.schud = 0; w.tijdNu = 'nacht'; w.lucht.meng('nacht', 'nacht', 0); w.scherm.bloed = 0; w.kerk.groep.visible = w.toren.groep.visible = true;
     for (const q of w.poppen.values()) { w.scene.add(q.pop.g); q.pop.g.scale.setScalar(1); q.pop.g.rotation.set(0, 0, 0); q.pop.slaapt = false; q.pop.doe(null, w.t); const P = PLEKKEN[q.plek]; q.huis.groep.position.set(P.x, P.y - 0.1, P.z); q.huis.groep.rotation.y = P.draai; q.huis.groep.visible = true; q.huis.breek(false); q.huis.zetLicht(0.85, true); }
     for (const s of this.spoken.values()) s.g.visible = false; for (const f of w.wolven) { w.scene.add(f.g); f.g.visible = false; f.loop = 0; f.g.scale.setScalar(1.1); f.zetHuil(0); f.zetZit(0); }
-    if (this.graf) { this.graf.removeFromParent(); this.graf = null; } this.wijs = []; this.oogjes?.forEach((o) => (o.visible = false)); this.zs?.forEach((o) => (o.visible = false)); this.gloed.visible = false; this.binnen = false; this.maan.set(-0.25, 0.142, -1).normalize();
+    if (this.graf) { this.graf.removeFromParent(); this.graf = null; } this.wijs = []; this.schijn?.forEach((e) => e.removeFromParent()); this.schijn = null; this.oogjes?.forEach((o) => (o.visible = false)); this.zs?.forEach((o) => (o.visible = false)); this.gloed.visible = false; this.binnen = false; this.maan.set(-0.25, 0.142, -1).normalize();
   }
   // Zet het huis van iemand op de mooiste plek van het dorp, met de maan erboven. Geeft de plek van de deur.
   zetHuis(id, licht) {
@@ -71,7 +71,7 @@ export class Nachtbeeld {
   }
   rand() { this.w.scene.fog && (this.w.nab.uniforms.straal.value = 0); }
   // Waar de namen in beeld horen, in schermpunten.
-  namen(t) { return this.wijs.filter((n) => t > n.t).map((n) => { const v = (n.g || this.pop(n.id).pop.g).getWorldPosition(V()); v.y += n.h; v.project(this.w.cam); return { id: n.id, a: glad(n.t, n.t + 0.4, t), x: (v.x * 0.5 + 0.5) * this.breed, y: (-v.y * 0.5 + 0.5) * this.hoog }; }); }
+  namen(t) { return this.wijs.filter((n) => t > n.t).map((n) => { const v = (n.g || this.pop(n.id).pop.g).getWorldPosition(V()); v.y += n.h; v.project(this.w.cam); return { id: n.id, wolf: n.wolf, a: glad(n.t, n.t + 0.4, t), x: (v.x * 0.5 + 0.5) * this.breed, y: (-v.y * 0.5 + 0.5) * this.hoog }; }); }
 
   // ---------- buiten ----------
   // Je deur gaat open, warm licht valt over de keien, en je loopt langs de camera de nacht in.
@@ -147,13 +147,16 @@ export class Nachtbeeld {
     const T = s.huis === 'toren', h = this.pop(s.huis), rood = s.wolven ? 1 : 0; this.naarBinnen({ kleur: T ? '#4a5fae' : h?.kleur, vuur: s.donker ? 0.06 : 1, lamp: s.geest ? 0.7 : s.wolven ? 0.55 : s.licht ? 1.5 : 0.8, toren: T, rood: rood * 0.6 });
     const L = s.bij.filter((id) => id !== this.o.ik.id || s.wolven).map((id) => this.pop(id)).filter(Boolean), n = L.length, w = this.w, rij = n > 3 ? [Math.ceil(n / 2), Math.floor(n / 2)] : [n], vol = n > 3;
     L.forEach((q, i) => { const r = i < rij[0] ? 0 : 1, m = rij[r], j = r ? i - rij[0] : i, g = q.pop.g, st = m > 3 ? 0.95 : m > 2 ? 1.12 : 1.3; this.k.s.add(g); g.visible = true; g.position.set((j - (m - 1) / 2) * st - (s.geest && n > 2 ? 0.4 : 0.1), 0, vol ? (r ? 0.8 : -1.5) : -0.5 - Math.abs(j - (m - 1) / 2) * 0.5); g.rotation.y = -g.position.x * 0.12; q.loop = 0; });
-    this.wijs = L.map((q, i) => ({ id: q.id, h: vol && i >= rij[0] ? 0.62 : 2.35, t: 0.9 + i * (1.1 / Math.max(3, n)) }));
+    this.wijs = L.map((q, i) => ({ id: q.id, h: vol && i >= rij[0] ? 0.62 : 2.35, t: 0.9 + i * (1.1 / Math.max(3, n)), wolf: s.ontmaskerd?.includes(q.id) }));
+    // Een geest ziet de wolf in iemand: een rode gloed achter die persoon.
+    this.schijn = L.filter((q) => s.ontmaskerd?.includes(q.id)).map((q) => { const e = gloedSprite('#ff3b24', 3.4, 1.1); e.position.set(q.pop.g.position.x, 1.35, q.pop.g.position.z - 0.45); this.k.s.add(e); return e; });
     const W = (s.wolven ? w.wolven.slice(0, s.wolven) : []).map((f, i, l) => { this.k.s.add(f.g); f.g.visible = true; f.g.scale.setScalar(0.62); return { f, x: l.length === 1 ? -1.05 : [-1.2, 1.15, 0.05][i], z: [2.9, 2.6, 4.3][i] }; });
     const sp = s.geest && this.spook(this.o.ik), ik = !s.geest && !s.wolven && this.mij; if (ik) { this.k.s.add(ik.pop.g); this.geef(ik); if (s.licht) this.lampen[0].scale.setScalar(1.35); else this.lampen[0].scale.setScalar(1); } const c = this.pad([1.2, 7], [0.95, 3.6]);
     return (t, k) => {
       if (ik) { this.ga(ik, c, t / 1.3); ik.pop.g.rotation.y = Math.PI + 0.25; const p = ik.pop.g.position; this.k.voor.position.set(p.x - 0.5, 1.5, p.z - 1); }
       if (sp) { sp.g.position.set(lerp(2.4, 1.05, glad(0, 1.4, t)), 0.05 + Math.sin(t * 2) * 0.1, 3.2); sp.g.rotation.y = Math.PI + 0.35; sp.tik(t, 0); sp.zet(0.85, 0.3, 1); this.k.voor.position.set(-0.6, 2, 3); }
       W.forEach(({ f, x, z }, i) => { const u = klem((t - i * 0.15) / 1.4); f.loop = u < 1 ? 1 : 0; f.g.position.set(x, 0, lerp(z + 3, z, zacht(u))); f.g.rotation.y = Math.PI + x * 0.45; });
+      this.schijn?.forEach((e, i) => (e.material.opacity = glad(1.6, 2.4, t) * (0.75 + 0.2 * Math.sin(t * 4 + i))));
       for (const q of L) { if (s.wolven && !q.bang && t > 1.1) { q.pop.doe('schrik', w.t); q.bang = 1; } if (t < 1) q.bang = 0; if (!s.wolven && !s.schrik) { if (t > 1.5 && !q.groet) { q.groet = 1; if (!s.geest && s.huis === q.id) q.pop.doe('zwaai', w.t); } if (t < 1) q.groet = 0; } q.pop.blik = Math.sin(w.t * 0.7 + q.plek) * 0.25; }
       // De wolven vallen binnen terwijl jij er bent: het licht gaat uit en je ziet alleen ogen.
       if (s.schrik && t > 2.3) { this.k.dim(0.18); this.k.lamp(0.3); w.schud = t < 3 ? 0.07 : 0; this.lampen[0].visible = false; for (const q of L) if (!q.bang) { q.bang = 1; q.pop.doe('schrik', w.t); } this.ogen(t); } else { this.lampen[0].visible = true; this.ogen(0); }

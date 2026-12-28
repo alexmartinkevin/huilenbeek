@@ -150,6 +150,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #8fb8ff;outline-offse
 .film .regels p{margin:8px 0 0;animation:regel .5s}
 .film .namen{position:absolute;inset:0;z-index:1;pointer-events:none}
 .film .namen b{position:absolute;left:0;top:0;padding:3px 11px 4px;border-radius:12px;background:#f8ebcb;color:#2a1a24;border-bottom:4px solid var(--k);font-size:17px;line-height:1.15;white-space:nowrap;box-shadow:0 4px 14px #050a2280}
+.film .namen b.wolf{background:#7d1f26;color:#ffe9dc}
 @keyframes regel{from{opacity:0;transform:translateY(6px)}}
 .proef .blad{left:auto;right:0;width:min(370px,34vw)}
 .geheim.groot{flex:1;min-height:320px;border-color:#ffd58a99}
