@@ -154,13 +154,19 @@ export function maakBrug() {
     // boogstenen aan de zijkant
     for (let i = 0; i < 13; i++) { const a = Math.PI * ((i + 0.5) / 13); b.doos(0.44, 0.5, 0.62, '#9a8e7d', { p: [x, -0.75 + Math.sin(a) * 1.35, Math.cos(a) * 2.5], r: [-(a - Math.PI / 2) , 0, 0], vh: 0.3 }); }
     for (const k of [-1, 1]) for (let j = 0; j < 4; j++) b.doos(0.5, 0.5, 1.2, '#8d8274', { p: [x, -0.9 + j * 0.42, k * (3.2 + (j < 2 ? 0 : 0.25))], vh: 0.3 });
-    for (const k of [-1, 1]) { b.doos(0.75, 1.5, 0.75, '#a39684', { p: [x * 1.04, 0.65, k * L * 0.5] }); b.doos(0.95, 0.18, 0.95, '#c4b79f', { p: [x * 1.04, 1.45, k * L * 0.5] }); }
+    for (const k of [-1, 1]) { b.doos(0.75, 2.6, 0.75, '#a39684', { p: [x * 1.04, 0.1, k * L * 0.5] }); b.doos(0.95, 0.18, 0.95, '#c4b79f', { p: [x * 1.04, 1.45, k * L * 0.5] }); }
+  }
+  // Vaste grond onder beide uiteinden, en een stenen oprit die precies op het pad uitkomt.
+  const R = 2.4, rand = (k) => hoogte(PAD_X, z0 + k * (L / 2 + R)) + 0.22 + 0.03, op_ = (k, t) => lerp(0.16, rand(k), t);
+  for (const k of [-1, 1]) {
+    for (let j = 0; j < 4; j++) { const a = L / 2 - 0.2 - j * 0.36, y = boog(0.5 + a / L) - 0.02; b.doos(3.86, y + 2.2, 0.38, '#8d8274', { p: [0, (y - 2.2) / 2, k * a], vh: 0.2 }); }
+    for (let j = 0; j < 8; j++) { const t = (j + 0.5) / 8, y = op_(k, t), br = 3.2 + 0.5 * t; for (let s = 0; s < 5; s++) b.doos(br / 5 - 0.02, 1.4, R / 8 - 0.02, '#a39684', { p: [(s - 2) * br / 5, y - 0.7 + (rng() - 0.5) * 0.03, k * (L / 2 + t * R)], vh: 0.3 }); }
   }
   const lich = new Bouwer(rng), lampen = [];
   for (const x of [-1.82, 1.82]) for (const k of [-1, 1]) { b.balk([x, 1.5, k * L * 0.5], [x, 2.1, k * L * 0.5], 0.09, '#26232a'); b.voeg(new THREE.ConeGeometry(0.28, 0.25, 6), '#26232a', { p: [x, 2.72, k * L * 0.5] }); lich.buis(0.17, 0.13, 0.42, '#ffbe5c', { p: [x, 2.36, k * L * 0.5], z: 6, g: 1.35, v: 0 }); const s = gloedSprite('#ff9d40', 3.4); s.position.set(x, 2.36, k * L * 0.5); g.add(s); lampen.push(s); }
   const mat = lichtMat(); g.add(b.mesh(), lich.mesh(mat, { schaduw: false }));
   g.position.set(PAD_X, -0.22, z0);
-  return { groep: g, mat, lampen, hoogte: (z) => { const t = (z - z0) / L + 0.5; return t > 0 && t < 1 ? boog(t) - 0.1 : -9; } };
+  return { groep: g, mat, lampen, hoogte: (z) => { const t = (z - z0) / L + 0.5; const k = t < 0 ? -1 : 1, u = (Math.abs(z - z0) - L / 2) / R; return t > 0 && t < 1 ? boog(t) - 0.06 : u < 1 ? op_(k, u) - 0.22 : -9; } };
 }
 
 // De houten dorpspoort aan de overkant.

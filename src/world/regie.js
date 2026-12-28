@@ -66,6 +66,8 @@ export class Regie {
     const R = [{ p: [-1, 12, 48], l: [-7.5, 6.4, -8], f: 38 }, { p: [-7, 15, 50], l: [-7.5, 5.8, -7], f: 37 }, SHOTS.lobby];
     for (let i = 0; s.nu(); i++) { await s.wacht(1.5); const veel = this.st.spelers.length > 12, r = R[i % 3]; await s.shot(typeof r === 'string' || !veel ? r : { p: [r.p[0] - 1, r.p[1] + 1, r.p[2] + 2], l: [r.l[0] - 4.5, r.l[1], r.l[2]], f: r.f + 3 }, i ? 26 : 5, (k) => 0.5 - Math.cos(k * Math.PI) / 2); }
   }
+  // Het uitlegfilmpje: het hele spel in twaalf korte beelden, met het echte dorp en de eigen spelers.
+  async s_uitleg(s) { await this.f_uitleg(s); this.gezien(); }
   // Een warm licht van voren, zodat gezichten goed te zien zijn.
   gezichten(kracht = 8) { const e = this.w.extra; e.color.set('#ffc98a'); e.position.set(3, 6, 14); e.intensity = kracht; }
   async s_rollen(s) {
@@ -136,7 +138,7 @@ export class Regie {
   // Daarna kijkt iedereen op de eigen telefoon wat hij meemaakte. De tv verraadt nog niets.
   async s_brouw(s) { this.nachtBasis(); this.ui.titel('Wat deed jij vannacht?', 'Kijk op je telefoon en tik op Gezien.', 0); await this.rustig(s, ''); }
   async s_straat(s, d) {
-    this.nachtBasis(); await this.f_schimmen(s, Math.min(15, d.buiten || 0)); await this.f_huil(s, Math.min(this.w.wolven.length, d.wolven || 0));
+    this.nachtBasis(); await this.f_geteld(s, d.buiten || 0); await this.f_schimmen(s, Math.min(15, d.buiten || 0)); await this.f_huil(s, Math.min(this.w.wolven.length, d.wolven || 0));
     this.gezien();
   }
   nachtBasis() { const W = this.w; W.allesBinnen(); W.naarTijd('nacht', 0.5); this.ramen(0); this.g.muziek('nacht'); }
@@ -151,7 +153,7 @@ export class Regie {
 
   // ---------- ochtend ----------
   async s_ochtend(s, d) {
-    const W = this.w, l = d.weg; W.allesBinnen(); this.ramen(0); this.g.muziek('stil'); W.shot({ p: [-4, 10, 46], l: [0, 6.6, -8], f: 36 }, 0); s.shot('dorp', 7); W.naarTijd('dageraad', 6); await s.wacht(1.6); this.g.speel('haan'); this.ui.titel('De zon komt op', `Dag ${this.st.ronde}`, 3.6); await s.wacht(4.4);
+    const W = this.w, l = d.weg; W.allesBinnen(); this.ramen(0); this.g.muziek('stil'); W.shot({ p: [-4, 10, 46], l: [0, 6.6, -8], f: 36 }, 0); s.shot('dorp', 7); W.naarTijd('dageraad', 6); await s.wacht(1.6); this.g.speel('ochtend'); this.ui.titel('De zon komt op', `Dag ${this.st.ronde}`, 3.6); await s.wacht(4.4);
     if (l.length) {
       this.g.muziek('droef'); const plekken = new Map(); for (const x of l) plekken.set(x.plek ?? x.id, [...(plekken.get(x.plek ?? x.id) || []), x]);
       for (const [plek, wie] of plekken) await this.gevonden(s, plek, wie);

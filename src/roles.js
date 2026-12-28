@@ -43,6 +43,9 @@ export const ROLES = {
 };
 export const SPECIALS = ['sterrenkijker', 'kruidenmenger', 'lantaarnwachter', 'stroper', 'slotenmaker', 'speelman'];
 
+// Waaruit de spelleider kan kiezen, in seconden.
+export const DENKTIJDEN = [30, 45, 60, 90, 120, 180], PRAATTIJDEN = [60, 120, 180, 300, 420];
+
 export const MIN_SPELERS = 4;
 export const MAX_SPELERS = 16;
 

@@ -26,34 +26,40 @@ export function lot(v, id) {
   return uit;
 }
 const chips = (v, id) => { const l = lot(v, id); return l.length ? el('span', { class: 'chips' }, l.map(([k, t]) => el('i', { class: k }, t))) : null; };
+// Wie toen al dood was, ging als geest op pad.
+const rol = (v, p) => ROLES[p.rol].naam + (v.doen[p.id].geest ? ', geest' : '');
 const hart = (st, v, p) => (st.koppel?.includes(p.id) && !v.doen[p.id].geest ? el('em', { class: 'lief', 'aria-label': 'verliefd' }, '♥') : null);
 
 // Op de telefoon: een lijst, met achter iedereen waar hij was.
 function nacht(st, v) {
   const naam = (id) => st.spelers.find((p) => p.id === id)?.naam || '?', plek = (id) => { const x = plekVan(v, id); return x === id ? 'Thuis' : x === 'toren' ? 'Sterrentoren' : x === 'plein' ? 'Buiten' : `Bij ${naam(x)}`; };
-  return [el('ul', { class: 'daden' }, st.spelers.filter((p) => v.doen[p.id]).map((p) => el('li', { k: p.kleur, class: [p.rol === 'wolf' && 'wolf', v.doen[p.id].geest && 'geest'].filter(Boolean).join(' ') || null }, pop(p), el('div', {}, el('b', {}, p.naam), el('small', {}, ROLES[p.rol].naam), hart(st, v, p), el('p', {}, plek(p.id), v.slot === p.id ? el('span', { class: 'slotje' }, 'Huis op slot') : null), chips(v, p.id)))))];
+  return [el('ul', { class: 'daden' }, st.spelers.filter((p) => v.doen[p.id]).map((p) => el('li', { k: p.kleur, class: [p.rol === 'wolf' && 'wolf', v.doen[p.id].geest && 'geest'].filter(Boolean).join(' ') || null }, pop(p), el('div', {}, el('b', {}, p.naam), el('small', {}, rol(v, p)), hart(st, v, p), el('p', {}, plek(p.id), v.slot === p.id ? el('span', { class: 'slotje' }, 'Huis op slot') : null), chips(v, p.id)))))];
 }
 // Op de tv staat het echte dorp in beeld. Hier komen alleen de tekstjes; de tv zet ze bij het juiste huis.
 function plaat(st, v) {
-  const mens = (p) => el('li', { class: [p.rol === 'wolf' && 'wolf', v.doen[p.id].geest && 'geest', (v.dood || []).some((d) => d.id === p.id) && 'dood'].filter(Boolean).join(' ') || null }, el('b', {}, p.naam), ' ', el('small', {}, ROLES[p.rol].naam), hart(st, v, p), chips(v, p.id));
+  const mens = (p) => el('li', { class: [p.rol === 'wolf' && 'wolf', v.doen[p.id].geest && 'geest', (v.dood || []).some((d) => d.id === p.id) && 'dood'].filter(Boolean).join(' ') || null }, el('b', {}, p.naam), ' ', el('small', {}, rol(v, p)), hart(st, v, p), chips(v, p.id));
   const kader = (plek, kleur) => { const L = st.spelers.filter((p) => v.doen[p.id] && plekVan(v, p.id) === plek); if (!L.length) return null; const e = el('ul', { class: `bij${L.length > 3 ? ' breed' : ''}`, 'data-plek': plek }, L.map(mens)); e.style.setProperty('--k', kleur); return e; };
   const lijnen = el('i', { class: 'lijnen' }); lijnen.innerHTML = '<svg></svg>';
   return el('div', { class: 'plaatlaag' }, lijnen, st.spelers.map((p) => kader(p.id, p.kleur)), kader('toren', '#7fb8b0'), kader('plein', '#ffb25a'), el('span', { class: 'torenbord' }, 'Sterrentoren'), v.slot ? el('span', { class: 'opslot', 'data-slot': v.slot }, 'Op slot') : null);
 }
 
+// Eén rij per speler: wie hij elke nacht verdacht en op wie hij elke dag stemde. Rood is raak, en
+// `Goed` is precies het aantal rode namen in die rij. Wolven weten het al en doen niet mee.
 function stemmen(st) {
-  const P = (id) => st.spelers.find((p) => p.id === id), D = (st.verslag || []).filter((v) => v.stem), top = Math.max(0, ...Object.values(st.speur || {}).map((x) => x[0])), best = st.spelers.filter((p) => top && st.speur[p.id]?.[0] === top);
-  const vak = (v, p) => {
-    if (!(p.id in v.stem)) return el('td', { class: 'uit' }, v.kon.includes(p.id) ? 'niet gestemd' : '');
-    const op = v.stem[p.id], q = op === '-' ? null : P(op), telt = !v.moe.includes(p.id);
-    return el('td', { class: [q?.rol === 'wolf' && 'raak', !telt && 'moe'].filter(Boolean).join(' ') || null }, q ? q.naam : 'niemand', telt ? null : el('small', {}, 'telde niet'));
+  const P = (id) => st.spelers.find((p) => p.id === id), V = st.verslag || [], goed = (p) => st.speur?.[p.id]?.[0] || 0, mee = st.spelers.filter((p) => p.rol !== 'wolf'), top = Math.max(0, ...mee.map(goed)), best = mee.filter((p) => top && goed(p) === top);
+  const kol = V.flatMap((v) => [{ v, dag: false }, ...(v.stem ? [{ v, dag: true }] : [])]);
+  const vak = ({ v, dag }, p) => {
+    const op = (dag ? v.stem : v.gok || {})[p.id], geest = !!v.doen[p.id]?.geest || (dag && !v.kon.includes(p.id));
+    if (!op) return el('td', { class: 'uit' }, dag && v.kon.includes(p.id) ? 'niet gestemd' : '');
+    const q = op === '-' ? null : P(op), moe = dag && v.moe.includes(p.id);
+    return el('td', { class: q?.rol === 'wolf' && p.rol !== 'wolf' ? 'raak' : dag && (geest || moe) ? 'moe' : null }, q ? q.naam : 'niemand', geest ? el('small', {}, 'geest') : moe ? el('small', {}, 'verstopt') : null);
   };
   return [
-    el('div', { class: 'speur' }, el('h3', {}, best.length > 1 ? 'Beste speurneuzen' : 'Beste speurneus'), best.length ? el('p', {}, best.map((p) => el('span', { k: p.kleur }, pop(p), el('b', {}, p.naam))), `verdacht${best.length > 1 ? 'en elk' : ''} ’s nachts ${top} keer een echte wolf.`) : el('p', {}, 'Niemand verdacht ’s nachts een echte wolf.')),
-    el('div', { class: 'tabel' }, el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, 'Stemde op'), D.map((v) => el('th', {}, `Dag ${v.ronde}`)), el('th', {}, 'Wolf verdacht'))),
-      el('tbody', {}, st.spelers.map((p) => el('tr', {}, el('th', { k: p.kleur }, el('span', {}, p.naam), el('small', {}, ROLES[p.rol].naam)), D.map((v) => vak(v, p)), el('td', {}, p.rol === 'wolf' ? '' : `${st.speur?.[p.id]?.[0] || 0} van ${st.speur?.[p.id]?.[1] || 0}`)))),
-      D.length ? el('tfoot', {}, el('tr', {}, el('th', {}, 'Weggestemd'), D.map((v) => el('td', {}, v.uit.length ? rij(v.uit.map((x) => P(x)?.naam)) : 'niemand')), el('td', {}))) : null)),
-    el('p', { class: 'vleg' }, 'Rood: een stem op een echte wolf.')];
+    el('div', { class: 'speur' }, el('h3', {}, best.length > 1 ? 'Beste speurneuzen' : 'Beste speurneus'), best.length ? el('p', {}, best.map((p) => el('span', { k: p.kleur }, pop(p), el('b', {}, p.naam))), `wees${best.length > 1 ? ' elk' : ''} ${top} keer een echte wolf aan.`) : el('p', {}, 'Niemand wees een echte wolf aan.')),
+    el('div', { class: 'tabel', style: `--kol:${kol.length}` }, el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, 'Wees aan'), kol.map(({ v, dag }) => el('th', { class: dag ? 'dag' : null }, `${dag ? 'Dag' : 'Nacht'} ${v.ronde}`)), el('th', {}, 'Goed'))),
+      el('tbody', {}, st.spelers.map((p) => el('tr', {}, el('th', { k: p.kleur }, el('span', {}, p.naam), el('small', {}, ROLES[p.rol].naam)), kol.map((k) => vak(k, p)), el('td', { class: 'goed' }, p.rol === 'wolf' ? '' : String(goed(p)))))),
+      V.some((v) => v.stem) ? el('tfoot', {}, el('tr', {}, el('th', {}, 'Weggestemd'), kol.map(({ v, dag }) => el('td', {}, !dag ? '' : v.uit.length ? rij(v.uit.map((x) => P(x)?.naam)) : 'niemand')), el('td', {}))) : null)),
+    el('p', { class: 'vleg' }, 'Rood is een echte wolf. Goed telt alle rode namen in de rij. De stem van een geest of van wie zich verstopte, telt alleen hiervoor.')];
 }
 
 // `naar(blad)` wisselt van pagina, `naar(null)` sluit het verslag.

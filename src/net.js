@@ -60,7 +60,7 @@ export class Gastheer {
     let q = this.p.get(o.id); if (q && q.pub !== o.pub) return; // iemand anders doet zich voor als deze speler
     if (!q) { if (this.p.size > 60) return; q = { pub: o.pub, seq: 0, k: await gedeeld(this.eigen.priv, o.pub), t: 0 }; if (this.p.has(o.id)) return; this.p.set(o.id, q); }
     const { seq = 0, l = [] } = await open(q.k, o.d); q.t = Date.now(); let fout = null;
-    for (const [n, b] of l) { if (n <= q.seq) continue; q.seq = n; const r = b.soort === 'meedoen' ? this.spel.meedoen({ id: o.id, naam: b.naam }) : b.soort === 'leider' ? this.spel.leiderDoet(o.id, b) : b.soort === 'vertrek' ? this.spel.vertrek(o.id) : (this.spel.invoer(o.id, b), null); if (r?.fout) fout = r.fout; }
+    for (const [n, b] of l) { if (n <= q.seq) continue; q.seq = n; const r = b.soort === 'meedoen' ? this.spel.meedoen({ id: o.id, naam: b.naam, fig: b.fig }) : b.soort === 'leider' ? this.spel.leiderDoet(o.id, b) : b.soort === 'vertrek' ? this.spel.vertrek(o.id) : (this.spel.invoer(o.id, b), null); if (r?.fout) fout = r.fout; }
     if (l.length) this.bewaar(); this.spel.zetOnline(o.id, true); this.stuur(o.id, fout);
   }
   duw() { if (this.w) return; this.w = setTimeout(() => { this.w = null; for (const id of this.p.keys()) this.stuur(id); this.roep(); }, 70); }

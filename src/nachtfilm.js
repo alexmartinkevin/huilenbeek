@@ -1,7 +1,7 @@
 import { ROLES } from './roles.js';
 // De nacht zoals jij hem zag, op je eigen telefoon. Altijd één beeld van gelijke lengte, zonder geluid en
 // ongeveer even licht, zodat een buur er niets aan ziet. De beelden komen uit het echte 3D-dorp.
-export const DUUR = 5;
+export const DUUR = 6;
 // Wie je beschermde of wat je op slot deed, weet je zelf al. Dat staat alleen in je notities, niet onder het beeld.
 const STIL = ['licht', 'slot'];
 

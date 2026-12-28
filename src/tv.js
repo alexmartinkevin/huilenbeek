@@ -5,12 +5,12 @@ import { Regie } from './world/regie.js';
 import { Geluid } from './geluid.js';
 import { Spel, botZet } from './engine.js';
 import { ROLES } from './roles.js';
-import { el } from './telefoon.js';
+import { el, pop } from './telefoon.js';
 import { verslag, plekVan } from './verslag.js';
 
 const KANT = { dorp: 'Het dorp is veilig', wolven: 'De wolven winnen', };
 // Filmpjes lopen iets sneller dan ze geschreven zijn, met alles erin mee.
-const VLOT = 1.13, FILMS = ['nacht', 'hart', 'kies', 'brouw', 'straat', 'ochtend', 'uitslag', 'gekozen'];
+const VLOT = 1, FILMS = ['nacht', 'hart', 'kies', 'brouw', 'straat', 'ochtend', 'uitslag', 'gekozen'];
 const V = new THREE.Vector3(), klem = (x, a, b) => Math.max(a, Math.min(b, x));
 
 export class Tv {
@@ -18,7 +18,7 @@ export class Tv {
     this.spel = spel; this.code = code; this.botTempo = botTempo; const w = (this.wortel = wortel); w.classList.add('tv');
     const cv = el('canvas'); this.laag = el('div', { class: 'laag' }); w.append(cv, this.laag);
     const mk = (c, ...k) => { const e = el('div', { class: c }, ...k); this.laag.append(e); return e; };
-    this.labels = mk('labels'); this.titelEl = mk('titel', el('b'), el('span')); this.onderEl = mk('onder'); this.klokEl = mk('klok', el('b'), el('span')); this.kaartEl = mk('kaart'); this.lobbyEl = mk('lobby'); this.eindEl = mk('eind'); this.verslagEl = mk('blader'); this.verbEl = mk('verbinding');
+    this.labels = mk('labels'); this.titelEl = mk('titel', el('b'), el('span')); this.onderEl = mk('onder'); this.klokEl = mk('klok', el('b'), el('span')); this.kaartEl = mk('kaart'); this.toestelEl = mk('toestel'); this.lobbyEl = mk('lobby'); this.eindEl = mk('eind'); this.verslagEl = mk('blader'); this.verbEl = mk('verbinding');
     this.geluid = new Geluid(); this.wereld = new Wereld(cv, { kwaliteit: this.keuzeKwaliteit() }); this.regie = new Regie(this.wereld, this, this.geluid);
     this.knopGeluid = el('button', { onclick: () => { this.geluid.zetAan(!this.geluid.aan); this.knopGeluid.textContent = this.geluid.aan ? 'Geluid uit' : 'Geluid aan'; } }, 'Geluid uit');
     this.knopStop = el('button', { class: 'stop', onclick: () => this.vraagStop() }, 'Stoppen');
@@ -44,7 +44,7 @@ export class Tv {
   vernieuw() {
     const st = (this.st = this.spel.openbaar()), f = st.fase; if (this.aantal != null && st.spelers.length > this.aantal && f.naam === 'lobby') this.geluid.speel('erbij'); this.aantal = st.spelers.length; this.regie.update(st); this.lobby(st); this.eind(st);
     this.knopStop.textContent = f.naam === 'lobby' ? 'Dorp leegmaken' : 'Stoppen'; this.knopStop.hidden = f.naam === 'einde' || (f.naam === 'lobby' && !st.spelers.length); if (this.stopEl && (f.naam === 'einde' || f.naam === 'lobby') && f.id !== this.sf) this.stopEl.remove(); this.sf = f.id;
-    this.klokEl.classList.toggle('aan', ['verkiezing', 'koppel', 'opvolger', 'kies', 'brouw', 'brief', 'dag', 'stem'].includes(f.naam)); const l = st.spelers.filter((p) => p.leeft).length; this.klokEl.children[1].textContent = f.naam === 'dag' ? `${st.klaar.length} van ${l} willen stemmen` : f.naam === 'koppel' ? `${st.klaar.length} van ${l} hebben gekozen` : ['kies', 'brouw'].includes(f.naam) ? `${st.klaar.filter((x) => st.spelers.find((p) => p.id === x)?.leeft).length} van ${l} zijn klaar` : ['stem', 'verkiezing'].includes(f.naam) ? `${st.klaar.length} van ${l} hebben gestemd` : '';
+    this.klokEl.classList.toggle('aan', ['rollen', 'verkiezing', 'koppel', 'opvolger', 'kies', 'brouw', 'brief', 'dag', 'stem'].includes(f.naam)); const l = st.spelers.filter((p) => p.leeft).length; this.klokEl.children[1].textContent = f.naam === 'dag' ? `${st.klaar.length} van ${l} willen stemmen` : f.naam === 'koppel' ? `${st.klaar.length} van ${l} hebben gekozen` : ['kies', 'brouw'].includes(f.naam) ? `${st.klaar.filter((x) => st.spelers.find((p) => p.id === x)?.leeft).length} van ${l} zijn klaar` : ['stem', 'verkiezing'].includes(f.naam) ? `${st.klaar.filter((x) => st.spelers.find((p) => p.id === x)?.leeft).length} van ${l} hebben gestemd` : '';
     try { if (!this.code) return; localStorage.setItem('hb-spel', JSON.stringify({ code: this.code, t: Date.now(), s: this.spel.s })); } catch {}
   }
 
@@ -61,7 +61,18 @@ export class Tv {
 
   // ---------- door de regie gebruikt ----------
   gezien(id) { this.spel.gezien(id); }
-  leeg() { clearTimeout(this.tt); this.titelEl.classList.remove('aan'); this.onderEl.classList.remove('aan'); this.kaart(null); this.tel = null; }
+  leeg() { clearTimeout(this.tt); this.titelEl.classList.remove('aan'); this.onderEl.classList.remove('aan'); this.kaart(null); this.toestel(null); this.tel = null; }
+  // Eén stap van het uitlegfilmpje: een korte kop, één of twee zinnen en soms een nagemaakte telefoon.
+  uitleg(a, b, toestel) { this.titelEl.children[0].textContent = a; this.titelEl.children[1].textContent = ''; this.titelEl.classList.add('aan'); this.onderEl.textContent = b; this.onderEl.classList.add('aan'); clearTimeout(this.tt); this.toestel(toestel); this.zeg(`${a}. ${b}`); }
+  toestel(soort) {
+    this.toestelEl.classList.toggle('aan', !!soort); if (!soort) return; const L = this.st.spelers.slice(0, 6), kn = (t, x) => el('div', { class: `tk${x ? ' gekozen' : ''}` }, t), raster = (x) => el('div', { class: 'traster' }, L.map((p, i) => el('div', { class: i === x ? 'gekozen' : null }, pop(p), el('span', {}, p.naam))));
+    this.toestelEl.replaceChildren(...({
+      rol: () => [el('b', {}, 'Dit ben jij'), el('img', { class: 'groot', src: 'img/rol-sterrenkijker.webp', alt: '' }), el('span', {}, 'Bijvoorbeeld: Sterrenkijker')],
+      nacht: () => [el('b', {}, 'Wat doe je vannacht?'), kn('Blijf slapen'), kn('Verstop je'), kn('Ga naar een ander', true), kn('Klaar')],
+      zag: () => [el('b', {}, 'Wat deed jij vannacht?'), el('div', { class: 'tmaan' }), el('span', {}, 'Houd vast en kijk')],
+      stem: () => [el('b', {}, 'Wie moet weg?'), raster(1)],
+    })[soort]());
+  }
   titel(a, b = '', duur = 4) { this.titelEl.children[0].textContent = a; this.titelEl.children[1].textContent = b; this.titelEl.classList.add('aan'); clearTimeout(this.tt); if (duur) this.tt = setTimeout(() => this.titelEl.classList.remove('aan'), duur * 1000); this.zeg(`${a}. ${b}`); }
   onder(t) { this.onderEl.textContent = t; this.onderEl.classList.add('aan'); this.zeg(t); }
   zeg(t) { if (!this.st?.opties.voorlezen || !window.speechSynthesis || !this.geluid.aan) return; const u = new SpeechSynthesisUtterance(t); u.lang = 'nl-NL'; u.rate = 0.92; u.pitch = 0.85; const s = speechSynthesis.getVoices().find((v) => v.lang.startsWith('nl')); if (s) u.voice = s; u.onstart = () => this.geluid.demp(true); u.onend = u.onerror = () => { if (this.spr === u) this.geluid.demp(false); }; this.spr = u; speechSynthesis.cancel(); speechSynthesis.speak(u); }
@@ -114,14 +125,14 @@ export class Tv {
     for (const b of B) b.e.style.transform = `translate(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px)`;
     laag.querySelector('svg').innerHTML = B.map((b) => `<line x1="${b.a.x}" y1="${b.a.y}" x2="${klem(b.a.x, b.x + 14, b.x + b.w - 14)}" y2="${b.op ? b.y + b.h : b.y}" stroke="${b.kl}"/>`).join('');
     const mid = (e, q) => { if (e) e.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px) translate(-50%,-50%)`; }, s = laag.querySelector('.opslot'), h = s && W.poppen.get(s.dataset.slot)?.huis;
-    mid(laag.querySelector('.torenbord'), toren(8.6, 0)); if (h) mid(s, in3(h.deur, 0.5, 1.0, 0.2));
+    const tp = toren(8.6, 0), tb = laag.querySelector('.torenbord'), bw = tb.offsetWidth / 2, bh = tb.offsetHeight / 2; for (const b of [...B].sort((x, y) => x.y - y.y)) if (tp.x + bw > b.x && tp.x - bw < b.x + b.w && tp.y + bh > b.y && tp.y - bh < b.y + b.h) tp.y = b.y + b.h + bh + W.h * 0.01; mid(tb, tp); if (h) mid(s, in3(h.deur, 0.5, 1.0, 0.2));
   }
   zetLabels() {
-    const st = this.st, W = this.wereld, f = st.fase.naam, wijze = f === 'lobby' || this.nachtV ? 'huis' : ['rollen', 'verkiezing', 'koppel', 'hart', 'opvolger', 'gekozen', 'brief', 'dag', 'stem', 'uitslag', 'ochtend'].includes(f) ? 'pop' : null, gebruikt = new Set(), vast = [], dichtbij = (d) => Math.max(0.8, Math.min(1.4, 25 / d));
+    const st = this.st, W = this.wereld, f = st.fase.naam, wijze = f === 'lobby' || this.nachtV ? 'huis' : ['uitleg', 'rollen', 'verkiezing', 'koppel', 'hart', 'opvolger', 'gekozen', 'brief', 'dag', 'stem', 'uitslag', 'ochtend'].includes(f) ? 'pop' : null, gebruikt = new Set(), vast = [], dichtbij = (d) => Math.max(0.8, Math.min(1.4, 25 / d));
     for (const p of st.spelers) {
       const q = W.poppen.get(p.id); let v = null; if (!q || !wijze || (f === 'uitslag' && W.cam.position.z > 33)) continue; if (wijze === 'huis' && q.huis.groei > 0.6) v = V.copy(q.huis.groep.position).setY(q.huis.groep.position.y + q.huis.hoog + 0.9); if (wijze === 'pop' && q.pop.g.visible) v = V.copy(q.pop.g.position).setY(q.pop.g.position.y + 2.95); if (!v) continue;
       const s = W.naarScherm(v); if (s.z > 1 || s.x < (f === 'lobby' ? W.w * 0.35 : -50) || s.x > W.w + 50) continue; gebruikt.add(p.id); let e = this.lm?.get(p.id); if (!e) { (this.lm ||= new Map()).set(p.id, (e = el('div', { class: 'label', k: p.kleur }, el('i'), el('span'), el('em')))); this.labels.append(e); }
-      if (e.children[1].textContent !== p.naam) e.children[1].textContent = p.naam; const n = this.tel?.[p.id]; const nt = n ? String(n) : ''; if (e.children[2].textContent !== nt) e.children[2].textContent = nt; e.children[2].style.display = n ? '' : 'none'; e.classList.toggle('telt', !!n); e.classList.toggle('burg', st.burgemeester === p.id && (f !== 'gekozen' || q.pop.keten.visible)); e.classList.toggle('klaar', ['rollen', 'verkiezing', 'koppel', 'dag', 'stem'].includes(f) && st.klaar.includes(p.id));
+      if (e.children[1].textContent !== p.naam) e.children[1].textContent = p.naam; if (e.kl !== p.kleur) e.style.setProperty('--k', (e.kl = p.kleur)); const n = this.tel?.[p.id]; const nt = n ? String(n) : ''; if (e.children[2].textContent !== nt) e.children[2].textContent = nt; e.children[2].style.display = n ? '' : 'none'; e.classList.toggle('telt', !!n); e.classList.toggle('burg', st.burgemeester === p.id && (f !== 'gekozen' || q.pop.keten.visible)); e.classList.toggle('klaar', ['rollen', 'verkiezing', 'koppel', 'dag', 'stem'].includes(f) && st.klaar.includes(p.id));
       const sc = dichtbij(s.d), br = (e.b && e.bn === e.textContent ? e.b : ((e.bn = e.textContent), (e.b = e.offsetWidth))) * sc + 6, ho = e.offsetHeight * sc + 4; let hy = s.y;
       for (let r = 0; r < 14; r++) { const bots = vast.find((o) => Math.abs(o.x - s.x) < (o.b + br) / 2 && Math.abs(o.y - hy) < ho); if (!bots) break; hy = bots.y - ho - 1; } vast.push({ x: s.x, y: hy, b: br }); e.hy = e.hy == null || Math.abs(e.hy - hy) > 200 ? hy : e.hy + (hy - e.hy) * 0.2; s.y = e.hy;
       e.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) translate(-50%,-100%) scale(${dichtbij(s.d).toFixed(3)})`; e.style.zIndex = Math.round(1000 - s.d * 5); e.style.opacity = W.scherm.dicht > 0.3 || (this.kaartEl.classList.contains('aan') && s.x > W.w * 0.6) ? 0 : 1;

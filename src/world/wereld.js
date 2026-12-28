@@ -116,12 +116,13 @@ export class Wereld {
   // Alleen de burgemeester draagt de ketting.
   zetKetting(id) { for (const q of this.poppen.values()) q.pop.keten.visible = q.id === id; }
   zetSpelers(lijst, direct = false) {
-    const ids = new Set(lijst.map((p) => p.id));
-    for (const [id, q] of this.poppen) if (!ids.has(id)) { this.scene.remove(q.pop.g); this.scene.remove(q.huis.groep); this.huizen[q.plek] = null; this.poppen.delete(id); }
+    // Koos iemand een ander poppetje, dan komt er ook een nieuw huis in die kleur.
+    const ids = new Map(lijst.map((p) => [p.id, p.fig]));
+    for (const [id, q] of this.poppen) if (!ids.has(id) || ids.get(id) !== q.fig) { this.scene.remove(q.pop.g); this.scene.remove(q.huis.groep); this.huizen[q.plek] = null; this.poppen.delete(id); }
     for (const p of lijst) {
       if (this.poppen.has(p.id)) continue;
-      const huis = maakHuis(p.plek, p.kleur), pop = maakPop(p.kleur, p.plek); this.huizen[p.plek] = huis; this.scene.add(huis.groep, pop.g); pop.g.visible = false;
-      const q = { id: p.id, plek: p.plek, kleur: p.kleur, huis, pop, loop: false, buiten: false, weg: false }; this.poppen.set(p.id, q); this.zetPop(q, huis.voor.x, huis.voor.z, 0);
+      const huis = maakHuis(p.plek, p.kleur), pop = maakPop(p.kleur, p.fig ?? p.plek); this.huizen[p.plek] = huis; this.scene.add(huis.groep, pop.g); pop.g.visible = false;
+      const q = { id: p.id, fig: p.fig, plek: p.plek, kleur: p.kleur, huis, pop, loop: false, buiten: false, weg: false }; this.poppen.set(p.id, q); this.zetPop(q, huis.voor.x, huis.voor.z, 0);
       if (direct) huis.zetGroei(1); else { huis.zetGroei(0); this.tween(1.1, (k) => huis.zetGroei(k), (x) => x); for (let i = 0; i < 26; i++) { const a = Math.random() * 6.28, r = 2 + Math.random() * 1.6; this.fx.rook({ x: PLEKKEN[p.plek].x + Math.sin(a) * r, y: PLEKKEN[p.plek].y + 0.4, z: PLEKKEN[p.plek].z + Math.cos(a) * r, vx: Math.sin(a) * 2.4, vz: Math.cos(a) * 2.4, vy: 0.8, rem: 2, kleur: '#cbb79a', maat: 1.2, maat2: 3.2, leven: 1.1 + Math.random() * 0.6, a: 0.5, vorm: 1, draai: Math.random() * 6 }); } this.fx.knal(PLEKKEN[p.plek].x, 6, PLEKKEN[p.plek].z, p.kleur, 26, 5); }
     }
   }
