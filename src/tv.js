@@ -63,9 +63,10 @@ export class Tv {
   gezien(id) { this.spel.gezien(id); }
   leeg() { clearTimeout(this.tt); this.titelEl.classList.remove('aan'); this.onderEl.classList.remove('aan'); this.kaart(null); this.toestel(null); this.tel = null; }
   // Eén stap van het uitlegfilmpje: een korte kop, één of twee zinnen en soms een nagemaakte telefoon.
-  uitleg(a, b, toestel) { this.titelEl.children[0].textContent = a; this.titelEl.children[1].textContent = ''; this.titelEl.classList.add('aan'); this.onderEl.textContent = b; this.onderEl.classList.add('aan'); clearTimeout(this.tt); this.toestel(toestel); this.zeg(`${a}. ${b}`); }
+  uitleg(a, b, toestel) { this.titelEl.classList.toggle('lang', a.length > 30); this.titelEl.children[0].textContent = a; this.titelEl.children[1].textContent = ''; this.titelEl.classList.add('aan'); this.onderEl.textContent = b; this.onderEl.classList.add('aan'); clearTimeout(this.tt); this.toestel(toestel); this.zeg(`${a}. ${b}`); }
   toestel(soort) {
     this.toestelEl.classList.toggle('aan', !!soort); if (!soort) return; const L = this.st.spelers.slice(0, 6), kn = (t, x) => el('div', { class: `tk${x ? ' gekozen' : ''}` }, t), raster = (x) => el('div', { class: 'traster' }, L.map((p, i) => el('div', { class: i === x ? 'gekozen' : null }, pop(p), el('span', {}, p.naam))));
+    if (soort.rol) { const R = ROLES[soort.rol]; this.toestelEl.replaceChildren(el('img', { class: 'groot', src: `img/rol-${soort.rol}.webp`, alt: '' }), el('b', {}, R.naam), el('span', {}, R.kant === 'wolven' ? 'Wint met de wolven' : 'Wint met het dorp'), el('span', { class: soort.mee ? 'mee' : 'niet' }, soort.mee ? 'Doet mee in dit potje' : 'Doet nu niet mee')); return; }
     this.toestelEl.replaceChildren(...({
       rol: () => [el('b', {}, 'Dit ben jij'), el('img', { class: 'groot', src: 'img/rol-sterrenkijker.webp', alt: '' }), el('span', {}, 'Bijvoorbeeld: Sterrenkijker')],
       nacht: () => [el('b', {}, 'Wat doe je vannacht?'), kn('Blijf slapen'), kn('Verstop je'), kn('Ga naar een ander', true), kn('Klaar')],
@@ -73,7 +74,7 @@ export class Tv {
       stem: () => [el('b', {}, 'Wie moet weg?'), raster(1)],
     })[soort]());
   }
-  titel(a, b = '', duur = 4) { this.titelEl.children[0].textContent = a; this.titelEl.children[1].textContent = b; this.titelEl.classList.add('aan'); clearTimeout(this.tt); if (duur) this.tt = setTimeout(() => this.titelEl.classList.remove('aan'), duur * 1000); this.zeg(`${a}. ${b}`); }
+  titel(a, b = '', duur = 4) { this.titelEl.classList.toggle('lang', a.length > 30); this.titelEl.children[0].textContent = a; this.titelEl.children[1].textContent = b; this.titelEl.classList.add('aan'); clearTimeout(this.tt); if (duur) this.tt = setTimeout(() => this.titelEl.classList.remove('aan'), duur * 1000); this.zeg(`${a}. ${b}`); }
   onder(t) { this.onderEl.textContent = t; this.onderEl.classList.add('aan'); this.zeg(t); }
   zeg(t) { if (!this.st?.opties.voorlezen || !window.speechSynthesis || !this.geluid.aan) return; const u = new SpeechSynthesisUtterance(t); u.lang = 'nl-NL'; u.rate = 0.92; u.pitch = 0.85; const s = speechSynthesis.getVoices().find((v) => v.lang.startsWith('nl')); if (s) u.voice = s; u.onstart = () => this.geluid.demp(true); u.onend = u.onerror = () => { if (this.spr === u) this.geluid.demp(false); }; this.spr = u; speechSynthesis.cancel(); speechSynthesis.speak(u); }
   // Een kaart met een naam en één regel: waar iemand gevonden is, of welke rol diegene had.
@@ -135,7 +136,7 @@ export class Tv {
       if (e.children[1].textContent !== p.naam) e.children[1].textContent = p.naam; if (e.kl !== p.kleur) e.style.setProperty('--k', (e.kl = p.kleur)); const n = this.tel?.[p.id]; const nt = n ? String(n) : ''; if (e.children[2].textContent !== nt) e.children[2].textContent = nt; e.children[2].style.display = n ? '' : 'none'; e.classList.toggle('telt', !!n); e.classList.toggle('burg', st.burgemeester === p.id && (f !== 'gekozen' || q.pop.keten.visible)); e.classList.toggle('klaar', ['rollen', 'verkiezing', 'koppel', 'dag', 'stem'].includes(f) && st.klaar.includes(p.id));
       const sc = dichtbij(s.d), br = (e.b && e.bn === e.textContent ? e.b : ((e.bn = e.textContent), (e.b = e.offsetWidth))) * sc + 6, ho = e.offsetHeight * sc + 4; let hy = s.y;
       for (let r = 0; r < 14; r++) { const bots = vast.find((o) => Math.abs(o.x - s.x) < (o.b + br) / 2 && Math.abs(o.y - hy) < ho); if (!bots) break; hy = bots.y - ho - 1; } vast.push({ x: s.x, y: hy, b: br }); e.hy = e.hy == null || Math.abs(e.hy - hy) > 200 ? hy : e.hy + (hy - e.hy) * 0.2; s.y = e.hy;
-      e.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) translate(-50%,-100%) scale(${dichtbij(s.d).toFixed(3)})`; e.style.zIndex = Math.round(1000 - s.d * 5); e.style.opacity = W.scherm.dicht > 0.3 || (this.kaartEl.classList.contains('aan') && s.x > W.w * 0.6) ? 0 : 1;
+      e.style.transform = `translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) translate(-50%,-100%) scale(${dichtbij(s.d).toFixed(3)})`; e.style.zIndex = Math.round(1000 - s.d * 5); e.style.opacity = W.scherm.dicht > 0.3 || (f === 'gekozen' && this.titelEl.classList.contains('aan') && s.y < W.h * 0.27) || (this.kaartEl.classList.contains('aan') && s.x > W.w * 0.6) ? 0 : 1;
     }
     this.lm?.forEach((e, id) => { if (!gebruikt.has(id)) { e.style.opacity = 0; if (!st.spelers.some((p) => p.id === id)) { e.remove(); this.lm.delete(id); } } });
   }

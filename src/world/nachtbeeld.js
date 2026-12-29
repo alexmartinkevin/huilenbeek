@@ -3,20 +3,17 @@
 import { THREE, Wereld, PLEKKEN } from './wereld.js';
 import { maakSpook, laadFiguur } from './pop.js';
 import { maakKamer } from './kamer.js';
+import { maakSlot } from './figuren.js';
 import { Bouwer, VERF, gloedSprite, glad, klem, lerp, maakRng } from './util.js';
 
 // Alleen de eerste zwaait, anders wordt het zo druk.
 const i0 = (l, q) => l.find((x) => x.pop.g.visible) === q;
-const zij0 = (x) => (x > 0 ? 1 : -1), FILM = 5, V = (...a) => new THREE.Vector3(...a), zacht = (k) => k * k * (3 - 2 * k), PLEK = PLEKKEN[0];
+const zij0 = (x) => (x > 0 ? 1 : -1), FILM = 6, V = (...a) => new THREE.Vector3(...a), zacht = (k) => k * k * (3 - 2 * k), PLEK = PLEKKEN[0];
 
 // Een lantaarn die aan de hand van een poppetje hangt.
 function maakLicht() {
   const g = new THREE.Group(), b = new Bouwer(maakRng(3)); b.balk([0, 0, 0], [0, -0.16, 0], 0.025, '#2b2a33'); b.voeg(new THREE.ConeGeometry(0.16, 0.14, 6), '#2b2a33', { p: [0, -0.2, 0] }); b.buis(0.105, 0.085, 0.23, '#ffc163', { p: [0, -0.38, 0], z: 6, g: 2.4 }); b.buis(0.12, 0.12, 0.04, '#2b2a33', { p: [0, -0.52, 0], z: 6 });
   const gl = gloedSprite('#ffb04a', 2, 0.5); gl.position.y = -0.38; g.add(b.mesh(VERF, { schaduw: false }), gl); g.position.set(0.39, 1.23, 0.45); return g;
-}
-function maakSlot() {
-  const g = new THREE.Group(), b = new Bouwer(maakRng(4)); b.doos(0.42, 0.36, 0.14, '#d9a94a', { g: 0.35 }); b.voeg(new THREE.TorusGeometry(0.15, 0.04, 8, 18, Math.PI), '#c9ced8', { p: [0, 0.18, 0], g: 0.2 }); b.buis(0.05, 0.05, 0.16, '#2b2a33', { p: [0, 0.02, 0.01], r: [Math.PI / 2, 0, 0] }); b.doos(1.5, 0.14, 0.1, '#5f6577', { p: [0, 0.02, -0.12], g: 0.05 });
-  const gl = gloedSprite('#ffcf6a', 1.5, 0.45); gl.position.z = 0.2; g.add(b.mesh(VERF, { schaduw: false }), gl); g.visible = false; return Object.assign(g, { gl });
 }
 
 export class Nachtbeeld {

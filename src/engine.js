@@ -10,6 +10,7 @@ export const STANDAARD = {
   praattijd: 180,
   denktijd: 60, // voor elke keuze en elk kijkmoment op de telefoon, dus alles behalve het praten
   uitleg: false, // eerst een uitlegfilmpje op de tv, voor wie het spel nog niet kent
+  rolfilm: false, // eerst een filmpje over alle rollen
   toonRol: true, voorlezen: false,
   testen: false, // de spelleider deelt zelf rollen uit; iedereen ziet dat dit een testpotje is
 };
@@ -123,6 +124,7 @@ export class Spel {
     if (PRAATTIJDEN.includes(o.praattijd)) q.praattijd = o.praattijd;
     if (DENKTIJDEN.includes(o.denktijd)) q.denktijd = o.denktijd;
     if (typeof o.uitleg === 'boolean') q.uitleg = o.uitleg;
+    if (typeof o.rolfilm === 'boolean') q.rolfilm = o.rolfilm;
     if (typeof o.toonRol === 'boolean') q.toonRol = o.toonRol;
     if (typeof o.voorlezen === 'boolean') q.voorlezen = o.voorlezen;
     if (typeof o.testen === 'boolean') { q.testen = o.testen; if (!o.testen) for (const p of this.s.spelers) p.wens = null; }
@@ -166,17 +168,21 @@ export class Spel {
     const s = this.s;
     if (s.fase.naam !== 'lobby') return { fout: 'Het spel loopt al.' };
     if (s.spelers.length < MIN_SPELERS) return { fout: `Je hebt minstens ${MIN_SPELERS} spelers nodig.` };
-    const { alles, rest } = this.beker(), wolven = alles.filter((r) => r === 'wolf').length;
+    const { alles } = this.beker(), wolven = alles.filter((r) => r === 'wolf').length;
     if (!wolven) return { fout: 'Er is nog geen weerwolf. Geef iemand die rol.' };
     if (wolven * 2 >= alles.length) return { fout: 'Er zijn te veel weerwolven. Het moeten er minder zijn dan de rest.' };
-    if (s.opties.uitleg) { this.ga('uitleg'); return { ok: true }; }
-    this.deel(rest);
+    this.volgendeFilm();
     return { ok: true };
   }
-  // Na de uitleg, of meteen. De uitleg speelt maar één keer: het potje erna begint gewoon.
-  deel(rest = this.beker().rest) {
-    const s = this.s, beker = this.schud(rest);
-    s.opties.uitleg = false;
+  // Eerst de filmpjes die de spelleider aanzette, daarna worden de rollen verdeeld. Elk filmpje speelt
+  // maar één keer: het potje erna begint gewoon.
+  volgendeFilm() {
+    const o = this.s.opties, deel = o.uitleg ? 'spel' : o.rolfilm ? 'rollen' : null;
+    if (!deel) return this.deel();
+    o[deel === 'spel' ? 'uitleg' : 'rolfilm'] = false; this.ga('uitleg', { deel });
+  }
+  deel() {
+    const s = this.s, beker = this.schud(this.beker().rest);
     s.spelers.forEach((p) => Object.assign(p, { rol: (s.opties.testen && p.wens) || beker.pop(), leeft: true, ...SCHOON() }));
     Object.assign(s, BEGIN());
     this.ga('rollen', {}, s.opties.denktijd);
@@ -323,7 +329,7 @@ export class Spel {
     if (m.wat === 'wens') return this.zetWens(m.wie, m.rol);
     if (m.wat === 'stemmen' && f.naam === 'dag') return this.naarStemmen();
     if (m.wat === 'langer' && f.naam === 'dag') { f.eind = Math.max(f.eind, this.now()) + 60 * SEC; return this.meld(); }
-    if (m.wat === 'verder' && f.naam === 'uitleg') return this.deel();
+    if (m.wat === 'verder' && f.naam === 'uitleg') return this.volgendeFilm();
     if (m.wat === 'verder' && f.eind && ['rollen', 'verkiezing', 'koppel', 'stem', 'opvolger', 'brief'].includes(f.naam)) { f.eind = this.now(); return this.tik(); }
     if (m.wat === 'blad') return this.zetBlad(m.blad);
     if (m.wat === 'opnieuw' && f.naam === 'einde') return this.naarLobby();
@@ -362,7 +368,7 @@ export class Spel {
   gezien(id) {
     const f = this.s.fase;
     if (f.id !== id) return;
-    if (f.naam === 'uitleg') return this.deel();
+    if (f.naam === 'uitleg') return this.volgendeFilm();
     if (f.naam === 'straat') return this.naarOchtend();
     if (f.naam === 'nacht') return this.naarKies();
     if (f.naam === 'hart') return this.nieuweNacht();
@@ -393,7 +399,7 @@ export class Spel {
     const wie = top[Math.floor(this.rng() * top.length)];
     s.burgemeester = wie; this.boek().burg = wie;
     this.noteer('dorp', `Het dorp koos ${this.naam(wie)} als burgemeester.`);
-    this.ga('gekozen', { wie, lot: top.length > 1, na: f.data.na, eerste: f.data.eerste });
+    this.ga('gekozen', { wie, lot: top.length > 1, na: f.data.na, eerste: f.data.eerste, tel });
   }
   // Elke ochtend na een stemming leest de burgemeester eerst het briefje van één willekeurige ander.
   // Pas daarna begint het praten. Wie de dag ervoor te laat was, telt niet mee: 'niet gestemd'
