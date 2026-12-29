@@ -8,7 +8,7 @@ Een weerwolvenspel voor 4 tot 16 spelers. Iedereen speelt op zijn eigen telefoon
 2. Iedereen scant de QR-code met zijn telefoon, vult een naam in en kiest een karakter. Elk karakter kan maar één keer.
 3. De eerste speler is spelleider: die kiest de rollen, de bedenktijd, de praattijd en of er eerst een uitlegfilmpje komt, en start het spel.
 
-De bedenktijd geldt voor elke keuze en elk kijkmoment, behalve het praten. Standaard is dat 1 minuut. De tijd staat op de tv en op elke telefoon. Het uitlegfilmpje duurt ongeveer anderhalve minuut, speelt op de tv en komt maar één keer. De spelleider kan het overslaan.
+De bedenktijd geldt voor elke keuze en elk kijkmoment, behalve het praten. Standaard is dat 1 minuut. De tijd staat op de tv en op elke telefoon. Er zijn twee filmpjes vooraf: het uitlegfilmpje laat zien hoe het spel werkt, het rollenfilmpje laat van elke rol zien wat die kan. Ze spelen op de tv, vlak voordat de rollen verdeeld worden, en komen maar één keer. De spelleider kan ze aanzetten en overslaan.
 
 Niemand hoeft zijn ogen dicht te doen. 's Nachts tikt iedereen op de telefoon. Wie niets te kiezen heeft, krijgt een willekeurige tikopdracht zonder gevolgen. Zo valt niemand op. De tv laat 's nachts alleen zien hoeveel mensen er op pad waren en hoeveel wolven er joegen, nooit wie.
 
@@ -25,7 +25,7 @@ Er zijn drie prijzen. De **beste speurneus** stemde overdag het vaakst op een ec
 
 ### De burgemeester
 
-Voor de eerste nacht kiest het dorp op de telefoon een burgemeester. Bij een gelijke stand beslist het lot. Elke ochtend na een stemming leest de burgemeester op de eigen telefoon eerst het briefje van één willekeurige andere speler. Pas als die op **Gezien** tikt, begint het praten. Gaat de burgemeester dood of moet die weg, dan kiest die zelf een levende speler als opvolger. Kiest die niet op tijd, dan loot het spel.
+Voor de eerste nacht kiest het dorp op de telefoon een burgemeester. De tv laat zien hoeveel stemmen iedereen kreeg, maar niet van wie. Bij een gelijke stand beslist het lot. Elke ochtend na een stemming leest de burgemeester op de eigen telefoon eerst het briefje van één willekeurige andere speler. Pas als die op **Gezien** tikt, begint het praten. Gaat de burgemeester dood of moet die weg, dan kiest die zelf een levende speler als opvolger. Kiest die niet op tijd, dan loot het spel.
 
 ### Het koppel
 

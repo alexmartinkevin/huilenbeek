@@ -1,6 +1,7 @@
 // De twee nachtscènes: hoeveel mensen er op pad waren en hoeveel wolven er joegen.
 // Ze worden aan de Regie toegevoegd. Alles speelt op vaste plekken met naamloze figuren.
-import { hoogte, beekZ, PAD_X, ROTS, SHOTS } from './wereld.js';
+import { THREE, hoogte, beekZ, PAD_X, ROTS, TOREN, HUT, SHOTS } from './wereld.js';
+import { maakSlot } from './figuren.js';
 import { lerp, klem } from './util.js';
 
 const R = () => Math.random() - 0.5;
@@ -9,10 +10,10 @@ export const nachtscenes = {
   // nachten achter elkaar hetzelfde beeld.
   kies(l, soort) { return l[(Math.floor(this.zaad * 997 * soort) + this.st.ronde) % l.length]; },
   lot(i) { const x = Math.sin((this.zaad + this.st.ronde * 1.7 + i) * 127.1) * 43758.5453; return x - Math.floor(x); },
-  // Eerst een rustig beeld van het dorp, met groot in beeld hoeveel mensen er uit huis waren. Pas daarna lopen ze.
-  async f_geteld(s, n) {
+  // Eerst een rustig beeld van het dorp met alleen de vraag. Hoeveel het er waren, komt pas in het volgende beeld.
+  async f_geteld(s) {
     this.g.muziek('sluip'); await s.knip({ p: [-9, 8.5, 30], l: [0, 4, -5], f: 36 }, () => this.schoon2());
-    this.ui.titel(n ? `${n} ${n === 1 ? 'mens was' : 'mensen waren'} vannacht uit huis` : 'Vannacht was niemand uit huis', 'Wolven op jacht zijn niet meegeteld.', 0); this.g.speel('keus');
+    this.ui.titel('Wie gingen er ’s nachts hun huis uit?', 'Wolven op jacht tellen niet mee.', 0); this.g.speel('keus');
     await s.shot({ p: [-6, 7.4, 28], l: [0, 3.8, -5], f: 36 }, 4.2, (k) => k); this.ui.leeg();
   },
   // Precies zoveel lichtjes als er mensen op pad zijn. Wie het zijn, is niet te zien.
@@ -44,20 +45,24 @@ export const nachtscenes = {
         }
       });
       licht(n > 1 ? 1 : 0, 7);
-      this.ui.onder(n === 1 ? '1 mens gaat stilletjes de straat op.' : `${n} mensen gaan stilletjes de straat op.`);
+      this.ui.onder(n === 1 ? '1 mens ging stilletjes de straat op.' : `${n} mensen gingen stilletjes de straat op.`);
       this.g.speel('deur'); this.g.speel('sluipen'); await s.shot(b, 8, (k) => k);
     }
     W.extra.intensity = 0;
   },
 
-  // Elke stap duurt zo lang als je nodig hebt om hem rustig te lezen of te horen.
-  async f_uitleg(s) {
-    const W = this.w, g = this.g, rij = (a, b) => (a + ' ' + b).split(/\s+/).length, l = () => this.levend();
+  // Voor de filmpjes vooraf. Elke stap duurt zo lang als je nodig hebt om hem rustig te lezen of te horen.
+  filmhulp(s) {
+    const W = this.w, g = this.g, rij = (a, b) => (a + ' ' + b).split(/\s+/).length;
     const stap = async (kop, tekst, van, naar, voor, o = {}) => {
-      const d = Math.max(5.5, rij(kop, tekst) * 0.36 + 1.8); await s.klaar(W.zwart(true, 0.32)); this.ui.leeg(); W.bollen.weg(); this.schoon2(); voor?.(); W.shot(van, 0); W.zwart(false, 0.45);
+      const d = Math.max(5.5, rij(kop, tekst) * 0.36 + 1.8); await s.klaar(W.zwart(true, 0.32)); this.ui.leeg(); W.bollen.weg(); W.hart.weg(); W.kijkNaar(null); if (W.slot) W.slot.visible = false; this.schoon2(); voor?.(); W.shot(van, 0); W.zwart(false, 0.45);
       this.ui.uitleg(kop, tekst, o.toestel); o.dan?.(); await s.shot(naar, d, (k) => k);
     };
-    const dag = (muziek = 'lobby') => () => { W.ravenWeg(); W.naarTijd('dag', 0.1); this.ramen(1); W.zetPodium(false); g.muziek(muziek); this.verzamel(s, true); this.gezichten(); }, nacht = () => { this.nachtBasis(); W.naarTijd('nacht', 0.1); };
+    const dag = (muziek = 'lobby', tijd = 'dag') => () => { W.ravenWeg(); W.naarTijd(tijd, 0.1); this.ramen(1); W.zetPodium(false); g.muziek(muziek); this.verzamel(s, true); this.gezichten(); }, nacht = () => { this.nachtBasis(); W.naarTijd('nacht', 0.1); };
+    return { stap, dag, nacht };
+  },
+  async f_uitleg(s, vervolg) {
+    const W = this.w, g = this.g, l = () => this.levend(), { stap, dag, nacht } = this.filmhulp(s);
     W.allesBinnen(); await stap('Welkom in Huilenbeek', 'Een gezellig dorp. Maar een paar bewoners zijn stiekem weerwolven.', { p: [-3, 13, 50], l: [0, 6.4, -8], f: 36 }, { p: [1, 10, 42], l: [0, 5.6, -8], f: 35 }, () => { W.naarTijd('dag', 0.1); this.ramen(1); g.muziek('lobby'); });
     await stap('Jij krijgt een geheime rol', 'Je ziet hem op je telefoon. Laat hem aan niemand zien.', { p: [0, 6, 26], l: [4.4, 2.9, -2], f: 38 }, { p: [2, 5.6, 24.5], l: [4.4, 2.8, -2], f: 38 }, dag(), { toestel: 'rol' });
     await stap('Kies samen een burgemeester', 'Die leest elke ochtend één geheime stem van de dag ervoor.', { p: [4, 5.6, 21], l: [0, 2.4, 0], f: 38 }, { p: [1, 4.6, 17.5], l: [0, 2.2, 0.6], f: 38 }, () => { dag('stem')(); W.zetPodium(true); });
@@ -69,14 +74,38 @@ export const nachtscenes = {
     await stap('Stem wie er weg moet', 'Wie de meeste stemmen krijgt, verlaat het dorp. Is het gelijk, dan blijft iedereen.', { p: [3, 5.8, 26], l: [4.4, 2.9, -2.4], f: 38 }, { p: [2, 5.4, 24], l: [4.4, 2.8, -2.4], f: 38 }, dag('stem'), { toestel: 'stem', dan: async () => { const q = l()[1]; for (let i = 0; q && i < 4 && s.nu(); i++) { W.bollen.daal(q.id, () => q.pop.g.position, i, 4, 1.4); g.speel('keus'); await s.wacht(0.7); } } });
     await stap('Dood? Dan speel je door als geest', 'Je zweeft ’s nachts overal binnen en stuurt een raaf naar wie je verdenkt.', { p: [-3, 7.4, 25], l: [0, 3.6, -6], f: 34 }, { p: [0, 6.6, 22], l: [0, 3.8, -6], f: 32 }, () => { W.bollen.weg(); W.kijkNaar(null); W.allesBinnen(); W.naarTijd('dageraad', 0.1); g.muziek('geesten'); l().slice(0, 3).forEach((q, i) => W.zetRaaf(q.id, 0)); g.speel('kraai'); });
     await stap('Wie wint er?', 'Het dorp wint als alle wolven weg zijn. De wolven winnen als zij de meerderheid hebben.', { p: [0, 7, 34], l: [0, 6.5, -8], f: 40 }, { p: [-2, 8.4, 38], l: [0, 6.6, -8], f: 40 }, () => { dag('feest')(); W.naarTijd('schemer', 0.1); l().forEach((q, i) => W.wacht(0.4 + i * 0.1).then(() => s.nu() && W.gebaar(q.id, 'juich', 4))); });
-    await stap('Pak je telefoon', 'Nu krijg je jouw geheime rol. Veel plezier!', { p: [3, 6, 24], l: [0, 2.6, -4], f: 39 }, SHOTS.plein, dag());
+    if (!vervolg) await stap('Pak je telefoon', 'Nu krijg je jouw geheime rol. Veel plezier!', { p: [3, 6, 24], l: [0, 2.6, -4], f: 39 }, SHOTS.plein, dag());
+  },
+  // Alle rollen, één voor één, met rechts het kaartje en links wat die rol kan.
+  async f_rollen(s) {
+    const W = this.w, g = this.g, l = () => this.levend(), S = this.st.samenstelling, { stap, dag, nacht } = this.filmhulp(s), nu = (sec, f) => W.wacht(sec).then(() => s.nu() && f());
+    const kaart = (rol) => ({ rol, mee: rol === 'wolf' ? S.wolven > 0 : rol === 'dorpeling' ? S.dorpelingen > 0 : S.bijzonder.includes(rol) });
+    // Een plek gezien vanuit de voordeur van een huis: opzij, omhoog en naar voren.
+    const bij = (q) => (x, y, z) => q.huis.groep.localToWorld(new THREE.Vector3(x, y, z)).toArray(), wolf = (i, [x, , z], naar) => { const w = W.wolven[i]; w.loopId = (w.loopId || 0) + 1; w.loop = 0; w.g.visible = true; w.g.scale.setScalar(1); w.g.position.set(x, W.grond(x, z), z); w.g.rotation.y = Math.atan2(naar[0] - x, naar[2] - z); return w; };
+    const huis = (q) => { const F = bij(q); return [{ p: F(-1.2, 4.2, 15.5), l: F(2.5, 2.2, 0), f: 38 }, { p: F(0, 3.6, 13), l: F(2.4, 2.2, 0), f: 38 }]; };
+    W.allesBinnen(); const [A, B] = l(), Fa = bij(A), Fb = bij(B), xz = ([x, , z]) => [x, z];
+    await stap('Wie is wie in Huilenbeek?', 'Er zijn acht rollen. Wat kan iedereen?', { p: [-4, 7, 30], l: [0, 3.2, -4], f: 38 }, { p: [1, 6, 26], l: [0, 2.9, -3], f: 38 }, dag());
+    await stap('De dorpeling', 'Heeft geen gave. Slaap thuis, verstop je één keer, of ga kijken bij een ander.', ...huis(A), () => { W.allesBinnen(); W.naarTijd('schemer', 0.1); this.ramen(1); g.muziek('dag'); W.zetPodium(false); }, { toestel: kaart('dorpeling'), dan: () => nu(0.5, async () => { const p = [...xz(Fa(-1.2, 0, 5)), A.huis.groep.rotation.y]; W.naarBuiten(A, p, 3.4); await W.wacht(3.2); if (s.nu()) { W.draai(A, A.huis.groep.rotation.y); W.gebaar(A.id, 'zwaai', 2.6); } }) });
+    const rx = ROTS.x + 0.5, rz = ROTS.z + 2, ry = hoogte(rx, rz);
+    await stap('De weerwolf', 'De roedel kiest elke nacht samen één huis. Wie daar is, kan sterven.', { p: [rx + 6.3, ry - 1, rz + 26], l: [rx + 2.4, ry + 2, rz], f: 27 }, { p: [rx + 6.3, ry - 1, rz + 26], l: [rx + 2.2, ry + 2.1, rz], f: 23 }, () => { nacht(); W.naarTijd('rood', 0.1); g.muziek('wolven'); for (let i = 0; i < 2; i++) { const x = rx - i * 2.3, z = rz + i * 1.1, w = wolf(i, [x, 0, z], [x + 3, 0, z + 1]); w.g.position.y = hoogte(x, z) + 0.05; w.g.scale.setScalar(1.2 - i * 0.2); } }, { toestel: kaart('wolf'), dan: () => { nu(1.2, () => { g.speel('huil'); W.wolven.slice(0, 2).forEach((w) => w.zetHuil(1)); }); nu(4.8, () => W.wolven.forEach((w) => w.zetHuil(0))); } });
+    const ty = hoogte(TOREN.x, TOREN.z);
+    await stap('De sterrenkijker', 'Zit ’s nachts in de sterrentoren en ziet de rol van één speler.', { p: [15, ty + 3.4, 0], l: [TOREN.x + 3.4, ty + 5.4, TOREN.z], f: 44 }, { p: [17.5, ty + 2.8, -2.5], l: [TOREN.x + 3.2, ty + 5.2, TOREN.z], f: 43 }, nacht, { toestel: kaart('sterrenkijker'), dan: async () => { g.speel('sterren'); while (s.nu()) { const a = Math.random() * 6.28; W.fx.licht({ x: TOREN.x + Math.sin(a) * 2.6, y: ty + 7 + Math.random() * 4, z: TOREN.z + Math.cos(a) * 2.6, vy: 0.9, wieg: 0.6, kleur: Math.random() < 0.5 ? '#bcd4ff' : '#ffe6a8', maat: 0.42, maat2: 0.08, leven: 2.4, helder: 1.6 }); await s.wacht(0.09); } } });
+    const hy = hoogte(HUT.x, HUT.z), K = W.hut.ketel.getWorldPosition(new THREE.Vector3());
+    await stap('De kruidenmenger', 'Heeft één drankje tegen een wolvenbeet en één gif. Elk werkt één keer.', { p: [K.x - 5.5, hy + 4, K.z + 10], l: [K.x + 2.6, hy + 2.2, K.z - 1.5], f: 40 }, { p: [K.x - 4.2, hy + 3.2, K.z + 8.2], l: [K.x + 2.3, hy + 2, K.z - 1.5], f: 40 }, nacht, { toestel: kaart('kruidenmenger'), dan: async () => { g.speel('borrel'); while (s.nu()) { W.fx.licht({ x: K.x + (Math.random() - 0.5) * 0.8, y: K.y + 1.6, z: K.z + (Math.random() - 0.5) * 0.8, vy: 1.3 + Math.random() * 0.6, wieg: 0.5, kleur: Math.random() < 0.75 ? '#7dff6a' : '#ff8fd0', maat: 0.4, maat2: 0.1, leven: 2, helder: 1.3 }); await s.wacht(0.08); } } });
+    // Een schild van licht om het huis: de wolf komt eraan en druipt weer af.
+    await stap('De beschermer', 'Kiest elke nacht één ander. Een wolvenbeet kan die niet doden.', ...huis(A), nacht, { toestel: kaart('lantaarnwachter'), dan: async () => { const w = wolf(0, Fa(-6.5, 0, 6.5), Fa(-1, 0, 4)); W.extra.color.set('#ffc56a'); W.extra.position.set(...Fa(0, 3, 4.5)); W.extra.intensity = 11; g.speel('lantaarn'); W.loop(w, [xz(Fa(-6.5, 0, 6.5)), xz(Fa(-1.6, 0, 5.2))], 3); nu(2.5, () => g.speel('grom')); nu(4, () => W.loop(w, [xz(Fa(-1.6, 0, 5.2)), xz(Fa(-4, 0, 7.4)), xz(Fa(-11, 0, 8))], 5, 2)); for (let i = 0; s.nu(); i++) { const a = i * 0.41, [x, y, z] = Fa(Math.sin(a) * 3.1, 0.6 + ((i * 7) % 11) * 0.42, Math.cos(a) * 3.1); W.fx.licht({ x, y, z, vy: 0.35, kleur: '#ffd27a', maat: 0.4, maat2: 0.12, leven: 1.7, helder: 1.4 }); await s.wacht(0.05); } } });
+    await stap('De stroper', 'Komen de wolven bij hem thuis, dan sleept hij één wolf mee.', ...huis(B), nacht, { toestel: kaart('stroper'), dan: async () => { const w = wolf(0, Fb(-7, 0, 7), Fb(-1, 0, 4)); W.extra.color.set('#a9c2ff'); W.extra.position.set(...Fb(-1, 4, 7)); W.extra.intensity = 8; W.loop(w, [xz(Fb(-7, 0, 7)), xz(Fb(-0.6, 0, 4.6))], 2.6); await s.wacht(3.4); B.huis.zetDeur(true); B.huis.zetLicht(1); g.speel('schot'); await s.wacht(0.35); const [x, y, z] = [w.g.position.x, w.g.position.y, w.g.position.z]; g.speel('knal'); W.schud = 0.25; W.fx.knal(x, y + 1.1, z, ['#ffd27a', '#ff8a5a', '#dfe8ff'], 50, 5); for (let i = 0; i < 22; i++) W.fx.rook({ x: x + Math.random() - 0.5, y: y + 0.5 + Math.random(), z: z + Math.random() - 0.5, vx: (Math.random() - 0.5) * 3, vz: (Math.random() - 0.5) * 3, vy: 0.9, rem: 2.2, kleur: '#4a3a55', maat: 1.4, maat2: 3.2, leven: 1.7, a: 0.5, vorm: 1, draai: i }); w.g.visible = false; } });
+    W.slot ||= maakSlot(); if (!W.slot.parent) W.scene.add(W.slot);
+    await stap('De slotenmaker', 'Doet elke nacht één huis op slot. Niemand kan erin of eruit, ook de wolven niet.', ...huis(A), () => { nacht(); A.huis.zetDeur(false); const d = A.huis.drempel; W.slot.visible = true; W.slot.position.set(d.x, A.huis.groep.position.y + 1.35, d.z); W.slot.rotation.set(0, A.huis.groep.rotation.y, 0); }, { toestel: kaart('slotenmaker'), dan: async () => { W.extra.color.set('#ffcf8a'); W.extra.position.set(...Fa(-0.6, 2.8, 4.6)); W.extra.intensity = 7; await s.wacht(0.6); g.speel('slot'); for (let t0 = W.t; s.nu() && W.slot.visible; ) { const t = W.t - t0, r = (t > 1.4 && t < 2.2) || (t > 3.2 && t < 4); W.slot.rotation.z = r ? Math.sin(t * 40) * 0.1 : 0; W.slot.gl.material.opacity = 0.6 + 0.35 * Math.sin(t * 3); await s.wacht(0.03); } } });
+    await stap('De liefdesmaker', 'Maakt voor de eerste nacht twee spelers verliefd. Sterft de één, dan sterft de ander ook.', { p: [2, 5.6, 25], l: [4.6, 5.2, -2], f: 42 }, { p: [3, 5.6, 24], l: [4.6, 5.4, -2], f: 42 }, () => { B.huis.zetDeur(false); dag('liefde')(); }, { toestel: kaart('speelman'), dan: () => { const twee = [A, B].map((q) => q.pop.g.position.clone()); W.hart.begin(twee, W.t); [A, B].forEach((q) => W.gebaar(q.id, 'juich', 6)); g.speel('keus'); } });
+    await stap('Welke rol krijg jij?', 'Je ziet het zo op je telefoon. Verklap het niet!', { p: [3, 6, 24], l: [0, 2.6, -4], f: 39 }, SHOTS.plein, dag());
   },
 
   // Niemand op pad: alleen wind, dwarrelend blad en een leeg plein.
   async leegstraat(s) {
     const W = this.w;
     await s.knip({ p: [6.4, 3.4, 18.6], l: [-1.5, 2.4, 0], f: 40 }, () => { this.schoon2(); W.zetLampen(0.45); W.vuurdoel = 0.35; W.wind = 2.2; W.fx.herfst(1); });
-    this.ui.onder(this.kies(['Vannacht durft niemand naar buiten.', 'De straten blijven leeg.', 'Alleen de wind loopt over het plein.'], 5)); this.g.speel('uil');
+    this.ui.onder(this.kies(['Niemand durfde vannacht naar buiten.', 'De straten bleven leeg.', 'Alleen de wind liep over het plein.'], 5)); this.g.speel('uil');
     const cam = s.shot({ p: [3.4, 2.5, 16.4], l: [-1, 2.6, -1], f: 38 }, 6, (k) => k);
     for (let i = 0; i < 40 && s.nu(); i++) {
       const blad = i % 3 === 0;

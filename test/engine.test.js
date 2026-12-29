@@ -381,3 +381,11 @@ test('de spelleider kiest de bedenktijd en of er eerst uitleg komt', () => {
   s.gezien(s.s.fase.id); assert.equal(s.s.fase.naam, 'rollen'); assert.equal(s.s.fase.eind - s.s.fase.begin, 90000); assert.ok(s.s.spelers.every((p) => p.rol)); s.naarLobby(); s.start(); assert.equal(s.s.fase.naam, 'rollen', 'de uitleg komt maar één keer');
   s.naarLobby(); s.zetOpties({ uitleg: true }); s.start(); s.leiderDoet('a', { wat: 'verder' }); assert.equal(s.s.fase.naam, 'rollen');
 });
+test('eerst het uitlegfilmpje, dan het rollenfilmpje, dan de rollen', () => {
+  const s = new Spel(); for (const id of 'abcd') s.meedoen({ id, naam: id }); s.zetOpties({ uitleg: true, rolfilm: true }); s.start(); assert.equal(s.s.fase.data.deel, 'spel'); s.leiderDoet('a', { wat: 'verder' }); assert.equal(s.s.fase.data.deel, 'rollen'); assert.ok(s.s.spelers.every((p) => !p.rol)); s.gezien(s.s.fase.id); assert.equal(s.s.fase.naam, 'rollen');
+  s.naarLobby(); s.start(); assert.equal(s.s.fase.naam, 'rollen'); s.naarLobby(); s.zetOpties({ rolfilm: true }); s.start(); assert.equal(s.s.fase.data.deel, 'rollen');
+});
+test('bij de eerste verkiezing ziet het dorp hoeveel stemmen iedereen kreeg, maar niet van wie', () => {
+  const g = potje(W, D, D, D, D), { s } = g; s.kiesBurgemeester('nacht'); for (const [a, b] of [['p0', 'p2'], ['p1', 'p2'], ['p2', 'p0'], ['p3', 'p1']]) assert.ok(doe(s, a, { keus: [b] })); tijd(g);
+  assert.equal(s.s.fase.naam, 'gekozen'); assert.deepEqual(s.openbaar().fase.data, { wie: 'p2', lot: false, na: 'nacht', eerste: true, tel: { p2: 2, p0: 1, p1: 1 } });
+});

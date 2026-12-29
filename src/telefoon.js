@@ -110,7 +110,7 @@ export class Telefoon {
         el('div', { class: 'optie' }, el('span', {}, 'Weerwolven'), stap(() => zet({ wolven: Math.max(1, S.wolven - 1) }), S.wolven, () => zet({ wolven: S.wolven + 1 }))),
         SPECIALS.map((r) => rol(S.bijzonder.includes(r), ROLES[r].naam, ROLES[r].kort, () => { const nu = (!O.testen && O.rollen) || S.bijzonder; zet({ rollen: nu.includes(r) ? nu.filter((x) => x !== r) : [...nu, r] }); })),
         tijden('Bedenktijd', 'Voor elke keuze en elk kijkmoment.', 'denktijd', DENKTIJDEN), tijden('Praattijd', 'Voor het gesprek overdag.', 'praattijd', PRAATTIJDEN),
-        rol(O.toonRol, 'Rol tonen na het wegstemmen', 'Van wie ’s nachts sterft, blijft de rol altijd geheim.', () => zet({ toonRol: !O.toonRol })), rol(O.uitleg, 'Uitlegfilmpje vooraf', 'Voor wie het spel nog niet kent. Het duurt ongeveer anderhalve minuut.', () => zet({ uitleg: !O.uitleg })), rol(O.voorlezen, 'Tv leest voor', 'Met de stem van de browser op de tv.', () => zet({ voorlezen: !O.voorlezen })), rol(O.testen, 'Testpotje', 'Kies zelf welke rol iedereen krijgt, ook jijzelf.', () => { zet({ testen: !O.testen }); if (!O.testen) scrollTo({ top: 0, behavior: 'smooth' }); })));
+        rol(O.toonRol, 'Rol tonen na het wegstemmen', 'Van wie ’s nachts sterft, blijft de rol altijd geheim.', () => zet({ toonRol: !O.toonRol })), rol(O.uitleg, 'Uitlegfilmpje vooraf', 'Voor wie het spel nog niet kent. Het duurt ongeveer anderhalve minuut.', () => zet({ uitleg: !O.uitleg })), rol(O.rolfilm, 'Rollenfilmpje vooraf', 'Laat van elke rol zien wat die kan. Het duurt ruim een minuut.', () => zet({ rolfilm: !O.rolfilm })), rol(O.voorlezen, 'Tv leest voor', 'Met de stem van de browser op de tv.', () => zet({ voorlezen: !O.voorlezen })), rol(O.testen, 'Testpotje', 'Kies zelf welke rol iedereen krijgt, ook jijzelf.', () => { zet({ testen: !O.testen }); if (!O.testen) scrollTo({ top: 0, behavior: 'smooth' }); })));
       m.append(el('div', { class: 'voet' }, el('button', { class: 'knop', disabled: n < 4, onclick: () => this.stuur({ soort: 'leider', wat: 'start' }) }, n < 4 ? `Nog ${4 - n} ${4 - n === 1 ? 'speler' : 'spelers'} nodig` : `Start met ${n} spelers`)));
     } return m;
   }
@@ -124,7 +124,7 @@ export class Telefoon {
       el('button', { class: 'knop stil', onclick: dicht }, 'Terug'));
   }
   // Het uitlegfilmpje speelt op de tv. Daarna worden de rollen verdeeld.
-  f_uitleg(b, ik) { const m = this.kijk('Zo werkt het spel', 'Kijk naar de tv. Daarna krijg je hier je geheime rol.'); if (b.leider === ik.id) m.append(el('div', { class: 'voet' }, el('button', { class: 'knop stil', onclick: () => this.stuur({ soort: 'leider', wat: 'verder' }) }, 'Uitleg overslaan'))); return m; }
+  f_uitleg(b, ik) { const m = this.kijk(b.fase.data.deel === 'rollen' ? 'Dit zijn de rollen' : 'Zo werkt het spel', 'Kijk naar de tv. Daarna krijg je hier je geheime rol.'); if (b.leider === ik.id) m.append(el('div', { class: 'voet' }, el('button', { class: 'knop stil', onclick: () => this.stuur({ soort: 'leider', wat: 'verder' }) }, 'Filmpje overslaan'))); return m; }
   f_rollen(b, ik) {
     return el('main', {}, el('h2', { style: 'text-align:center' }, 'Dit ben jij'), this.rolkaart(b), el('div', { class: 'voet' }, el('button', { class: 'knop', 'data-klaar': true, disabled: ik.klaar || !this.gezienRol, onclick: () => this.stuur({ soort: 'invoer', fase: b.fase.id, klaar: true }) }, ik.klaar ? 'Wachten op de rest' : 'Ik weet wie ik ben')));
   }

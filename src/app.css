@@ -32,6 +32,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #8fb8ff;outline-offse
 .titel{position:absolute;left:0;right:0;top:9%;text-align:center;opacity:0;transform:translateY(calc(var(--u)*1.2));transition:opacity .8s,transform .9s cubic-bezier(.2,.8,.2,1)}
 .titel.aan{opacity:1;transform:none}
 .titel b{display:block;font:600 calc(var(--u)*7.4)/.95 Gotisch,serif;text-shadow:0 0 calc(var(--u)*3) #060a22,0 calc(var(--u)*.3) calc(var(--u)*.8) #060a22cc}
+.titel.lang b{font-size:calc(var(--u)*6)}
 .titel span{display:inline-block;margin-top:calc(var(--u)*.9);font-size:calc(var(--u)*2.3);text-shadow:0 0 calc(var(--u)*1.2) #060a22,0 1px calc(var(--u)*.4) #060a22}
 .onder{position:absolute;left:0;right:0;bottom:6%;text-align:center;font-size:calc(var(--u)*2.5);opacity:0;transition:opacity .6s;text-shadow:0 0 calc(var(--u)*1.2) #050820,0 1px calc(var(--u)*.4) #050820}
 .onder.aan{opacity:1}
@@ -321,6 +322,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #8fb8ff;outline-offse
 .toestel.aan{opacity:1;transform:translateY(-50%) rotate(2deg)}
 .toestel>b{font:600 calc(var(--u)*2.5)/1 Gotisch,serif}
 .toestel>span{font-size:calc(var(--u)*1.4)}
+.toestel .mee,.toestel .niet{align-self:center;padding:.25em .8em .3em;border-radius:1em;background:#2f7a4d;font-weight:700;font-size:calc(var(--u)*1.25)}.toestel .niet{background:#3a4478;color:var(--zacht)}
 .toestel .groot{width:100%;border-radius:calc(var(--u)*1);display:block}
 .toestel .tk{padding:.7em .5em;border-radius:calc(var(--u)*.8);background:#2c3a7c;font-size:calc(var(--u)*1.4);font-weight:700}
 .toestel .tk.gekozen{background:#6a4a5e;box-shadow:0 0 0 calc(var(--u)*.2) var(--vuur)}
