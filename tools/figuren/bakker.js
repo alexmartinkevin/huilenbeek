@@ -20,7 +20,7 @@ function lichter(g, fout, deel) {
 }
 export async function bak(naam) {
   await MS.ready; const nr = naam.startsWith('pop-') ? +naam.slice(4) : ROLNR[naam], speler = naam.startsWith('pop-');
-  const maak = (gevoel) => speler ? zacht(KLEUREN[nr], nr, { gevoel, arm: RUST }) : maakRol(nr, { gevoel, arm: null, leeg: naam === 'mantel' });
+  const maak = (gevoel) => speler ? zacht(KLEUREN[nr] || FIG[nr].kleur, nr, { gevoel, arm: RUST }) : maakRol(nr, { gevoel, arm: null, leeg: naam === 'mantel' });
   const fig = maak('rust'), D = fig.userData, { F, SB } = D, hd = fig.children.find((c) => c.isGroup && c.userData.hoofd); fig.scale.setScalar(1); fig.updateMatrixWorld(true);
   const kop = { delen: [], tot: 0 }, meshes = [];
   const armas = [0, 1].map((i) => ({ S: V(D.sch[i]), E: V(D.elle[i]), W: V(D.pols[i]) }));

@@ -75,7 +75,7 @@ export function maakLucht(scene) {
   });
 
   const zon = new THREE.DirectionalLight('#fff', 2); zon.castShadow = true; zon.shadow.mapSize.set(2048, 2048);
-  Object.assign(zon.shadow.camera, { left: -48, right: 48, top: 42, bottom: -36, near: 1, far: 160 }); zon.shadow.bias = -0.0009; zon.shadow.normalBias = 0.13; zon.shadow.radius = 3; scene.add(zon, zon.target);
+  Object.assign(zon.shadow.camera, { left: -48, right: 48, top: 42, bottom: -36, near: 1, far: 160 }); zon.shadow.bias = -0.003; zon.shadow.normalBias = 0.13; zon.shadow.radius = 3; scene.add(zon, zon.target);
   const hemel = new THREE.HemisphereLight('#fff', '#000', 1); scene.add(hemel);
   scene.fog = new THREE.FogExp2('#000', 0.01);
 
