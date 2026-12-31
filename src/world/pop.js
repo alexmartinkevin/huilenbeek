@@ -113,7 +113,7 @@ function pop(naam, nr, o = {}) {
   };
   return st;
 }
-export const maakPop = (kleur, nr = 0, o = {}) => pop('pop-' + (nr % 32), nr, o);
+export const maakPop = (kleur, nr = 0, o = {}) => pop('pop-' + (nr % 64), nr, o);
 export const maakKruidenvrouw = () => pop('kruiden', 20, { lui: true }), maakWachter = () => pop('wachter', 21, { lui: true }), maakStroper = () => pop('stroper', 22, { lui: true }), maakSlotenmaker = () => pop('slotenmaker', 23, { lui: true }), maakSpeelman = () => pop('speelman', 24, { lui: true });
 // Naamloze wandelaars: één zwarte mantel tot op de grond met een diepe kap. Ze zijn allemaal precies gelijk,
 // dus aan de vorm is niet te zien wie het is of wat iemand draagt.

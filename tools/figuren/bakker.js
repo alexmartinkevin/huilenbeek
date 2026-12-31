@@ -15,7 +15,7 @@ function lichter(g, fout, deel) {
   if (!g.index) { const p = g.attributes.position, k = new Map(), id = [], nieuw = []; for (let i = 0; i < p.count; i++) { const n = g.attributes.normal, c = g.attributes.color, s = [p.getX(i), p.getY(i), p.getZ(i), n.getX(i) * 0.02, n.getY(i) * 0.02, n.getZ(i) * 0.02, c.getX(i) * 0.05].map((q) => Math.round(q * 2000)).join(); let j = k.get(s); if (j == null) { j = nieuw.length; k.set(s, j); nieuw.push(i); } id.push(j); } const h = new THREE.BufferGeometry(); for (const a of ['position', 'normal', 'color', 'gloed']) { const A = g.attributes[a], u = new Float32Array(nieuw.length * A.itemSize); nieuw.forEach((q, i) => { for (let d = 0; d < A.itemSize; d++) u[i * A.itemSize + d] = A.array[q * A.itemSize + d]; }); h.setAttribute(a, new THREE.BufferAttribute(u, A.itemSize)); } h.setIndex(id); g = h; }
   const P = new Float32Array(g.attributes.position.array), K = g.attributes.color.array, ix = new Uint32Array(g.index.array), n = P.length / 3, at = new Float32Array(n * 6), N = g.attributes.normal.array;
   for (let i = 0; i < n; i++) at.set([K[i * 3], K[i * 3 + 1], K[i * 3 + 2], N[i * 3], N[i * 3 + 1], N[i * 3 + 2]], i * 6);
-  const [r] = MS.simplifyWithAttributes(ix, P, 3, at, 6, [0.007, 0.007, 0.007, 0.0016, 0.0016, 0.0016].map((q) => q / MS.getScale(P, 3) ), null, Math.max(36, Math.floor((ix.length * deel) / 3) * 3), fout, ['ErrorAbsolute']);
+  const [r] = MS.simplifyWithAttributes(ix, P, 3, at, 6, [0.007, 0.007, 0.007, 0.0016, 0.0016, 0.0016].map((q) => q / MS.getScale(P, 3) ), null, Math.min(ix.length, Math.max(36, Math.floor((ix.length * deel) / 3) * 3)), fout, ['ErrorAbsolute']);
   return { g, r };
 }
 export async function bak(naam) {
