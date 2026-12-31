@@ -55,7 +55,9 @@ function pop(naam, nr, o = {}) {
     for (const k of [-1, 1]) { const i = k < 0 ? 5 : 7, hp = [k * 0.085 + F.zw, 0.86, 0], kn = [k * 0.098 + F.zw * 0.7, 0.5, 0.03]; zet(i, bot[0], hp); zet(i + 1, bot[i], kn, hp); }
     const kl = o.tint && new THREE.Color(o.tint), M = (geo, huid) => { if (kl) { geo = geo.clone(); const c = geo.attributes.color, G = geo.attributes.gloed; for (let i = 0; i < c.count; i++) if (!(G.getX(i) > 0.3)) c.setXYZ(i, c.getX(i) * kl.r, c.getY(i) * kl.g, c.getZ(i) * kl.b); } const m = huid ? new THREE.SkinnedMesh(geo, mat) : new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = !o.mat; if (huid) m.boundingSphere = geo.boundingSphere.clone(); return m; };
     const huid = M(F.vorm.lijf, true), oud = [g.position.clone(), g.quaternion.clone(), g.scale.clone(), g.parent], sk = new THREE.Skeleton(bot); maat.add(huid); maat.updateMatrixWorld(true); sk.calculateInverses(); huid.bind(sk, huid.matrixWorld);
-    hoofd.position.set(...F.nek); hoofd.add(M(F.vorm.hoofd)); const gez = {}; for (const [n, geo] of Object.entries(F.vorm)) if (n.startsWith('g-')) { const m = M(geo); m.visible = n === 'g-rust'; hoofd.add(m); gez[n.slice(2)] = m; }
+    { // Het lichaam mag langer, breder of kleiner zijn; het hoofd blijft bij iedereen even groot en zit er los op.
+      const m = F.maat || [1, 1, 1]; maat.scale.set(m[0] * 1.12, m[1] * 1.12, m[2] * 1.12); lijf.add(hoofd); hoofd.scale.setScalar(1.12); hoofd.position.set(F.nek[0], F.nek[1], F.nek[2]).multiply(maat.scale); }
+    if (F.vorm.hang) { st.hang = M(F.vorm.hang); maat.add(st.hang); } hoofd.add(M(F.vorm.hoofd)); const gez = {}; for (const [n, geo] of Object.entries(F.vorm)) if (n.startsWith('g-')) { const m = M(geo); m.visible = n === 'g-rust'; hoofd.add(m); gez[n.slice(2)] = m; }
     if (!o.mat) for (const l of F.lampen) { const s = gloedSprite(l.k, l.s * 1.3, 1); s.material.opacity = 0.55; s.position.set(...l.p); maat.add(s); }
     // De ketting: gouden schakels over de schouders, met een grote penning op de borst.
     if (F.keten?.length > 6) { const b = new Bouwer(maakRng(5)), K = F.keten, n = K.length; for (let i = 0; i < n; i++) { b.balk(K[i], K[(i + 1) % n], 0.024, '#c98f2a', { rond: true, z: 8, g: 0.2 }); b.bol(0.024, '#ffd766', { p: K[i], g: 0.35, d: 2 }); } const p = K[6]; b.buis(0.088, 0.088, 0.03, '#ffcf52', { p: [p[0], p[1] - 0.08, p[2] + 0.03], r: [Math.PI / 2 - 0.1, 0, 0], z: 26, g: 0.45 }); b.buis(0.055, 0.055, 0.04, '#b3262e', { p: [p[0], p[1] - 0.08, p[2] + 0.033], r: [Math.PI / 2 - 0.1, 0, 0], z: 22, g: 0.25 }); const m = b.mesh(mat, { zacht: true }); if (o.mat) m.visible = false; keten.add(m); }
@@ -74,7 +76,7 @@ function pop(naam, nr, o = {}) {
     // De benen volgen de echte snelheid, zodat voeten niet over de grond glijden.
     const af = g.position.distanceTo(P0); P0.copy(g.position); const vs = dt > 0 && af < 2 ? af / dt / (g.scale.x || 1) : 0; st.snel = lerp(st.snel || 0, loop ? klem(vs, 1.2, 6.5) : 0, 1 - Math.exp(-dt * 9)); st.gaat += ((loop ? 1 : 0) - st.gaat) * (1 - Math.exp(-dt * 8)); const ren = glad(2.2, 5.2, st.snel), pas = lerp(0.95, 1.55, ren); st.tel += (st.snel * dt * Math.PI) / pas; const p = st.tel + f, G = st.gaat;
     let hop = 0, rz = 0, kn = st.knik, kz = F.scheef * (1 - G), b = st.blik + F.draai * 0.6 * (1 - G), buig = 0, sy = 1, gz = 'rust';
-    const s = sin(t * 1.9 + f), stand = (i, n) => { const q = (HOUDING[n] || HOUDING.los)(i ? 1 : -1, S, F); return { e: V(q.e), p: V(q.p), h: V(q.h), v: q.v, b: q.b, z: 0 }; }, H = [0, 1].map((i) => stand(i, st.slaapt ? 'laag' : F.arm?.[i])); let vlot = 10;
+    const s = sin(t * 1.9 + f), stand = (i, n) => { const q = (HOUDING[n] || HOUDING.los)(i ? 1 : -1, S, F); if (F.krom) for (const c of [q.e, q.p]) c[2] += F.krom * glad(0.82, 1.62, c[1]); return { e: V(q.e), p: V(q.p), h: V(q.h), v: q.v, b: q.b, z: 0 }; }, H = [0, 1].map((i) => stand(i, st.slaapt ? 'laag' : F.arm?.[i])); let vlot = 10;
     if (!st.slaapt) { sy = 1 + s * 0.006; rz = sin(t * 0.9 + f) * 0.012 * (1 - G); kn += sin(t * 1.9 + f - 0.6) * 0.02; for (const a of H) a.p.y += s * 0.006; }
     if (G > 0.01) {
       hop += Math.abs(sin(p)) * lerp(0.02, 0.075, ren) * G; buig += lerp(0.03, 0.13, ren) * G; rz += sin(p) * 0.025 * G; kn += (Math.cos(p * 2 - 0.8) * 0.025 - buig * 0.6) * G; vlot = lerp(10, 26, G);
@@ -104,14 +106,14 @@ function pop(naam, nr, o = {}) {
     else { const kn2 = (t * 0.29 + f * 1.7) % 1; if (gz === 'rust' && (kn2 < 0.03 || (kn2 > 0.07 && kn2 < 0.092 && f > 3))) gz = 'slaap'; }
     lijf.position.y = hop; lijf.scale.set(1, sy, 1); lijf.rotation.z = rz; lijf.rotation.x = v('buig', buig, 7); hoofd.rotation.set(v('k', kn, 12), v('b', klem(b, -1.05, 1.05), 5), v('kz', kz, 9)); gezicht(gz);
     // Elk gewricht heeft een eigen vaart: de pols komt iets na de elleboog aan, en de hand weer na de pols.
-    if (F.arm) H.forEach((a, i) => { const q = T[i], x = (n) => 1 - Math.exp(-dt * vlot * n); if (!q.p) { q.e = a.e.clone(); q.p = a.p.clone(); q.h = a.h.clone(); q.v = a.v; q.b = a.b; q.z = 0; } q.e.lerp(a.e, x(1.15)); q.p.lerp(a.p, x(1)); q.h.lerp(a.h, x(0.9)); q.v += (a.v - q.v) * x(0.9); q.b += (a.b - q.b) * x(0.8); q.z += (a.z - q.z) * x(0.9); buigArm(i, q.e, q.p); zetHand(i, q.h, q.v - 0.35, q.b, q.z); });
+    if (F.arm) H.forEach((a, i) => { const q = T[i], x = (n) => 1 - Math.exp(-dt * vlot * n); if (!q.p) { q.e = a.e.clone(); q.p = a.p.clone(); q.h = a.h.clone(); q.v = a.v; q.b = a.b; q.z = 0; } q.e.lerp(a.e, x(1.15)); q.p.lerp(a.p, x(1)); q.h.lerp(a.h, x(0.9)); q.v += (a.v - q.v) * x(0.9); q.b += (a.b - q.b) * x(0.8); q.z += (a.z - q.z) * x(0.9); buigArm(i, q.e, q.p); if (st.hang && F.hang.arm === i) { const a0 = R.armen[i], h = st.hang; h.position.copy(a0.s).addScaledVector(A, a0.la).addScaledVector(B, a0.lb * F.hang.t); h.position.x += F.hang.uit * (i ? 1 : -1); h.rotation.set(Math.sin(t * 1.7 + f) * 0.04 + Math.sin(p - 0.6) * 0.3 * G, 0, Math.sin(t * 1.3 + f) * 0.05); h.visible = !st.slaapt; } zetHand(i, q.h, q.v - 0.35, q.b, q.z); });
     // Lopen: heupen zwaaien, de knie buigt als het been naar voren komt. Onder een lange rok zijn de passen klein.
     const zwaai = lerp(0.42, 0.72, ren) * G * (F.jurk ? 0.36 : 1), knie = lerp(0.55, 1.15, ren) * G * (F.jurk ? 0.4 : 1); [0, 1].forEach((i) => { const q = p + (i ? 0 : Math.PI), B1 = R.bot[5 + i * 2], B2 = R.bot[6 + i * 2]; B1.rotation.x = -sin(q) * zwaai; B2.rotation.x = (0.08 * G + Math.max(0, Math.cos(q - 0.25)) ** 1.4 * knie); });
     if (F.jurk) R.bot[0].rotation.y = sin(p) * 0.05 * G;
   };
   return st;
 }
-export const maakPop = (kleur, nr = 0, o = {}) => pop('pop-' + (nr % 16), nr, o);
+export const maakPop = (kleur, nr = 0, o = {}) => pop('pop-' + (nr % 64), nr, o);
 export const maakKruidenvrouw = () => pop('kruiden', 20, { lui: true }), maakWachter = () => pop('wachter', 21, { lui: true }), maakStroper = () => pop('stroper', 22, { lui: true }), maakSlotenmaker = () => pop('slotenmaker', 23, { lui: true }), maakSpeelman = () => pop('speelman', 24, { lui: true });
 // Naamloze wandelaars: één zwarte mantel tot op de grond met een diepe kap. Ze zijn allemaal precies gelijk,
 // dus aan de vorm is niet te zien wie het is of wat iemand draagt.

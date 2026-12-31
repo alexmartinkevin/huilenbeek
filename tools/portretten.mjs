@@ -7,7 +7,7 @@ const op = (n, u) => fs.writeFileSync(`img/${n}.webp`, Buffer.from(u.split(',')[
 const R = ['wolf', 'dorpeling', 'sterrenkijker', 'kruidenmenger', 'lantaarnwachter', 'stroper', 'slotenmaker', 'speelman'];
 await Promise.all([
   /alles|rol/.test(wat) && doe(600, 720, async (p) => { for (const r of R) op('rol-' + r, await p.evaluate((r) => portret(r), r)); }),
-  /alles|pop/.test(wat) && doe(220, 220, async (p) => { for (let i = 0; i < 16; i++) op('pop-' + i, await p.evaluate((i) => kopje(i), i)); }),
+  /alles|pop/.test(wat) && doe(320, 320, async (p) => { for (let i = 0; i < +(process.env.AANTAL || 21); i++) op((i > 20 ? '../.shots/kand-' : 'pop-') + i, await p.evaluate((i) => kopje(i), i)); }),
   /alles|dorp/.test(wat) && doe(1600, 900, async (p) => op('dorp', await p.evaluate(async () => { w.shot('dorp', 0); await speel(5); return document.getElementById('c').toDataURL('image/webp', 0.82); }))),
   // achtergronden voor de telefoon: hetzelfde dorp, staand, op vier momenten van de dag
   /alles|tel/.test(wat) && doe(600, 1200, async (p) => { for (const t of ['nacht', 'schemer', 'dageraad', 'dag']) op('tel-' + t, await p.evaluate(async (t) => { w.drift = 0; w.naarTijd(t, 0.02); w.wind = 1; w.shot({ p: [-2.5, 8.2, 41], l: [-3.2, 12.4, -8], f: 24 }, 0); await speel(5); w.nab.uniforms.vig.value = 0.5; w.teken(); return document.getElementById('c').toDataURL('image/webp', 0.8); }, t)); }),
