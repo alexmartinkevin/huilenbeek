@@ -12,7 +12,7 @@ window.st = (n, over = {}) => ({ ronde: 2, samenstelling: { wolven: 3, bijzonder
 window.fase = (naam, data = {}, over) => { const s = st(12, over); (data.weg || []).forEach((d) => (s.spelers.find((p) => p.id === d.id).leeft = false)); s.fase = { id: fid++, naam, data }; R.update(s); };
 // laat promises tussendoor lopen
 window.speel = async (sec, dt = 0.05) => { for (let t = 0; t < sec; t += dt) { w.stap(dt); await new Promise((r) => setTimeout(r, 0)); } w.teken(); };
-import * as Fg from '../src/world/figuren.js'; import * as Pop from '../src/world/pop.js'; import { zacht, FIG } from './figuren/figuur.js'; const KLA = [...KLEUREN, ...FIG.slice(16).map((q) => q.kleur)]; import { DING, omgeving } from './figuren/rekwisieten.js'; import { pompoen } from '../src/world/aankleding.js'; import { gloedSprite } from '../src/world/util.js'; window.Fg = Fg; window.zacht = zacht; window.KL = KLA; window.FIG = FIG; window.Pop = Pop;
+import * as Fg from '../src/world/figuren.js'; import * as Pop from '../src/world/pop.js'; import { zacht, FIG } from './figuren/figuur.js'; const KLA = [...KLEUREN, ...FIG.slice(KLEUREN.length).map((q) => q.kleur)]; import { DING, omgeving } from './figuren/rekwisieten.js'; import { pompoen } from '../src/world/aankleding.js'; import { gloedSprite } from '../src/world/util.js'; window.Fg = Fg; window.zacht = zacht; window.KL = KLA; window.FIG = FIG; window.Pop = Pop;
 // ---------- portretten voor de kaarten ----------
 // Elk kaartje toont één voorwerp, met het dorp vaag erachter. Alleen de weerwolf staat er zelf op.
 const DECOR = { // plek, kijkrichting en licht per kaartje

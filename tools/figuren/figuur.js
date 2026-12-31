@@ -210,11 +210,15 @@ export const krom = (F, y) => (F.krom || 0) * glad(0.82, 1.62, y);
 export const GEVOEL = {
   rust: {}, praat: { mond: 'praat', wb: [0.004, 0.006, 0.004], arm: ['open', 'open2'], knik: -0.03 }, juich: { mond: 'lach', wb: [0.008, 0.013, 0.006], lid: 0.6, onder: 1.12, arm: ['hoog', 'hoog'], knik: -0.13 }, schrik: { mond: 'o', wb: [0.017, 0.018, 0.01], lid: 0.42, onder: 0.66, iris: 0.9, arm: ['wang', 'wang'], knik: -0.05 },
   droef: { mond: 'droef', wb: [0.015, 0.002, -0.011], lid: 1.0, onder: 0.86, kijk: 0.3, arm: ['laag', 'laag'], knik: 0.17 }, boos: { mond: 'boos', wb: [-0.021, -0.006, 0.006], lid: 0.92, onder: 0.98, arm: ['heup', 'wijs'], knik: 0.05 }, slaap: { mond: 'slaap', wb: [0.0, 0.0, -0.002], lid: 1.78, onder: 0.8, arm: ['laag', 'laag'], knik: 0.12, scheef: 0.16 } };
+// Deze eenentwintig zitten in het spel, in deze volgorde. De rest blijft achter in de lijst als reserve.
+const SPEL = [0, 1, 3, 5, 6, 14, 16, 17, 18, 19, 20, 22, 23, 24, 25, 26, 27, 29, 30, 31, 34];
+Object.assign(FIG[16], { stof: '#34427a' }); Object.assign(FIG[19], { stof: '#50505e' }); Object.assign(FIG[22], { broek: '#3f8fc0' }); Object.assign(FIG[29], { stof: '#f6f8fa', vest: '#7fd9ba', kraagk: '#7fd9ba', broek: '#7fd9ba' });
+FIG.splice(0, FIG.length, ...SPEL.map((i) => FIG[i]), ...FIG.filter((q, i) => !SPEL.includes(i)));
 export { FIG };
 const LEER = '#5d3a25', LINNEN = '#efe3c8', MESSING = '#d9ab4e';
 
 export function zacht(kleur, nr, o = {}) {
-  const G = GEVOEL[o.gevoel || 'rust'], F = { ...(o.fig || FIG[nr % FIG.length]), ...(G.arm ? { arm: G.arm } : {}) }, g = new THREE.Group(), kl = C(kleur).lerp(C('#6b5a4c'), F.naam === 'Grijs' || F.naam === 'Wit' ? 0.02 : nr > 15 ? 0.05 : 0.13), diep = kl.clone().multiplyScalar(0.5), v = F.vrouw ? 1 : 0, bk = F.buik || 0, br = F.breed || 0;
+  const G = GEVOEL[o.gevoel || 'rust'], F = { ...(o.fig || FIG[nr % FIG.length]), ...(G.arm ? { arm: G.arm } : {}) }, g = new THREE.Group(), kl = C(F.stof || kleur).lerp(C('#6b5a4c'), F.naam === 'Grijs' || F.naam === 'Wit' ? 0.02 : F.kleur ? 0.05 : 0.13), diep = kl.clone().multiplyScalar(0.5), v = F.vrouw ? 1 : 0, bk = F.buik || 0, br = F.breed || 0;
   if (!F.schim) F.huid = '#' + C(F.huid).lerp(C('#e8967c'), 0.12).getHexString(); // iets warmer
   const zw = (nr % 2 ? 1 : -1) * 0.035, sx = (y) => zw * S(klem((y - 0.1) / 1.45) * 3.14) , SB = 0.205 - v * 0.03 + br * 0.03 + bk * 0.01; // heupknik en schouderbreedte
   const plooi = (a, y, n, f) => S(a * n + f + S(y * 5 + f) * 0.7) * 0.6 + S(a * (n * 0.5 + 1) - f + y * 2) * 0.4;

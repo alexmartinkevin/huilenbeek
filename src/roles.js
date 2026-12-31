@@ -57,11 +57,10 @@ export function standaardRollen(n) {
   return SPECIALS.filter((r) => n >= VANAF[r]);
 }
 
-// Zestien kleuren die op tv ook in het donker uit elkaar te houden zijn.
+// Eenentwintig karakters om uit te kiezen, elk met een eigen kleur (deur van het huis, naam, kleding). De volgorde hoort bij SPEL in tools/figuren/figuur.js.
 export const KLEUREN = [
-  '#e2483d', '#3f8fe0', '#f2b632', '#3fae6a', '#a765d8', '#f07f2e', '#38b9b3', '#f283b4',
-  '#8fbf3a', '#5a63d6', '#8f5a3a', '#a02a78', '#6fc7f2', '#b7a7f2', '#e9e2cf', '#7d8794',
+  '#e2483d', '#3f8fe0', '#3fae6a', '#f07f2e', '#38b9b3', '#e9e2cf', '#5a63d6',
+  '#f47fb2', '#6fc7f2', '#7d8794', '#f2b632', '#ff9a86', '#9c3450', '#a4683f',
+  '#aeb2f5', '#a05cdc', '#a8cc3a', '#8fe3c6', '#7f8d48', '#b8338a', '#23829c',
 ];
-// Hoe die kleuren heten, en welke te veel op elkaar lijken om samen in een vraag te staan.
-export const KLEURNAAM = ['Rood', 'Blauw', 'Geel', 'Groen', 'Paars', 'Oranje', 'Turquoise', 'Roze', 'Lichtgroen', 'Donkerblauw', 'Bruin', 'Framboos', 'Lichtblauw', 'Lila', 'Wit', 'Grijs'];
-export const LIJKT_OP = [[11, 5], [9, 12], [5, 10], [8, 6], [13, 9, 11], [0, 10, 2], [3, 12], [11, 13], [3], [1, 4, 13], [5, 2], [0, 7, 4], [1, 6], [4, 7, 9], [15], [14]];
+export const KLEURNAAM = ['Rood', 'Blauw', 'Groen', 'Oranje', 'Turquoise', 'Wit', 'Donkerblauw', 'Roze', 'Lichtblauw', 'Grijs', 'Geel', 'Zalm', 'Wijnrood', 'Bruin', 'Lila', 'Paars', 'Lichtgroen', 'Mint', 'Mosgroen', 'Framboos', 'Petrol'];
