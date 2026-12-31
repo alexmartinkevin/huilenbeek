@@ -59,8 +59,8 @@ export function standaardRollen(n) {
 
 // Zestien kleuren die op tv ook in het donker uit elkaar te houden zijn.
 export const KLEUREN = [
-  '#e2483d', '#3f8fe0', '#f2b632', '#3fae6a', '#a765d8', '#f07f2e', '#38b9b3', '#ec6fa6',
-  '#8fbf3a', '#5a63d6', '#c98a55', '#d93b7c', '#6fc7f2', '#b7a7f2', '#e9e2cf', '#7d8794',
+  '#e2483d', '#3f8fe0', '#f2b632', '#3fae6a', '#a765d8', '#f07f2e', '#38b9b3', '#f283b4',
+  '#8fbf3a', '#5a63d6', '#8f5a3a', '#a02a78', '#6fc7f2', '#b7a7f2', '#e9e2cf', '#7d8794',
 ];
 // Hoe die kleuren heten, en welke te veel op elkaar lijken om samen in een vraag te staan.
 export const KLEURNAAM = ['Rood', 'Blauw', 'Geel', 'Groen', 'Paars', 'Oranje', 'Turquoise', 'Roze', 'Lichtgroen', 'Donkerblauw', 'Bruin', 'Framboos', 'Lichtblauw', 'Lila', 'Wit', 'Grijs'];
