@@ -15,10 +15,10 @@ export class Geluid {
   start() {
     if (this.c) return this.c.resume(); const c = (this.c = new (window.AudioContext || window.webkitAudioContext)()), bus = (v, naar) => { const g = c.createGain(); g.gain.value = v; g.connect(naar); return g; };
     const rem = c.createDynamicsCompressor(); rem.threshold.value = -10; rem.ratio.value = 5; rem.attack.value = 0.005; rem.connect(c.destination);
-    this.uit = bus(this.aan ? 1 : 0, rem); this.demper = bus(1, this.uit); this.muz = bus(0.75, this.demper); this.lucht = bus(1, this.demper); this.fx = bus(0.85, this.uit);
+    this.uit = bus(this.aan ? 1 : 0, rem); this.demper = bus(1, this.uit); this.muz = bus(0.75, this.demper); this.lucht = bus(1, this.demper); this.fx = bus(0.85, this.uit); this.spreker = bus(1.35, this.uit);
     this.achter = {}; this.zetAchter('vuur', 0.5); const w = this.wil; this.nu = 'stil'; if (w) this.muziek(w);
     // De rest vast ophalen, zodat elk geluid straks op tijd is.
-    (async () => { for (const n of LOS) await this.pak(n).catch(() => {}); for (const n of Object.keys(LUS)) await this.haal(n).catch(() => {}); })();
+    (async () => { for (const n of LOS) await this.pak(n).catch(() => {}); for (const n of Object.keys(LUS)) await this.haal(n).catch(() => {}); await this.stemmenKlaar(92); })();
   }
   zetAan(v) { this.aan = v; if (this.uit) this.uit.gain.setTargetAtTime(v ? 1 : 0, this.c.currentTime, 0.1); }
   // Muziek zachter zolang er iemand voorleest.
@@ -46,6 +46,11 @@ export class Geluid {
     const A = this.achter, k = (A[n] = { nr: (A[n]?.nr || 0) + 1, laag: A[n]?.laag }); k.laag?.weg(4); k.laag = null; if (!v) return;
     try { const l = await this.laag(n, this.lucht, v, 4); if (A[n] !== k) l.weg(0.3); else k.laag = l; } catch (e) { console.warn('achtergrond', n, e); }
   }
+  // Eén zin van de verteller. Ingepakt bewaard en pas bij het afspelen uitgepakt, dat scheelt geheugen.
+  async stem(n) {
+    if (!this.c || !this.aan || document.hidden) return null; const c = this.c, buf = await c.decodeAudioData((await this.haal(`verteller/${String(n).padStart(2, '0')}`)).slice(0)), b = c.createBufferSource(); b.buffer = buf; b.connect(this.spreker); b.start(c.currentTime + 0.05); return b;
+  }
+  async stemmenKlaar(aantal) { for (let n = 1; n <= aantal; n++) await this.haal(`verteller/${String(n).padStart(2, '0')}`).catch(() => {}); }
   async speel(n) {
     if (!this.c || document.hidden) return; if (n === 'huil') n = `huil${(this.huil = (this.huil % 3) + 1)}`; const t = this.c.currentTime;
     try { const buf = await this.pak(n), c = this.c; if (c.currentTime - t > 1.5) return; const b = c.createBufferSource(), g = c.createGain(); b.buffer = buf; g.gain.value = STERKTE[n] || 1; if (n === 'keus' || n === 'kraai') b.playbackRate.value = 0.94 + Math.random() * 0.14; b.connect(g); g.connect(this.fx); b.start(); } catch (e) { console.warn('geluid', n, e); }

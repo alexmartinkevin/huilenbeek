@@ -3,6 +3,7 @@ import qrcode from 'qrcode-generator';
 import { Wereld, THREE, TOREN, hoogte } from './world/wereld.js';
 import { Regie } from './world/regie.js';
 import { Geluid } from './geluid.js';
+import { Verteller, zinBij, duurVan } from './verteller.js';
 import { Spel, botZet } from './engine.js';
 import { ROLES } from './roles.js';
 import { el, pop } from './telefoon.js';
@@ -19,8 +20,8 @@ export class Tv {
     const cv = el('canvas'); this.laag = el('div', { class: 'laag' }); w.append(cv, this.laag);
     const mk = (c, ...k) => { const e = el('div', { class: c }, ...k); this.laag.append(e); return e; };
     this.labels = mk('labels'); this.titelEl = mk('titel', el('b'), el('span')); this.onderEl = mk('onder'); this.klokEl = mk('klok', el('b'), el('span')); this.kaartEl = mk('kaart'); this.toestelEl = mk('toestel'); this.lobbyEl = mk('lobby'); this.eindEl = mk('eind'); this.verslagEl = mk('blader'); this.verbEl = mk('verbinding');
-    this.geluid = new Geluid(); this.wereld = new Wereld(cv, { kwaliteit: this.keuzeKwaliteit() }); this.regie = new Regie(this.wereld, this, this.geluid);
-    this.knopGeluid = el('button', { onclick: () => { this.geluid.zetAan(!this.geluid.aan); this.knopGeluid.textContent = this.geluid.aan ? 'Geluid uit' : 'Geluid aan'; } }, 'Geluid uit');
+    this.geluid = new Geluid(); this.verteller = new Verteller(this.geluid); this.wereld = new Wereld(cv, { kwaliteit: this.keuzeKwaliteit() }); this.regie = new Regie(this.wereld, this, this.geluid);
+    this.knopGeluid = el('button', { onclick: () => { this.geluid.zetAan(!this.geluid.aan); if (!this.geluid.aan) this.verteller.stil(); this.knopGeluid.textContent = this.geluid.aan ? 'Geluid uit' : 'Geluid aan'; } }, 'Geluid uit');
     this.knopStop = el('button', { class: 'stop', onclick: () => this.vraagStop() }, 'Stoppen');
     w.append(el('div', { class: 'tvknoppen' }, this.knopGeluid, el('button', { onclick: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()?.catch(() => {})) }, 'Volledig scherm'), this.knopStop));
     w.addEventListener('pointermove', () => { w.classList.add('muis'); clearTimeout(this.mt); this.mt = setTimeout(() => w.classList.remove('muis'), 2500); });
@@ -61,7 +62,7 @@ export class Tv {
 
   // ---------- door de regie gebruikt ----------
   gezien(id) { this.spel.gezien(id); }
-  leeg() { clearTimeout(this.tt); this.titelEl.classList.remove('aan'); this.onderEl.classList.remove('aan'); this.kaart(null); this.toestel(null); this.tel = null; }
+  leeg() { clearTimeout(this.tt); this.verteller.wis(); this.titelEl.classList.remove('aan'); this.onderEl.classList.remove('aan'); this.kaart(null); this.toestel(null); this.tel = null; }
   // Eén stap van het uitlegfilmpje: een korte kop, één of twee zinnen en soms een nagemaakte telefoon.
   uitleg(a, b, toestel) { this.titelEl.classList.toggle('lang', a.length > 30); this.titelEl.children[0].textContent = a; this.titelEl.children[1].textContent = ''; this.titelEl.classList.add('aan'); this.onderEl.textContent = b; this.onderEl.classList.add('aan'); clearTimeout(this.tt); this.toestel(toestel); this.zeg(`${a}. ${b}`); }
   toestel(soort) {
@@ -76,7 +77,9 @@ export class Tv {
   }
   titel(a, b = '', duur = 4) { this.titelEl.classList.toggle('lang', a.length > 30); this.titelEl.children[0].textContent = a; this.titelEl.children[1].textContent = b; this.titelEl.classList.add('aan'); clearTimeout(this.tt); if (duur) this.tt = setTimeout(() => this.titelEl.classList.remove('aan'), duur * 1000); this.zeg(`${a}. ${b}`); }
   onder(t) { this.onderEl.textContent = t; this.onderEl.classList.add('aan'); this.zeg(t); }
-  zeg(t) { if (!this.st?.opties.voorlezen || !window.speechSynthesis || !this.geluid.aan) return; const u = new SpeechSynthesisUtterance(t); u.lang = 'nl-NL'; u.rate = 0.92; u.pitch = 0.85; const s = speechSynthesis.getVoices().find((v) => v.lang.startsWith('nl')); if (s) u.voice = s; u.onstart = () => this.geluid.demp(true); u.onend = u.onerror = () => { if (this.spr === u) this.geluid.demp(false); }; this.spr = u; speechSynthesis.cancel(); speechSynthesis.speak(u); }
+  zeg(t) { if (this.st?.opties.voorlezen && this.geluid.aan) this.verteller.zeg(t); }
+  // Hoe lang de verteller over een stap van het filmpje doet. Zonder verteller 0.
+  spreektijd(t) { return this.st?.opties.voorlezen && this.geluid.aan ? duurVan(zinBij(t)) : 0; }
   // Een kaart met een naam en één regel: waar iemand gevonden is, of welke rol diegene had.
   kaart(k) {
     if (!k) return this.kaartEl.classList.remove('aan');

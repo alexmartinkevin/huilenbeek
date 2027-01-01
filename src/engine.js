@@ -11,7 +11,7 @@ export const STANDAARD = {
   denktijd: 60, // voor elke keuze en elk kijkmoment op de telefoon, dus alles behalve het praten
   uitleg: false, // eerst een uitlegfilmpje op de tv, voor wie het spel nog niet kent
   rolfilm: false, // eerst een filmpje over alle rollen
-  toonRol: true, voorlezen: false,
+  toonRol: true, voorlezen: true,
   testen: false, // de spelleider deelt zelf rollen uit; iedereen ziet dat dit een testpotje is
 };
 // Op een geest wacht het dorp hooguit twee derde van de bedenktijd. Wie dood is, mag best even weglopen.

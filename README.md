@@ -103,9 +103,12 @@ De kant-en-klare site staat in `docs/`. Zet in GitHub bij **Settings > Pages** d
 | `src/net.js` | versleutelde verbinding tussen tv en telefoons via openbare MQTT-servers |
 | `src/telefoon.js`, `src/tv.js` | de twee schermen |
 | `src/geluid.js` | speelt de muziek en geluiden uit `geluid/` af |
+| `src/verteller.js` | de 92 zinnen van de verteller (`geluid/verteller/`) en welke zin bij welke tekst op de tv hoort |
 | `src/nachtfilm.js` | de nachtfilm op de telefoon: welk beeld, tekst en naamkaartjes |
 | `src/world/` | het dorp; `regie.js` en `nachtscenes.js` bevatten de scènes op de tv, `nachtbeeld.js` en `kamer.js` die op de telefoon, `bollen.js` de lichtbollen bij de stemming en het hart |
 
 ## Bronnen van het geluid
 
 De muziek is voor dit spel geschreven en gespeeld met opnames van echte instrumenten: VSCO 2 Community Edition (CC0) en GeneralUser GS. Het gehuil is een opname van de U.S. Fish and Wildlife Service (publiek domein).
+
+De stem van de verteller is gemaakt met ElevenLabs (stem: Willem).
