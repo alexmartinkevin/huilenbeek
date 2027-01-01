@@ -1,7 +1,7 @@
 // Dorpelingen en nachtfiguren. De vormen zijn vooraf gebakken (figuren/*.bin, zie tools/figuren/bak.mjs);
 // hier krijgen ze gewrichten: schouders, ellebogen, heupen en knieën, plus een gezicht per gevoel.
 import * as THREE from 'three'; import { gunzipSync } from 'fflate';
-import { Bouwer, VERF, maakRng, lerp, klem, gloedSprite, glad } from './util.js';
+import { Bouwer, VERF, verf, maakRng, lerp, klem, gloedSprite, glad } from './util.js';
 
 const V = (a) => new THREE.Vector3(...a), kast = new Map(), wacht = (ms) => new Promise((r) => setTimeout(r, ms)), VERSIE = typeof FIGV === 'undefined' ? '0' : FIGV;
 async function haal(naam) {
@@ -14,7 +14,7 @@ export function laadFiguur(naam) {
     for (const d of kop.delen) {
       const g = new THREE.BufferGeometry(), n = d.n, p = new Int16Array(buf, B + d.p, n * 3), k = new Uint8Array(buf, B + d.k, n * 3), gl = new Uint8Array(buf, B + d.g, n);
       g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(p, (q) => q / 10000), 3)); g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(new Int8Array(buf, B + d.no, n * 3), (q) => q / 127), 3));
-      g.setAttribute('color', new THREE.BufferAttribute(Float32Array.from(k, (q) => (q / 255) ** 2 * d.kk), 3)); g.setAttribute('gloed', new THREE.BufferAttribute(Float32Array.from(gl, (q) => q / 50), 1)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(buf, B + d.ix, d.i), 1));
+      g.setAttribute('color', new THREE.BufferAttribute(Float32Array.from(k, (q) => (q / 255) ** 2 * d.kk), 3)); g.setAttribute('gloed', new THREE.BufferAttribute(Float32Array.from(gl, (q) => q / 50), 1)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(buf, B + d.ix, d.i), 1)); g.setAttribute('soort', new THREE.BufferAttribute(d.so != null ? Float32Array.from(new Uint8Array(buf, B + d.so, n)) : new Float32Array(n), 1));
       if (d.bi != null) { g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(buf, B + d.bi, n * 4), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(new Uint8Array(buf, B + d.bw, n * 4), 4, true)); }
       g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, d.bi != null ? 1 : 0.2, 0), d.bi != null ? 1.6 : 0.8); kop.vorm[d.naam] = g;
     }
@@ -22,6 +22,30 @@ export function laadFiguur(naam) {
   }).catch((e) => { kast.delete(naam); throw e; }));
   return kast.get(naam);
 }
+// Huid, geweven stof, spijkerstof, leer en haar: elk materiaal krijgt zijn eigen plooien, weving en glans.
+// Het patroon zit vast aan het lijf, dus het beweegt mee. Fijne draadjes vervagen zodra iemand verder weg staat.
+const KLEDING = verf({
+  kop: 'attribute float soort; varying float vSoort; varying vec3 vNo;', wind: 'vSoort = soort; vNo = normal;',
+  plekkop: `varying float vSoort; varying vec3 vNo; float bultH = 0.0, glansK = 0.0;
+  float hk(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+  float rk(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hk(i), hk(i + vec2(1, 0)), f.x), mix(hk(i + vec2(0, 1)), hk(i + vec2(1, 1)), f.x), f.y); }
+  float r3(vec3 p){ float k = floor(p.y), f = fract(p.y); f = f * f * (3. - 2. * f); return mix(rk(p.xz + k * 17.3), rk(p.xz + (k + 1.) * 17.3), f); }
+  vec3 stofje(vec3 c, float s, vec3 P, vec3 N){
+    float u = abs(N.x) > abs(N.z) ? P.z : P.x; vec2 q = vec2(u, P.y); float fw = fwidth(P.y) + fwidth(u), dicht = 1. - smoothstep(.0022, .0062, fw);
+    if (s < .5) return c;
+    if (s < 1.5) { c *= .97 + .06 * rk(q * 22.); glansK = .16; return c; }
+    if (s < 2.5) { // geweven stof met zachte valplooien
+      float pl = rk(vec2(atan(P.x, P.z) * 3.4 + P.y * .9, P.y * 2.1 + 4.)) * .65 + r3(vec3(P.x * 17. + P.y * 6., P.y * 8., P.z * 17.)) * .35; bultH = pl * .026; c *= .86 + .28 * pl;
+      vec2 w = q * 230.; float dr = sin(w.x * 2. + w.y * 2.) * .5 + sin(w.x * 2. - w.y * 2.) * .5; c *= 1. + dr * .11 * dicht; return c; }
+    if (s < 3.5) { // stevige broekstof: schuine draad, lichte knieën, dwarsplooien bij de knie
+      float kn = exp(-pow((P.y - .5) * 7.5, 2.)), pl = r3(vec3(P.x * 9. + 3., P.y * 24., P.z * 9.)) * (.35 + kn * .65) + r3(vec3(P.x * 21., P.y * 5., P.z * 21.)) * .35; bultH = pl * .017; c *= .88 + .24 * pl; c = mix(c, c * 1.16 + .012, kn * .35 * smoothstep(.0, .4, N.z));
+      c *= 1. + sin((u + P.y) * 560.) * .12 * dicht; return c; }
+    if (s < 4.5) { float pl = r3(P * vec3(26., 44., 26.)) * .6 + r3(P * 70.) * .4; bultH = pl * .006 + r3(P * vec3(7., 24., 7.)) * .007; c *= .84 + .32 * pl; glansK = .5; return c; } // leer
+    float st = r3(vec3(P.x * 80., P.y * 7., P.z * 80.)); bultH = st * .005; c *= .78 + .44 * st; glansK = .3; return c; // haar
+  }`,
+  plek: 'diffuseColor.rgb = stofje(diffuseColor.rgb, vSoort, vPlek, vNo);',
+  na: `roughnessFactor = mix(roughnessFactor, .42, glansK); if (vSoort > .5) { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec3 gr = sign(det) * (dFdx(bultH) * r1 + dFdy(bultH) * r2); normal = normalize(abs(det) * normal - gr * .75); }`,
+});
 // Houdingen: waar de elleboog en de pols heen willen, waar de handpalm heen kijkt, hoe ver de vingers
 // krommen en hoe ver de hand in de pols buigt. `k` is de kant, S de halve schouderbreedte.
 const HOUDING = {
@@ -43,7 +67,7 @@ const HOUDING = {
 };
 
 function pop(naam, nr, o = {}) {
-  const g = new THREE.Group(), lijf = new THREE.Group(), maat = new THREE.Group(), hoofd = new THREE.Group(), keten = new THREE.Group(), mat = o.mat || VERF, rng = maakRng(900 + nr * 31); g.add(lijf); lijf.add(maat); maat.scale.setScalar(1.12); maat.add(hoofd, keten); keten.visible = false;
+  const g = new THREE.Group(), lijf = new THREE.Group(), maat = new THREE.Group(), hoofd = new THREE.Group(), keten = new THREE.Group(), mat = o.mat || KLEDING, rng = maakRng(900 + nr * 31); g.add(lijf); lijf.add(maat); maat.scale.setScalar(1.12); maat.add(hoofd, keten); keten.visible = false;
   const st = { g, lijf, hoofd, keten, mat, fase: rng() * 6, x: 0, z: 0, blik: 0, knik: 0, gebaar: null, gt: 0, vorig: 0, tel: 0, gaat: 0 }, nu = { b: 0, k: 0, kz: 0, buig: 0 }; let R = null; const T = [0, 1].map(() => ({ e: null, p: null, h: null, v: 0.5, b: 0 }));
   st.doe = (wat, t) => { st.gebaar = wat; st.gt = t; };
   st.laad = () => (st.klaar ||= laadFiguur(naam).then((F) => {
@@ -60,7 +84,7 @@ function pop(naam, nr, o = {}) {
     if (F.vorm.hang) { st.hang = M(F.vorm.hang); maat.add(st.hang); } hoofd.add(M(F.vorm.hoofd)); const gez = {}; for (const [n, geo] of Object.entries(F.vorm)) if (n.startsWith('g-')) { const m = M(geo); m.visible = n === 'g-rust'; hoofd.add(m); gez[n.slice(2)] = m; }
     if (!o.mat) for (const l of F.lampen) { const s = gloedSprite(l.k, l.s * 1.3, 1); s.material.opacity = 0.55; s.position.set(...l.p); maat.add(s); }
     // De ketting: gouden schakels over de schouders, met een grote penning op de borst.
-    if (F.keten?.length > 6) { const b = new Bouwer(maakRng(5)), K = F.keten, n = K.length; for (let i = 0; i < n; i++) { b.balk(K[i], K[(i + 1) % n], 0.024, '#c98f2a', { rond: true, z: 8, g: 0.2 }); b.bol(0.024, '#ffd766', { p: K[i], g: 0.35, d: 2 }); } const p = K[6]; b.buis(0.088, 0.088, 0.03, '#ffcf52', { p: [p[0], p[1] - 0.08, p[2] + 0.03], r: [Math.PI / 2 - 0.1, 0, 0], z: 26, g: 0.45 }); b.buis(0.055, 0.055, 0.04, '#b3262e', { p: [p[0], p[1] - 0.08, p[2] + 0.033], r: [Math.PI / 2 - 0.1, 0, 0], z: 22, g: 0.25 }); const m = b.mesh(mat, { zacht: true }); if (o.mat) m.visible = false; keten.add(m); }
+    if (F.keten?.length > 6) { const b = new Bouwer(maakRng(5)), K = F.keten, n = K.length; for (let i = 0; i < n; i++) { b.balk(K[i], K[(i + 1) % n], 0.024, '#c98f2a', { rond: true, z: 8, g: 0.2 }); b.bol(0.024, '#ffd766', { p: K[i], g: 0.35, d: 2 }); } const p = K[6]; b.buis(0.088, 0.088, 0.03, '#ffcf52', { p: [p[0], p[1] - 0.08, p[2] + 0.03], r: [Math.PI / 2 - 0.1, 0, 0], z: 26, g: 0.45 }); b.buis(0.055, 0.055, 0.04, '#b3262e', { p: [p[0], p[1] - 0.08, p[2] + 0.033], r: [Math.PI / 2 - 0.1, 0, 0], z: 22, g: 0.25 }); const m = b.mesh(o.mat || VERF, { zacht: true }); if (o.mat) m.visible = false; keten.add(m); }
     st.schouder = F.SB; R = { F, bot, armen, gez, gez0: 'rust' }; st.tik(st.vorig, 0); return st;
   }).catch((e) => { console.error('figuur', e); return st; })); if (!o.lui) st.laad();
   const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), D = new THREE.Vector3(), Hh = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), W = new THREE.Vector3(), P0 = new THREE.Vector3(), q3 = new THREE.Quaternion(), N1 = new THREE.Vector3(), N2 = new THREE.Vector3(), As = new THREE.Vector3();

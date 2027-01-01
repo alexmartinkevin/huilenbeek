@@ -1,6 +1,6 @@
 // Het landschap: heuvels, beek, gras, bomen en rotsen.
 import * as THREE from 'three';
-import { Bouwer, VERF, verf, maakRng, ruis, fbm, glad, lerp, klem } from './util.js';
+import { Bouwer, VERF, BOUWVERF, KEI, verf, maakRng, ruis, fbm, glad, lerp, klem } from './util.js';
 
 export const beekZ = (x) => 21 + 3.2 * Math.sin(x * 0.055 + 0.6) + 1.4 * Math.sin(x * 0.13);
 export const PAD_X = 3.5; // hier steekt de weg de beek over
@@ -93,14 +93,16 @@ export function maakRots() {
     const [dx, dy, dz, r, h] = [[0.7, 0, 0, 2.3, 0.75], [2.3, -0.16, 0.3, 1.7, 0.9], [3.5, -0.4, 0.1, 1.15, 0.8], [-1.6, -0.25, 0.2, 1.9, 1], [0.2, -0.9, 0.9, 2.2, 1.3], [2.2, -1.2, 0.6, 1.8, 1.5], [-2.6, -1.1, 0.8, 1.7, 1.2], [0.9, -2.1, 1.4, 2.4, 1.4], [3.2, -2.3, 0.9, 1.7, 1.3]][i]; b.voeg(g, ['#8a8a98', '#7c7d8c', '#93909a'][i % 3], { p: [ROTS.x + dx, top + dy - 0.62 * h, ROTS.z + 2 + dz], s: [r, h, r * 0.85], r: [0, i * 0.9, 0], v: 0.05, k: (x, y) => 0.7 + 0.35 * klem((y - top + 1.6) / 1.6) }); }
   return b.mesh();
 }
-// Een rustig zandplein: zachte ringen in het zand, een nette rand van platte stenen en bloemen eromheen.
+// Het plein: keien in kringen met een rode ring om het vuur, een opstaande rand en bloemen eromheen.
 export function maakPlein() {
   const rng = maakRng(11), b = new Bouwer(rng), schijf = (r, y, k) => b.voeg(new THREE.CylinderGeometry(r, r, 0.1, 80), k, { p: [0, y, 0], v: 0 });
-  schijf(9.95, 0.035, '#9c855f'); schijf(9.3, 0.045, '#d2b88e'); schijf(7.6, 0.05, '#d9c198'); schijf(5.2, 0.055, '#dfc9a2'); schijf(2.9, 0.06, '#c8ab7e');
+  schijf(9.95, 0.035, '#8c7a5c'); b.voeg(new THREE.CylinderGeometry(9.35, 9.35, 0.1, 96), '#cdb48c', { p: [0, 0.055, 0], v: 0, g: KEI });
   for (let i = 0, n = 58; i < n; i++) { const a = (i / n) * 6.2832; b.voeg(new THREE.CylinderGeometry(0.46, 0.49, 0.14, 7), i % 2 ? '#e6d9c0' : '#dccdb1', { p: [Math.sin(a) * 9.62, 0.09, Math.cos(a) * 9.62], r: [0, a, 0], s: [1, 1, 0.62], v: 0.015 }); }
   // bloemen langs de rand, met openingen waar iedereen loopt
   const K = ['#ff8fa3', '#ffd45e', '#ffffff', '#c79bff']; for (let i = 0; i < 150; i++) { const a = rng() * 6.283, gr = ((a * 180) / Math.PI) % 24; if (gr < 9 || Math.abs(a) < 0.35 || a > 5.93) continue; const q = 10.35 + rng() * 0.7, x = Math.sin(a) * q, z = Math.cos(a) * q, y = hoogte(x, z), h = 0.2 + rng() * 0.16; b.bol(0.17 + rng() * 0.09, '#6f9a48', { p: [x, y + 0.08, z], s: [1, 0.8, 1], vh: 0.2 }); b.bol(0.075 + rng() * 0.035, K[i % 4], { p: [x + (rng() - 0.5) * 0.16, y + h + 0.06, z + (rng() - 0.5) * 0.16], g: 0.08 }); }
-  const m = b.mesh(); m.castShadow = false; return m;
+  // lage houten kuipen met bloemen, tussen de looproutes
+  for (const d of [66, 112, 248, 294]) { const a = (d * Math.PI) / 180, x = Math.sin(a) * 10.7, z = Math.cos(a) * 10.7, y = hoogte(x, z); b.buis(0.52, 0.42, 0.56, '#8a5f3e', { p: [x, y + 0.24, z], z: 14, v: 0.06 }); for (const q of [0.1, 0.42]) b.buis(0.5 + q * 0.06, 0.48 + q * 0.06, 0.06, '#4a4650', { p: [x, y + q, z], z: 14, v: 0 }); for (let i = 0; i < 16; i++) { const e = rng() * 6.283, q = Math.sqrt(rng()) * 0.42; b.bol(0.15 + rng() * 0.06, i % 2 ? '#5f8c42' : '#7aa552', { p: [x + Math.sin(e) * q, y + 0.56 + rng() * 0.16, z + Math.cos(e) * q], d: 1, vh: 0.15 }); if (i % 2) b.bol(0.075, K[(i >> 1) % 4], { p: [x + Math.sin(e) * q * 1.1, y + 0.76 + rng() * 0.12, z + Math.cos(e) * q * 1.1], d: 1, g: 0.08 }); } }
+  const m = b.mesh(BOUWVERF); m.castShadow = false; return m;
 }
 
 // ---------- beplanting ----------
@@ -255,7 +257,7 @@ export function maakNatuur(verboden) {
   g.add(pluk(rng, pb.geometrie(), pl, ['#ffffff'], VERF));
   // minder blad en gras in de lichtere standen
   const kruinen = g.children.filter((m) => m.material === KRUIN);
-  g.userData.dichtheid = (k) => { gm.count = Math.round(gras.length * [0.4, 0.7, 1][k]); kruinen.forEach((m) => { const q = m.geometry, n = q.attributes.position.count, van = q.userData.kern; q.setDrawRange(0, van + Math.round((n - van) / 6 * [0.45, 0.75, 1][k]) * 6); }); };
+  g.userData.dichtheid = (k) => { gm.count = Math.round(gras.length * [0.4, 0.7, 1][k]); kruinen.forEach((m) => { m.castShadow = k > 0; const q = m.geometry, n = q.attributes.position.count, van = q.userData.kern; q.setDrawRange(0, van + Math.round((n - van) / 6 * [0.45, 0.75, 1][k]) * 6); }); };
   return g;
 }
 // Losse grote boom voor het plein.

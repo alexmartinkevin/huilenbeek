@@ -106,6 +106,13 @@ export class Wereld {
     const boog = s.boog ?? 0;
     return this.tween(duur, (k) => { if (this.camId !== id) return; this.camNu.p.lerpVectors(a.p, b.p, k); this.camNu.p.y += Math.sin(k * Math.PI) * boog; this.camNu.l.lerpVectors(a.l, b.l, k); this.camNu.f = lerp(a.f, b.f, k); }, ease);
   }
+  // Een shot vanuit richting `r` dat precies ver genoeg weg staat om alle punten in beeld te krijgen.
+  passend(r, punten, f = 36, rand = 0.88) {
+    const c = (this.pascam ||= new THREE.PerspectiveCamera(36, 16 / 9, 0.5, 700)), R = new THREE.Vector3(...r).normalize(), doos = new THREE.Box3().setFromPoints(punten.map((p) => new THREE.Vector3(...p))), l = doos.getCenter(new THREE.Vector3()), v = new THREE.Vector3();
+    c.aspect = this.cam.aspect; c.fov = c.aspect < 1.6 ? 2 * Math.atan(Math.tan((f * Math.PI) / 360) * (1.6 / c.aspect)) * 180 / Math.PI : f; c.updateProjectionMatrix();
+    for (let d = 11; d < 46; d += 0.4) { c.position.copy(l).addScaledVector(R, d); c.lookAt(l); c.updateMatrixWorld(); if (punten.every((p) => { v.set(...p).project(c); return v.z < 1 && Math.abs(v.x) < rand && Math.abs(v.y) < rand - 0.03; })) break; }
+    return { p: c.position.toArray(), l: l.toArray(), f };
+  }
   snij() { this.camId = (this.camId || 0) + 1; }
   async zwart(aan, duur = 0.6) { const a = this.scherm.dicht, n = (this.zwartNr = (this.zwartNr || 0) + 1); await this.tween(duur, (k) => { if (n === this.zwartNr) this.scherm.dicht = lerp(a, aan ? 1 : 0, k); }); } // alleen de laatste overgang telt
 
@@ -130,7 +137,9 @@ export class Wereld {
   pad(huis) { // van de voordeur om de binnenring heen naar het plein
     const P = PLEKKEN[huis.nr], v = huis.voor, w = [[v.x, v.z]]; if (P.ring) { const gaten = [180, 159, 201, 138, 222, 117, 243, 95, 265], a = gaten.reduce((b, c) => (Math.abs(c - P.a) < Math.abs(b - P.a) ? c : b)) * Math.PI / 180; w.push([Math.sin(a) * 18.4, Math.cos(a) * 17.6], [Math.sin(a) * 11, Math.cos(a) * 10.4]); } return w;
   }
-  kringPlek(i, n) { const b = Math.min(100, 30 + n * 7), a = (180 + lerp(-b, b, n === 1 ? 0.5 : i / (n - 1))) * Math.PI / 180, r = n > 9 ? 7.7 : 6.4; return [Math.sin(a) * r, Math.cos(a) * r * 0.86 + 0.4, Math.atan2(-Math.sin(a) * 0.7, 1.5 - Math.cos(a) * 0.5)]; }
+  // Een wijde boog om het vuur. Iedereen staat even ver uit elkaar, ook aan de zijkanten, zodat niemand
+  // achter een ander verdwijnt en de stemmen boven elk hoofd los te zien zijn.
+  kringPlek(i, n) { const X = Math.min(8.7, 2.1 + n * 0.62), u = n === 1 ? 0 : (i / (n - 1)) * 2 - 1, z0 = n > 9 ? -6.4 : -5.5, x = -u * X, z = z0 + (n > 9 ? 7.6 : 5.4) * u * u * Math.min(1, n / 6), r = Math.hypot(x, z) || 1; return [x, z, Math.atan2((-x / r) * 0.7, 1.5 - (z / r) * 0.5)]; }
   // Niemand loopt door het kampvuur: zet een extra punt ernaast als een stuk te dichtbij komt.
   omVuur(punten) {
     const uit = [punten[0]]; for (let i = 1; i < punten.length; i++) { const [ax, az] = punten[i - 1], [bx, bz] = punten[i], dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz || 1, k = -(ax * dx + az * dz) / L; if (k > 0.02 && k < 0.98) { let x = ax + dx * k, z = az + dz * k, d = Math.hypot(x, z); if (d < 3) { if (d < 0.2) { x = -dz; z = dx; d = Math.hypot(x, z); } uit.push([(x / d) * 3.7, (z / d) * 3.5]); } } uit.push(punten[i]); } return uit;
@@ -190,7 +199,7 @@ export class Wereld {
     LICHT.uTijd.value = t; this.lampen += ((this.lampdoel ?? 1) - this.lampen) * Math.min(1, dt * 2.5); this.vuurkracht += ((this.vuurdoel ?? 1) - this.vuurkracht) * Math.min(1, dt * 1.5);
     // vuur
     const fl = 0.86 + 0.14 * Math.sin(t * 9.1) * Math.sin(t * 5.3 + 1) + 0.08 * Math.sin(t * 23), vk = this.vuurkracht; this.vuur.mat.userData.licht.value = 0.3 + vk * fl; this.vuurlicht.intensity = vk * fl * lerp(16, 84, n); this.vuurlicht.position.x = Math.sin(t * 7) * 0.12;
-    if (vk > 0.05) { this.vuurrest = (this.vuurrest || 0) + dt * 15 * vk; while (this.vuurrest > 1) { this.vuurrest--; const a = Math.random() * 6.28, r = Math.random() * 0.62; this.fx.licht({ x: Math.sin(a) * r, y: 0.5 + Math.random() * 0.3, z: Math.cos(a) * r, vx: -Math.sin(a) * r * 0.6, vz: -Math.cos(a) * r * 0.6, vy: 1.9 + Math.random() * 1.7, kleur: ['#ff5a14', '#ff8a24', '#ffb03c'][Math.floor(Math.random() * 3)], maat: 0.8, maat2: 0.2, leven: 0.55 + Math.random() * 0.45, a: 0.5 * vk, helder: 1.1 }); if (Math.random() < 0.4) this.fx.licht({ x: Math.sin(a) * r, y: 1, z: Math.cos(a) * r, vy: 2.5 + Math.random() * 2, kleur: '#ffb050', maat: 0.13, maat2: 0.06, leven: 2 + Math.random() * 1.5, wieg: 1.2, helder: 3 }); } }
+    if (vk > 0.05) { this.vuurrest = (this.vuurrest || 0) + dt * 15 * vk; while (this.vuurrest > 1) { this.vuurrest--; const a = Math.random() * 6.28, r = Math.random() * 0.48; this.fx.licht({ x: Math.sin(a) * r, y: 0.42 + Math.random() * 0.25, z: Math.cos(a) * r, vx: -Math.sin(a) * r * 0.6, vz: -Math.cos(a) * r * 0.6, vy: 1.45 + Math.random() * 1.3, kleur: ['#ff5a14', '#ff8a24', '#ffb03c'][Math.floor(Math.random() * 3)], maat: 0.62, maat2: 0.16, leven: 0.55 + Math.random() * 0.45, a: 0.5 * vk, helder: 1.1 }); if (Math.random() < 0.4) this.fx.licht({ x: Math.sin(a) * r, y: 1, z: Math.cos(a) * r, vy: 2.5 + Math.random() * 2, kleur: '#ffb050', maat: 0.13, maat2: 0.06, leven: 2 + Math.random() * 1.5, wieg: 1.2, helder: 3 }); } }
     // huizen, rook
     this.rookrest = (this.rookrest || 0) + dt;
     const rk = this.rookrest > 0.33; if (rk) this.rookrest = 0;
@@ -221,7 +230,8 @@ export class Wereld {
     // waar staat de zon of de maan op het scherm?
     const lg = L.nu.laag, br = (this.tmp3 ||= new THREE.Vector3()).copy(lg > 0.4 ? OCHTENDZON : MAAN).multiplyScalar(300).add(this.cam.position).project(this.cam), voor = br.z < 1 ? glad(1.5, 0.9, Math.max(Math.abs(br.x), Math.abs(br.y))) : 0; u.bron.value.set(br.x * 0.5 + 0.5, br.y * 0.5 + 0.5); u.straal.value = this.kw ? voor * Math.max(lg * 0.75, glad(0.6, 1, n) * 0.2) : 0; u.straalkl.value.set(lg > 0.4 ? '#ffb866' : this.tijdNu === 'rood' ? '#ff8a70' : '#b9ccff'); u.stappen.value = this.kw === 2 ? 18 : 10;
   }
-  teken() { const s = this.renderer.shadowMap; this.nr = (this.nr || 0) + 1; s.autoUpdate = this.kw === 2; if (this.kw < 2 && this.nr % 2) s.needsUpdate = true; this.comp.render(); }
+  // De schaduw wordt bij elk beeldje opnieuw getekend, anders loopt hij achter op wie beweegt.
+  teken() { this.comp.render(); }
 }
 
 // Overdag een zwerm vogels, 's nachts een paar vleermuizen.

@@ -11,7 +11,7 @@ export const STANDAARD = {
   denktijd: 60, // voor elke keuze en elk kijkmoment op de telefoon, dus alles behalve het praten
   uitleg: false, // eerst een uitlegfilmpje op de tv, voor wie het spel nog niet kent
   rolfilm: false, // eerst een filmpje over alle rollen
-  toonRol: true, voorlezen: false,
+  toonRol: true, voorlezen: true,
   testen: false, // de spelleider deelt zelf rollen uit; iedereen ziet dat dit een testpotje is
 };
 // Op een geest wacht het dorp hooguit twee derde van de bedenktijd. Wie dood is, mag best even weglopen.
@@ -490,7 +490,7 @@ export class Spel {
     const s = this.s, l = this.levend, waar = s.waar;
     for (const p of l) {
       const id = p.id, w = wat[id], h = waar[id], lief = this.isGeliefd(id) ? this.geliefdeVan(id) : null, schrijf = (k, o = {}) => p.notities.push({ k, ronde: s.ronde, ...o });
-      if (w === 'jacht') { schrijf('jacht', { plek: doel, hoe: prooi.length ? 'raak' : slot === doel ? 'slot' : er.length ? 'mis' : 'leeg', raak: prooi, er: this.schud(er), vrij: er.filter((x) => !prooi.includes(x)) }); continue; }
+      if (w === 'jacht') { schrijf('jacht', { plek: doel, jagers: jagers.length, hoe: prooi.length ? 'raak' : slot === doel ? 'slot' : er.length ? 'mis' : 'leeg', raak: prooi, er: this.schud(er), vrij: er.filter((x) => !prooi.includes(x)) }); continue; }
       const wolf = doel === h && slot !== h, bij = this.schud(l.filter((q) => q.id !== id && waar[q.id] === h && !jagers.includes(q.id) && !s.wakker.includes(q.id)).map((q) => q.id));
       const slaapt = (x) => ['thuis', 'licht', 'slot'].includes(wat[x]), samen = lief && slaapt(id) && slaapt(lief) && waar[lief] === h, gast = bij.filter((x) => !samen || x !== lief);
       if (w === 'toren' && ster) schrijf('ster', { wie: ster.wie, rol: ster.rol });

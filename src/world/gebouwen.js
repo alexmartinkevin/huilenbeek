@@ -1,6 +1,6 @@
 // Vaste bakens in en rond het dorp: kerk, molen, sterrentoren, kruidenhut, brug, poort en kampvuur.
 import * as THREE from 'three';
-import { Bouwer, VERF, verf, maakRng, lerp, klem, gloedSprite, glad } from './util.js';
+import { Bouwer, VERF, verf, BOUWVERF, BLOK, maakRng, lerp, klem, gloedSprite, glad } from './util.js';
 import { hoogte, beekZ, PAD_X, TOREN, MOLEN, KERK, HUT, maakLinde } from './land.js';
 
 const HOUT = '#4a3226', STEEN = '#8f8a80';
@@ -33,15 +33,15 @@ function leien(b, rng, r, h, y, kleur, n = 8, rijen = 9, spits = 0.02) {
 export function maakKerk() {
   const rng = maakRng(21), g = new THREE.Group(), b = new Bouwer(rng), l = new Bouwer(rng);
   const muur = '#a99a86';
-  b.doos(5.6, 5, 9.5, muur, { p: [2.2, 2.5, -4], n: [4, 5, 6], k: (x, y) => 0.65 + 0.35 * glad(0, 2.5, y) });
+  b.doos(5.6, 5, 9.5, muur, { g: BLOK, p: [2.2, 2.5, -4], n: [4, 5, 6], k: (x, y) => 0.65 + 0.35 * glad(0, 2.5, y) });
   // schip met zadeldak
   for (const k of [-1, 1]) for (let r = 0; r < 9; r++) for (let s = 0; s < 18; s++) { const t = (r + 0.5) / 9; b.doos(0.62, 0.14, 0.55, new THREE.Color('#4d566b').multiplyScalar(0.8 + rng() * 0.4), { p: [2.2 + k * 3.15 * (1 - t), 4.75 + 3.9 * t, -8.95 + s * 0.57], r: [0, 0, -k * 0.82] }); }
   const gv = new THREE.Shape([[-2.8, 0], [2.8, 0], [0, 3.5]].map((q) => new THREE.Vector2(...q)));
-  b.voeg(new THREE.ExtrudeGeometry(gv, { depth: 0.2, bevelEnabled: false }), muur, { p: [2.2, 5, 0.6] });
+  b.voeg(new THREE.ExtrudeGeometry(gv, { depth: 0.2, bevelEnabled: false }), muur, { g: BLOK, p: [2.2, 5, 0.6] });
   for (let i = 0; i < 4; i++) { const z = -7.6 + i * 2.3; b.doos(0.5, 4.2, 0.6, '#8f8272', { p: [5.2, 2.1, z + 1.15], n: [1, 3, 1] }); boograam(b, l, 5.03, 1.7, z, 0.75, 2, Math.PI / 2); boograam(b, l, -0.63, 1.7, z, 0.75, 2, -Math.PI / 2); }
   boograam(b, l, 3, 2.1, 0.78, 1, 2.3, 0);
   // toren
-  b.doos(3.4, 10.5, 3.4, muur, { p: [-1.6, 5.25, 0.6], n: [3, 9, 3], k: (x, y) => 0.62 + 0.38 * glad(0, 4, y) });
+  b.doos(3.4, 10.5, 3.4, muur, { g: BLOK, p: [-1.6, 5.25, 0.6], n: [3, 9, 3], k: (x, y) => 0.62 + 0.38 * glad(0, 4, y) });
   for (const x of [-3.2, 0]) for (const z of [-1, 2.2]) for (let y = 0.3; y < 10.4; y += 0.6) b.doos(0.62, 0.5, 0.62, '#c2b397', { p: [x, y, z], vh: 0.25 });
   [3.8, 8.05, 10.5].forEach((y) => b.doos(3.95, 0.28, 3.95, '#c9bb9f', { p: [-1.6, y, 0.6] }));
   boograam(b, l, -1.6, 4.25, 2.33, 0.75, 0.95, 0); boograam(b, l, -1.6, 8.4, 2.33, 1.0, 1.25, 0, '#3a2c28', 0); boograam(b, l, 0.12, 8.4, 0.6, 1.0, 1.25, Math.PI / 2, '#3a2c28', 0); boograam(b, l, -3.32, 8.4, 0.6, 1.0, 1.25, -Math.PI / 2, '#3a2c28', 0);
@@ -58,7 +58,7 @@ export function maakKerk() {
   const uur = wijzer(0.52, 0.11), min = wijzer(0.77, 0.07);
   const klok = new THREE.Group(), kb = new Bouwer(rng);
   kb.voeg(new THREE.LatheGeometry([[0.05, 0], [0.3, -0.05], [0.36, -0.5], [0.55, -0.85], [0.5, -0.88]].map((q) => new THREE.Vector2(...q)), 12), '#c08f3c'); kb.bol(0.12, '#6a4a22', { p: [0, -0.9, 0] }); klok.add(kb.mesh()); klok.position.set(-1.6, 9.7, 1.9); g.add(klok);
-  const mat = lichtMat(); g.add(b.mesh(), l.mesh(mat, { schaduw: false }));
+  const mat = lichtMat(); g.add(b.mesh(BOUWVERF), l.mesh(mat, { schaduw: false }));
   op(g, KERK, 0.12);
   return { groep: g, mat, klok, uur, min };
 }
@@ -192,14 +192,16 @@ export function maakPoort() {
 }
 
 // Het kampvuur: een ring van ronde stenen, gestapelde blokken, gloeiende kooltjes en getekende vlammen.
+// Het kampvuur is iets kleiner dan het ooit getekend is; de vlammen en vonken gaan mee.
+export const VUURMAAT = 0.76;
 export function maakBron() {
   const g = new THREE.Group(), rng = maakRng(71), b = new Bouwer(rng);
   b.voeg(new THREE.CircleGeometry(1.75, 28), '#3a2a22', { p: [0, 0.11, 0], r: [-Math.PI / 2, 0, 0], v: 0.02 });
   for (let i = 0; i < 15; i++) { const a = (i / 15) * 6.283; b.bol(0.36 + (i % 3) * 0.035, ['#a9a39c', '#98928c', '#b7afa4'][i % 3], { p: [Math.sin(a) * 1.72, 0.2, Math.cos(a) * 1.72], d: 2, s: [1.08, 0.82, 0.9], r: [0, a, 0], v: 0.02, vh: 0.08 }); }
   const blok = (p, q, dk) => { b.balk(p, q, dk, '#7a4c30', { rond: true, z: 9, vh: 0.12, v: 0.03 }); const n = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], l = Math.hypot(...n); for (const [m, k] of [[p, -1], [q, 1]]) b.balk([m[0], m[1], m[2]], [m[0] + (n[0] / l) * 0.02 * k, m[1] + (n[1] / l) * 0.02 * k, m[2] + (n[2] / l) * 0.02 * k], dk * 0.86, '#e2b982', { rond: true, z: 9, v: 0 }); };
   for (const [a, y] of [[0.4, 0.28], [1.45, 0.5], [2.5, 0.72]]) { const s = Math.sin(a), c = Math.cos(a); for (const k of [-0.3, 0.3]) blok([s * 0.95 + c * k, y, c * 0.95 - s * k], [-s * 0.95 + c * k, y, -c * 0.95 - s * k], 0.25); }
-  // drie boomstammen om op te zitten, links en rechts van het vuur
-  for (const [a, r] of [[1.25, 3.5], [-1.25, 3.5]]) { const x = Math.sin(a) * r, z = Math.cos(a) * r, s = Math.sin(a + 1.57), c = Math.cos(a + 1.57); blok([x - s * 0.95, 0.3, z - c * 0.95], [x + s * 0.95, 0.3, z + c * 0.95], 0.46); }
+  // halve boomstammen als bankjes, links en rechts van het vuur
+  for (const a of [1.25, -1.25]) { const r = 4.1, x = Math.sin(a) * r, z = Math.cos(a) * r, s = Math.sin(a + 1.57), c = Math.cos(a + 1.57); blok([x - s * 1.25, 0.42, z - c * 1.25], [x + s * 1.25, 0.42, z + c * 1.25], 0.4); b.balk([x - s * 1.24, 0.58, z - c * 1.24], [x + s * 1.24, 0.58, z + c * 1.24], 0.06, '#c8996a', { dik2: 0.4, v: 0.02 }); for (const k of [-0.8, 0.8]) blok([x + s * k - Math.sin(a) * 0.24, 0.12, z + c * k - Math.cos(a) * 0.24], [x + s * k + Math.sin(a) * 0.24, 0.12, z + c * k + Math.cos(a) * 0.24], 0.3); }
   const gl = new Bouwer(rng); for (let i = 0; i < 46; i++) { const a = rng() * 6.28, r = Math.sqrt(rng()) * 1.25; gl.bol(0.09 + rng() * 0.09, i % 3 ? '#ff6a20' : '#ffb03c', { p: [Math.sin(a) * r, 0.16, Math.cos(a) * r], d: 1, g: 0.6 + rng() * 1.6 }); }
   // vlammen: twee vlakken die altijd naar de camera draaien
   const u = { t: { value: 0 }, k: { value: 1 } }, vm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, uniforms: u, vertexShader: 'varying vec2 u; uniform float t; attribute float nr; varying float N; void main(){ u=uv; N=nr; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
@@ -207,7 +209,7 @@ export function maakBron() {
     float vl(vec2 p,float s,float o){ float w=(n(vec2(p.x*3.+o,p.y*2.6-t*2.6+o))-.5)*.5*p.y+(n(vec2(p.x*7.,p.y*5.-t*4.3+o))-.5)*.2*p.y; float x=abs(p.x+w)/s, y=p.y/s; float b=sqrt(max(0.,y))*1.5*(1.-smoothstep(.15,1.02,y))+.12*(1.-y); return smoothstep(.0,.05,b*.62-x); }
     void main(){ vec2 p=vec2((u.x-.5)*1.5,u.y*1.05); float z=.82+.18*k, a=vl(p,.98*z,N*9.), b=vl(p-vec2(0.,.0),.72*z,N*9.+3.), c=vl(p,.44*z,N*9.+7.); vec3 q=mix(vec3(1.,.36,.07),vec3(1.,.66,.13),b); q=mix(q,vec3(1.,.95,.66),c); q*=1.18; gl_FragColor=vec4(q,a*min(1.,k*1.6)*(.94-.25*u.y)); if(gl_FragColor.a<.01) discard; }` });
   const vlam = [0, 1].map((i) => { const q = new THREE.PlaneGeometry(2.5, 2.7); q.translate(0, 1.35, 0); q.setAttribute('nr', new THREE.BufferAttribute(new Float32Array(4).fill(i), 1)); const m = new THREE.Mesh(q, vm); m.position.set(i ? 0.3 : -0.12, 0.3, i ? -0.25 : 0.12); m.scale.set(i ? 0.72 : 1, i ? 0.8 : 1, 1); m.renderOrder = 4 - i; g.add(m); return m; });
-  const mat = lichtMat(); g.add(b.mesh(), gl.mesh(mat, { schaduw: false })); g.position.y = 0.05;
+  const mat = lichtMat(); g.add(b.mesh(), gl.mesh(mat, { schaduw: false })); g.position.y = 0.05; g.scale.setScalar(VUURMAAT);
   return { groep: g, mat, tik(t, k, cam) { u.t.value = t; u.k.value = k; vlam.forEach((m) => { m.visible = k > 0.04; m.rotation.y = Math.atan2(cam.x - m.position.x, cam.z - m.position.z); }); } };
 }
 

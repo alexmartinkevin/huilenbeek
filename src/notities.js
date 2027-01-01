@@ -41,7 +41,7 @@ export function zin(n, naam) {
     case 'schild': return 'Er krabde iets aan de deur, maar die zat op slot.';
     case 'kras': return 'Er staan diepe krassen op je voordeur. Gelukkig was er niemand binnen.';
     case 'eigenfles': return 'Iemand gaf je een drankje. Je leeft nog!';
-    case 'jacht': return (n.plek === 'toren' ? 'Jullie slopen naar de sterrentoren' : `Jullie slopen naar het huis van ${naam(n.plek)}`) + { raak: daar(n, naam), leeg: ', maar daar was niemand.', slot: ', maar de deur zat op slot.', mis: daar(n, naam) }[n.hoe];
+    case 'jacht': return `${n.jagers === 1 ? 'Jij sloop' : 'Jullie slopen'} naar ${n.plek === 'toren' ? 'de sterrentoren' : `het huis van ${naam(n.plek)}`}` + { raak: daar(n, naam), leeg: ', maar daar was niemand.', slot: ', maar de deur zat op slot.', mis: daar(n, naam) }[n.hoe];
     case 'alibi': return 'De roedel ging zonder jou op jacht.';
   }
   return '';
