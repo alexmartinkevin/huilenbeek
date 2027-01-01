@@ -126,8 +126,8 @@ export class Verteller {
   wis() { this.rij = []; }
   stil() { this.wis(); this.nr++; try { this.bron?.stop(); } catch {} this.bron = null; this.bezig = false; this.g.demp(false); }
   async volgende() {
-    if (this.bezig || !this.rij.length) return; const [n, sinds] = this.rij.shift(); if (performance.now() - sinds > 4500) return this.volgende(); this.bezig = true; const nr = ++this.nr;
+    if (this.bezig || !this.rij.length) return; const [n, sinds] = this.rij.shift(); if (performance.now() - sinds > 4500) { this.bij?.(n, 'overgeslagen'); return this.volgende(); } this.bezig = true; const nr = ++this.nr;
     const klaar = () => { if (nr !== this.nr) return; this.bron = null; this.bezig = false; if (this.rij.length) this.volgende(); else this.g.demp(false); };
-    try { const b = await this.g.stem(n); if (nr !== this.nr) { b?.stop(); return; } if (!b) return klaar(); this.bron = b; this.g.demp(true); b.onended = klaar; } catch (e) { console.warn('verteller', n, e); klaar(); }
+    try { const b = await this.g.stem(n); if (nr !== this.nr) { b?.stop(); return; } if (!b) { this.bij?.(n, 'geen geluid'); return klaar(); } this.bij?.(n); this.bron = b; this.g.demp(true); b.onended = klaar; } catch (e) { console.warn('verteller', n, e); klaar(); }
   }
 }

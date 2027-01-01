@@ -2,6 +2,7 @@
 // Alles wat over de lijn gaat is versleuteld. Wat voor één speler bedoeld is,
 // kan alleen die telefoon lezen (ECDH-sleutel per telefoon).
 import mqtt from 'mqtt';
+import { inpakken, uitpakken } from './logboek.js';
 
 export const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 const LETTERS = 'ABCDEFGHJKLMNPRSTUVWXYZ';
@@ -60,17 +61,22 @@ export class Gastheer {
     let q = this.p.get(o.id); if (q && q.pub !== o.pub) return; // iemand anders doet zich voor als deze speler
     if (!q) { if (this.p.size > 60) return; q = { pub: o.pub, seq: 0, k: await gedeeld(this.eigen.priv, o.pub), t: 0 }; if (this.p.has(o.id)) return; this.p.set(o.id, q); }
     const { seq = 0, l = [] } = await open(q.k, o.d); q.t = Date.now(); let fout = null;
-    for (const [n, b] of l) { if (n <= q.seq) continue; q.seq = n; const r = b.soort === 'meedoen' ? this.spel.meedoen({ id: o.id, naam: b.naam, fig: b.fig }) : b.soort === 'leider' ? this.spel.leiderDoet(o.id, b) : b.soort === 'vertrek' ? this.spel.vertrek(o.id) : (this.spel.invoer(o.id, b), null); if (r?.fout) fout = r.fout; }
+    for (const [n, b] of l) { if (n <= q.seq) continue; q.seq = n; if (b.soort === 'fout') { this.bijFout?.(o.id, b.tekst); continue; } if (b.soort === 'logboek') { this.stuurLog(o.id); continue; } const r = b.soort === 'meedoen' ? this.spel.meedoen({ id: o.id, naam: b.naam, fig: b.fig }) : b.soort === 'leider' ? this.spel.leiderDoet(o.id, b) : b.soort === 'vertrek' ? this.spel.vertrek(o.id) : (this.spel.invoer(o.id, b), null); if (r?.fout) fout = r.fout; }
     if (l.length) this.bewaar(); this.spel.zetOnline(o.id, true); this.stuur(o.id, fout);
   }
   duw() { if (this.w) return; this.w = setTimeout(() => { this.w = null; for (const id of this.p.keys()) this.stuur(id); this.roep(); }, 70); }
   async stuur(id, fout) { const q = this.p.get(id); if (!q) return; const b = this.spel.voorSpeler(id); b.rest = b.fase.eind ? b.fase.eind - Date.now() : null; this.lijn.stuur(this.k.topic + '/p/' + id, await dicht(q.k, { v: this.spel.s.v, ack: q.seq, b, fout })); }
+  // Het logboek van het potje, in stukken, alleen naar de spelleider en pas na afloop.
+  async stuurLog(id) {
+    const q = this.p.get(id), t = id === this.spel.leider && this.log?.(); if (!q || !t) return; const s = await inpakken(t), G = 24000, van = Math.ceil(s.length / G), nr = Date.now();
+    for (let i = 0; i < van; i++) { this.lijn.stuur(this.k.topic + '/p/' + id, await dicht(q.k, { ack: q.seq, log: { nr, i, van, d: s.slice(i * G, (i + 1) * G) } })); await new Promise((r) => setTimeout(r, 60)); }
+  }
   stop() { clearInterval(this.tel); this.lijn?.stop(); }
 }
 
 // ---------- kant van de telefoon ----------
 export class Kanaal {
-  constructor(code, { brokers = BROKERS, bijBeeld, bijStatus, bijFout } = {}) { Object.assign(this, { code, brokers, bijBeeld, bijStatus, bijFout }); this.wacht = []; this.v = -1; this.laatst = 0; }
+  constructor(code, { brokers = BROKERS, bijBeeld, bijStatus, bijFout, bijLog } = {}) { Object.assign(this, { code, brokers, bijBeeld, bijStatus, bijFout, bijLog }); this.wacht = []; this.v = -1; this.laatst = 0; }
   async start() {
     this.k = await kamer(this.code); this.eigen = await sleutelpaar('hb-ik-' + this.code); const pl = 'hb-id-' + this.code;
     try { this.id = localStorage.getItem(pl); this.seq = +localStorage.getItem(pl + 's') || 0; } catch {} this.seq ||= 0;
@@ -82,8 +88,9 @@ export class Kanaal {
   meld() { this.bijStatus?.(Date.now() - this.laatst < 11000 ? 'goed' : this.lijn?.c.some((c) => c.connected) ? 'geen-tv' : 'weg'); }
   async binnen(t, m) {
     if (t.endsWith('/a')) { const a = await open(this.k.sleutel, m); this.laatst = Date.now(); if (a.pub !== this.tvPub) { this.tvPub = a.pub; this.tk = await gedeeld(this.eigen.priv, a.pub); this.v = -1; this.hallo(); } else if (a.v > this.v) this.hallo(); return this.meld(); }
-    if (!this.tk) return; const o = await open(this.tk, m); this.laatst = Date.now(); this.wacht = this.wacht.filter(([n]) => n > o.ack); if (o.ack > this.seq) this.seq = o.ack; if (o.fout) this.bijFout?.(o.fout); if (o.v >= this.v) { this.v = o.v; this.bijBeeld?.(o.b); }
+    if (!this.tk) return; const o = await open(this.tk, m); this.laatst = Date.now(); this.wacht = this.wacht.filter(([n]) => n > o.ack); if (o.ack > this.seq) this.seq = o.ack; if (o.log) return this.stuk(o.log); if (o.fout) this.bijFout?.(o.fout); if (o.v >= this.v) { this.v = o.v; this.bijBeeld?.(o.b); }
   }
+  async stuk({ nr, i, van, d }) { if (this.st?.nr !== nr) this.st = { nr, l: [] }; this.st.l[i] = d; if (this.st.l.filter(Boolean).length === van) { const s = this.st.l.join(''); this.st = null; this.bijLog?.(await uitpakken(s)); } }
   async hallo() { if (!this.tk) return; this.lijn.stuur(this.k.topic + '/h', await dicht(this.k.sleutel, { id: this.id, pub: this.eigen.pub, d: await dicht(this.tk, { l: this.wacht.slice(0, 12) }) })); }
   stuur(b) { this.seq++; try { localStorage.setItem('hb-id-' + this.code + 's', this.seq); } catch {} this.wacht.push([this.seq, b]); this.hallo(); }
   stop() { clearInterval(this.tel); this.lijn?.stop(); }

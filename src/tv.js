@@ -4,6 +4,7 @@ import { Wereld, THREE, TOREN, hoogte } from './world/wereld.js';
 import { Regie } from './world/regie.js';
 import { Geluid } from './geluid.js';
 import { Verteller, zinBij, duurVan } from './verteller.js';
+import { Logboek, potjes, deel, bestandsnaam } from './logboek.js';
 import { Spel, botZet } from './engine.js';
 import { ROLES } from './roles.js';
 import { el, pop } from './telefoon.js';
@@ -17,15 +18,17 @@ const V = new THREE.Vector3(), klem = (x, a, b) => Math.max(a, Math.min(b, x));
 export class Tv {
   constructor(wortel, { spel, code, adres, botTempo = 1, zonderKnop = false } = {}) {
     this.spel = spel; this.code = code; this.botTempo = botTempo; const w = (this.wortel = wortel); w.classList.add('tv');
-    const cv = el('canvas'); this.laag = el('div', { class: 'laag' }); w.append(cv, this.laag);
+    this.log = new Logboek(spel); const cv = el('canvas'); this.laag = el('div', { class: 'laag' }); w.append(cv, this.laag);
     const mk = (c, ...k) => { const e = el('div', { class: c }, ...k); this.laag.append(e); return e; };
     this.labels = mk('labels'); this.titelEl = mk('titel', el('b'), el('span')); this.onderEl = mk('onder'); this.klokEl = mk('klok', el('b'), el('span')); this.kaartEl = mk('kaart'); this.toestelEl = mk('toestel'); this.lobbyEl = mk('lobby'); this.eindEl = mk('eind'); this.verslagEl = mk('blader'); this.verbEl = mk('verbinding');
-    this.geluid = new Geluid(); this.verteller = new Verteller(this.geluid); this.wereld = new Wereld(cv, { kwaliteit: this.keuzeKwaliteit() }); this.regie = new Regie(this.wereld, this, this.geluid);
+    this.geluid = new Geluid(); this.verteller = new Verteller(this.geluid); this.verteller.bij = (n, mis) => this.log.schrijf({ k: 'stem', n, mis }); this.wereld = new Wereld(cv, { kwaliteit: this.keuzeKwaliteit() }); this.regie = new Regie(this.wereld, this, this.geluid);
     this.knopGeluid = el('button', { onclick: () => { this.geluid.zetAan(!this.geluid.aan); if (!this.geluid.aan) this.verteller.stil(); this.knopGeluid.textContent = this.geluid.aan ? 'Geluid uit' : 'Geluid aan'; } }, 'Geluid uit');
+    this.knopLog = el('button', { onclick: () => deel(JSON.stringify(Logboek.alle().map((l) => JSON.parse(Logboek.tekst(l)))), bestandsnaam(Date.now()).replace('potje', 'laatste-potjes'), false) }, 'Laatste potjes bewaren');
     this.knopStop = el('button', { class: 'stop', onclick: () => this.vraagStop() }, 'Stoppen');
-    w.append(el('div', { class: 'tvknoppen' }, this.knopGeluid, el('button', { onclick: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()?.catch(() => {})) }, 'Volledig scherm'), this.knopStop));
+    w.append(el('div', { class: 'tvknoppen' }, this.knopGeluid, el('button', { onclick: () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.()?.catch(() => {})) }, 'Volledig scherm'), this.knopLog, this.knopStop));
     w.addEventListener('pointermove', () => { w.classList.add('muis'); clearTimeout(this.mt); this.mt = setTimeout(() => w.classList.remove('muis'), 2500); });
     if (adres) { const q = qrcode(0, 'M'); q.addData(adres); q.make(); this.qr = q.createSvgTag({ cellSize: 4, margin: 10, scalable: true }).replace(/fill="white"/, 'fill="#f8ebcb"').replace(/fill="black"/, 'fill="#0b1233"'); this.adres = adres.replace(/^https?:\/\//, '').replace(/#.*/, '').replace(/\/$/, ''); }
+    this.log.extra.scherm = () => ({ b: this.wereld.w, h: this.wereld.h, kw: this.wereld.kw, ua: navigator.userAgent.slice(0, 160) });
     new ResizeObserver(() => this.maat()).observe(w); this.maat(); this.t = performance.now(); this.lage = 0; this.beelden = 0;
     if (!zonderKnop) { const g = el('div', { class: 'gordijn' }, el('div', {}, el('h1', {}, 'De Wolven van Huilenbeek'), el('button', { class: 'knop', onclick: () => { this.geluid.start(); g.classList.add('weg'); setTimeout(() => g.remove(), 1100); if (this.wortel.classList.contains('groot')) document.documentElement.requestFullscreen?.()?.catch(() => {}); } }, 'Open het dorp'), el('p', {}, 'Zet het geluid van de tv aan.'))); w.append(g); }
     // Bladeren door het verslag kan ook met de pijltjes.
@@ -40,11 +43,11 @@ export class Tv {
   beeld(vast) {
     const nu = performance.now(), dt = vast ?? Math.min(window.__maxdt || 0.06, ((nu - this.t) / 1000) * (window.__snel || 1)), echt = nu - this.t; this.t = nu; this.tempo = (this.tempo || 1) + ((FILMS.includes(this.st.fase.naam) ? VLOT : 1) - (this.tempo || 1)) * Math.min(1, dt * 2); this.wereld.stap(dt * this.tempo); if (!window.__blind) this.wereld.teken(); this.zetLabels(); this.zetPlaat(); this.zetKlok();
     // Trage tv of laptop: automatisch een stapje minder mooi.
-    if (!vast && !document.hidden) { this.beelden++; if (echt > 40) this.lage++; if (this.beelden === 150) { if (this.lage > 75 && this.wereld.kw > 0) { this.wereld.zetKwaliteit(this.wereld.kw - 1); try { localStorage.setItem('hb-beeld', this.wereld.kw); } catch {} } this.beelden = this.lage = 0; } }
+    if (!vast && !document.hidden) { this.log.beeld(echt); this.beelden++; if (echt > 40) this.lage++; if (this.beelden === 150) { if (this.lage > 75 && this.wereld.kw > 0) { this.wereld.zetKwaliteit(this.wereld.kw - 1); this.log.schrijf({ k: 'kwaliteit', kw: this.wereld.kw }); try { localStorage.setItem('hb-beeld', this.wereld.kw); } catch {} } this.beelden = this.lage = 0; } }
   }
   vernieuw() {
     const st = (this.st = this.spel.openbaar()), f = st.fase; if (this.aantal != null && st.spelers.length > this.aantal && f.naam === 'lobby') this.geluid.speel('erbij'); this.aantal = st.spelers.length; this.regie.update(st); this.lobby(st); this.eind(st);
-    this.knopStop.textContent = f.naam === 'lobby' ? 'Dorp leegmaken' : 'Stoppen'; this.knopStop.hidden = f.naam === 'einde' || (f.naam === 'lobby' && !st.spelers.length); if (this.stopEl && (f.naam === 'einde' || f.naam === 'lobby') && f.id !== this.sf) this.stopEl.remove(); this.sf = f.id;
+    this.knopLog.hidden = !['lobby', 'einde'].includes(f.naam) || !potjes().length; this.knopStop.textContent = f.naam === 'lobby' ? 'Dorp leegmaken' : 'Stoppen'; this.knopStop.hidden = f.naam === 'einde' || (f.naam === 'lobby' && !st.spelers.length); if (this.stopEl && (f.naam === 'einde' || f.naam === 'lobby') && f.id !== this.sf) this.stopEl.remove(); this.sf = f.id;
     this.klokEl.classList.toggle('aan', ['rollen', 'verkiezing', 'koppel', 'opvolger', 'kies', 'brouw', 'brief', 'dag', 'stem'].includes(f.naam)); const l = st.spelers.filter((p) => p.leeft).length; this.klokEl.children[1].textContent = f.naam === 'dag' ? `${st.klaar.length} van ${l} willen stemmen` : f.naam === 'koppel' ? `${st.klaar.length} van ${l} hebben gekozen` : ['kies', 'brouw'].includes(f.naam) ? `${st.klaar.filter((x) => st.spelers.find((p) => p.id === x)?.leeft).length} van ${l} zijn klaar` : ['stem', 'verkiezing'].includes(f.naam) ? `${st.klaar.filter((x) => st.spelers.find((p) => p.id === x)?.leeft).length} van ${l} hebben gestemd` : '';
     try { if (!this.code) return; localStorage.setItem('hb-spel', JSON.stringify({ code: this.code, t: Date.now(), s: this.spel.s })); } catch {}
   }
@@ -96,10 +99,10 @@ export class Tv {
   eind(st) {
     const aan = st.fase.naam === 'einde', blad = (aan && st.fase.data.blad) ?? null; if (blad !== this.bl) {
       this.bl = blad; const v = blad && blad !== 'stem' ? st.verslag.find((x) => x.ronde === blad) : null; this.nachtV = v; this.plaatOp = null; this.eindEl.classList.toggle('stil', !!v);
-      this.verslagEl.classList.toggle('aan', !!blad); this.verslagEl.classList.toggle('dorpbeeld', !!v); this.verslagEl.replaceChildren(...(blad ? [verslag(st, blad, (x) => this.spel.zetBlad(x), true)] : [])); this.regie.verslag(v ? new Set(st.spelers.map((p) => plekVan(v, p.id))) : null);
+      this.verslagEl.classList.toggle('aan', !!blad); this.verslagEl.classList.toggle('dorpbeeld', !!v); this.verslagEl.replaceChildren(...(blad ? [verslag(st, blad, (x) => this.spel.zetBlad(x), true)] : [])); this.regie.verslag(v ? new Set(st.spelers.filter((p) => v.doen[p.id] && !v.doen[p.id].geest).map((p) => plekVan(v, p.id))) : null, v?.raaf);
     }
     if (aan === this.ea) return; this.ea = aan; this.eindEl.classList.remove('aan'); if (!aan) return; const d = st.fase.data;
-    this.eindEl.replaceChildren(el('h1', {}, KANT[d.kant]), el('div', {}, el('div', { class: 'rij', style: `--n:${st.spelers.length}` }, st.spelers.map((p) => el('div', { class: d.winnaars.includes(p.id) ? null : 'uit', k: p.kleur }, el('div', { class: 'pf' }, el('img', { src: `img/rol-${p.rol}.webp`, alt: '' })), el('b', {}, p.naam), el('span', {}, ROLES[p.rol].naam)))), el('div', { class: 'weer' }, el('button', { class: 'knop', onclick: () => this.spel.zetBlad(st.verslag[0]?.ronde ?? 'stem') }, 'Bekijk nachten, stemmen en prijzen'), this.knoppenOpnieuw().map((k) => (k.classList.add('stil'), k)))));
+    this.eindEl.replaceChildren(el('h1', {}, KANT[d.kant]), el('div', {}, el('div', { class: 'rij', style: `--n:${st.spelers.length}` }, st.spelers.map((p) => el('div', { class: d.winnaars.includes(p.id) ? null : 'uit', k: p.kleur }, el('div', { class: 'pf' }, el('img', { src: `img/rol-${p.rol}.webp`, alt: '' })), el('b', {}, p.naam), el('span', {}, ROLES[p.rol].naam)))), el('div', { class: 'weer' }, el('button', { class: 'knop', onclick: () => this.spel.zetBlad(st.verslag[0]?.ronde ?? 'stem') }, 'Bekijk nachten, stemmen en prijzen'), el('button', { class: 'knop stil', onclick: () => { const t = this.log.nu1(); if (t) deel(t, bestandsnaam(this.log.l.begin), false); } }, 'Bewaar dit potje'), this.knoppenOpnieuw().map((k) => (k.classList.add('stil'), k)))));
     this.zeg(KANT[d.kant]); setTimeout(() => this.ea && this.eindEl.classList.add('aan'), 1800);
   }
   // Zet de tekstjes van een nacht bij de huizen: de achterste rij erboven, de voorste rij eronder, zonder overlap.

@@ -4,6 +4,7 @@ import { ROLES, SPECIALS, KLEUREN, KLEURNAAM, DENKTIJDEN, PRAATTIJDEN } from './
 import { zin, waar } from './notities.js';
 import { Nachtfilm, warm } from './nachtfilm.js';
 import { verslag } from './verslag.js';
+import { deel, bestandsnaam } from './logboek.js';
 
 export function el(tag, o = {}, ...k) {
   const e = document.createElement(tag);
@@ -253,13 +254,18 @@ export class Telefoon {
     const n = b.burgemeester === ik.id && [...(ik.notities || [])].reverse().find((x) => x.k === 'brief'); if (!n) return null; const p = this.p(n.wie), op = n.op && n.op !== '-' ? this.p(n.op) : null;
     return el('main', {}, el('div', {}, el('h2', {}, 'Eén stem van gisteren'), el('p', { class: 'uitleg', style: 'margin-top:8px' }, 'Alleen jij ziet dit. Wat je ermee doet, bepaal je zelf. Tik op Gezien, dan begint het praten.')), this.vasthoud('button', { class: 'geheim' }, el('b', {}, 'Houd vast om het briefje te lezen'), (aan) => { this.w.querySelector('.boek')?.remove(); if (aan) { this.briefGezien = b.fase.id; const g = this.w.querySelector('[data-gezien]'); if (g) g.disabled = false; } if (aan) this.w.append(el('div', { class: 'blad boek' }, el('h2', {}, 'Het stembriefje'), el('div', { class: 'stembrief' }, el('span', { k: p.kleur }, pop(p), el('b', {}, p.naam)), el('em', {}, n.op === null ? 'heeft niet gestemd' : op ? 'stemde op' : 'stemde op niemand'), op ? el('span', { k: op.kleur }, pop(op), el('b', {}, op.id === ik.id ? 'jou' : op.naam)) : null), n.op === null ? el('p', {}, `${p.naam} was de nacht ervoor dus op bezoek of verstopt.`) : null)); }), el('p', { class: 'staat' }, 'Je vindt het later terug bij je notities.'));
   }
+  zetLog(t) { this.logTekst = t; this.teken(); }
   f_einde(b, ik) {
     const won = b.fase.data.winnaars.includes(ik.id), t = { dorp: 'Het dorp is veilig', wolven: 'De wolven winnen', }[b.fase.data.kant];
     // De spelleider bladert ook op de tv mee.
     const naar = (blad) => { this.verslagBlad = blad; if (b.leider === ik.id) this.stuur({ soort: 'leider', wat: 'blad', blad }); this.teken(); scrollTo?.(0, 0); };
     if (this.verslagBlad != null) return el('main', {}, verslag(b, this.verslagBlad, naar));
     const alles = el('button', { class: 'knop stil', onclick: () => naar(b.verslag?.[0]?.ronde ?? 'stem') }, 'Bekijk nachten, stemmen en prijzen');
-    return el('main', {}, el('div', {}, el('h2', {}, won ? 'Je hebt gewonnen!' : 'Je hebt verloren'), el('p', { style: 'margin-top:8px' }, t + '.')), el('ul', { class: 'lijst' }, b.spelers.map((p) => el('li', { k: p.kleur }, pop(p), el('span', {}, p.naam), el('small', {}, ROLES[p.rol]?.naam || '')))), alles, b.leider === ik.id ? el('div', { class: 'voet' }, el('button', { class: 'knop', onclick: () => this.stuur({ soort: 'leider', wat: 'opnieuw' }) }, 'Nog een potje')) : el('p', { class: 'staat' }, `${this.p(b.leider)?.naam || 'De spelleider'} zet het volgende potje klaar.`));
+    // De spelleider haalt het logboek vast op, zodat bewaren straks met één tik kan.
+    const leider = b.leider === ik.id; if (this.logVan !== b.fase.id) { this.logVan = b.fase.id; this.logTekst = null; this.logVraag = 0; }
+    if (leider && !this.logTekst && Date.now() - this.logVraag > 9000) { this.logVraag = Date.now(); this.stuur({ soort: 'logboek' }); setTimeout(() => !this.logTekst && this.st?.fase.id === this.logVan && this.teken(), 9500); }
+    const bewaar = leider && el('button', { class: 'knop stil', disabled: !this.logTekst, onclick: () => deel(this.logTekst, bestandsnaam(Date.now())) }, this.logTekst ? 'Bewaar dit potje' : 'Logboek ophalen...');
+    return el('main', {}, el('div', {}, el('h2', {}, won ? 'Je hebt gewonnen!' : 'Je hebt verloren'), el('p', { style: 'margin-top:8px' }, t + '.')), el('ul', { class: 'lijst' }, b.spelers.map((p) => el('li', { k: p.kleur }, pop(p), el('span', {}, p.naam), el('small', {}, ROLES[p.rol]?.naam || '')))), alles, b.leider === ik.id ? el('div', { class: 'voet' }, bewaar, el('button', { class: 'knop', onclick: () => this.stuur({ soort: 'leider', wat: 'opnieuw' }) }, 'Nog een potje')) : el('p', { class: 'staat' }, `${this.p(b.leider)?.naam || 'De spelleider'} zet het volgende potje klaar.`));
   }
   menu(b) {
     const dicht = () => { this.menuOpen = false; this.zeker = false; this.teken(); }, f = b.fase.naam;
