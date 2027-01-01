@@ -257,7 +257,7 @@ export function maakNatuur(verboden) {
   g.add(pluk(rng, pb.geometrie(), pl, ['#ffffff'], VERF));
   // minder blad en gras in de lichtere standen
   const kruinen = g.children.filter((m) => m.material === KRUIN);
-  g.userData.dichtheid = (k) => { gm.count = Math.round(gras.length * [0.4, 0.7, 1][k]); kruinen.forEach((m) => { const q = m.geometry, n = q.attributes.position.count, van = q.userData.kern; q.setDrawRange(0, van + Math.round((n - van) / 6 * [0.45, 0.75, 1][k]) * 6); }); };
+  g.userData.dichtheid = (k) => { gm.count = Math.round(gras.length * [0.4, 0.7, 1][k]); kruinen.forEach((m) => { m.castShadow = k > 0; const q = m.geometry, n = q.attributes.position.count, van = q.userData.kern; q.setDrawRange(0, van + Math.round((n - van) / 6 * [0.45, 0.75, 1][k]) * 6); }); };
   return g;
 }
 // Losse grote boom voor het plein.
