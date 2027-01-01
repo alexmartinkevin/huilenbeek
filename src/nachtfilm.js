@@ -9,7 +9,7 @@ const STIL = ['licht', 'slot'];
 export function scene({ notities: N, ik, geest, roedel = 1 }) {
   const heb = (k) => N.find((n) => n.k === k), mij = ik.id, erbij = heb('erbij'), leeg = heb('leeg'), weg = heb('weg'), langs = heb('langs'), wolf = !!heb('wolfin'), jacht = heb('jacht');
   if (geest) return erbij || leeg ? { beeld: 'kijk', huis: erbij?.plek ?? leeg.wie, bij: erbij?.wie || [], ontmaskerd: heb('ontmaskerd')?.wie || [], geest: true, donker: !erbij } : { beeld: 'maan', huis: mij };
-  if (jacht) return jacht.hoe === 'slot' ? { beeld: 'dicht', huis: jacht.plek } : { beeld: 'kijk', huis: jacht.plek, bij: jacht.er || [], wolven: Math.min(3, roedel), donker: jacht.hoe === 'leeg' };
+  if (jacht) return jacht.hoe === 'slot' ? { beeld: 'dicht', huis: jacht.plek } : { beeld: 'kijk', huis: jacht.plek, bij: jacht.er || [], wolven: Math.min(3, jacht.jagers ?? roedel), donker: jacht.hoe === 'leeg' };
   if (heb('ster')) return { beeld: 'sterren', wie: heb('ster').wie, rol: heb('ster').rol };
   // Op bezoek: je staat er zelf bij, net als thuis.
   if (erbij || leeg || (weg && wolf)) return { beeld: 'kijk', huis: erbij?.plek ?? (leeg || weg).wie, bij: [mij, ...(erbij?.wie || [])], wolf, donker: !erbij };

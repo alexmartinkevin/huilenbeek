@@ -8,6 +8,7 @@ import { lerp, klem, uit } from './util.js';
 import { ROLES } from '../roles.js';
 import { waar } from '../notities.js';
 import { nachtscenes } from './nachtscenes.js';
+import { BOL } from './bollen.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const POORT_Z = beekZ(PAD_X) + 8.5;
@@ -96,8 +97,8 @@ export class Regie {
     this.g.muziek('stil'); this.g.speel('trom'); W.extra.color.set('#ffc98a'); W.extra.position.set(2.5, 5.5, PODIUM_Z + 5); W.extra.intensity = 9; s.shot({ p: [0.8, 5, 21.5], l: [0, 3, 0], f: 39 }, 2.4); this.ui.titel(d.eerste ? 'Het dorp heeft gekozen' : d.lot ? 'Er is geen opvolger gekozen' : `${this.naam(d.oud)} heeft gekozen`, '', 2.6); await s.wacht(1.8);
     // Bij de verkiezing door het dorp worden eerst alle stemmen geteld.
     if (Object.keys(d.tel || {}).length) { this.ui.leeg(); await this.telStemmen(s, d.tel); await s.wacht(0.6); W.bollen.laatLos((b) => b.id !== d.wie); this.ui.titel(d.lot ? 'Het stond gelijk' : `${naam} kreeg de meeste stemmen`, d.lot ? `Het lot kiest ${naam}.` : '', 2.8); this.g.speel('goed'); await s.wacht(1.8); }
-    // lichtbollen dalen neer om degene die het is geworden
-    const geteld = Object.keys(d.tel || {}).length > 0, P = q.pop.g.position.clone(); W.kijkNaar(d.wie); s.shot({ p: [P.x * 1.1, 3.9, P.z + 9.4], l: [P.x, 2.3, P.z], f: 40 }, 1.9); for (let i = geteld ? d.tel[d.wie] : 0; i < 6; i++) { W.bollen.daal(d.wie, () => q.pop.g.position, i, 6, 1.5); await s.wacht(0.16); } this.g.speel('keus'); await s.wacht(1.2);
+    // De bollen boven de winnaar zijn precies de stemmen die diegene kreeg. Er komen er geen bij.
+    const geteld = Object.keys(d.tel || {}).length > 0, P = q.pop.g.position.clone(); W.kijkNaar(d.wie); { const h = Math.max(3.4, BOL.hoog(d.tel?.[d.wie] || 0) + 0.3); s.shot(W.passend([P.x * 0.012, 0.14, 1], [[P.x - 1.6, P.y - 0.9, P.z], [P.x + 1.6, P.y - 0.9, P.z], [P.x, P.y + h * 1.18, P.z]], 38), 1.9); } await s.wacht(0.6); this.g.speel('keus'); await s.wacht(1.2);
     W.gebaar(d.wie, 'schrik', d.lot ? 1.5 : 1); this.g.speel('goed'); W.fx.knal(P.x, 3.2, P.z, ['#ffd766', q.kleur], 40, 4); if (d.lot && !geteld) this.ui.titel(d.eerste ? 'Het stond gelijk' : 'Het lot beslist', 'Het lot wijst de burgemeester aan.', 2.6); await s.wacht(d.lot ? 1.6 : 0.8);
     // naar het verhoogje, met de lichtbollen eromheen
     this.ui.tellers(null); W.kijkNaar(null); this.g.speel('stappen'); const kant = P.x < 0 ? -1 : 1; s.shot({ p: [kant * 3.4, 3.4, 17], l: [0, 2.3, PODIUM_Z - 1], f: 36 }, 2.6); await s.klaar(W.loop(q, [[P.x, P.z], [kant * 4.4, 2.6], [kant * 3, PODIUM_Z + 2.6], [0, PODIUM_Z + 2.9], [0, PODIUM_Z + 1.6], [0, PODIUM_Z]], 6, 1)); await W.draai(q, 0, 0.35);
@@ -224,7 +225,10 @@ export class Regie {
   // Laat de stemmen neerdalen en telt ze achter elke naam. Wie op wie stemde, blijft geheim.
   async telStemmen(s, stemmen) {
     const W = this.w, L = Object.entries(stemmen).filter(([id]) => this.q(id)).sort((a, b) => this.q(a[0]).pop.g.position.x - this.q(b[0]).pop.g.position.x), max = Math.max(0, ...L.map(([, n]) => n)), tot = L.reduce((a, [, n]) => a + n, 0), stap = klem(7.5 / (tot || 1), 0.42, 0.85), tel = {};
-    this.ui.leeg(); s.shot({ p: [0.4, 4.4, 15.6], l: [0, 2.5, -3], f: 38 }, 1.6);
+    this.ui.leeg(); BOL.smal = this.levend().length > 8; this.ui.tellers({}); // de namen staan tijdens het tellen onder de voeten
+    // De camera gaat precies zo ver naar achteren dat iedereen in beeld staat, met alle stemmen erboven.
+    const P = []; for (const q of W.poppen.values()) if (q.pop.g.visible) { const p = q.pop.g.position, h = Math.max(3.3, BOL.hoog(stemmen[q.id] || 0) + 0.1), b = q.buiten && stemmen[q.id] ? 1.15 : 0.9; P.push([p.x - b, p.y - 0.7, p.z], [p.x + b, p.y - 0.7, p.z], [p.x - b, p.y + h, p.z], [p.x + b, p.y + h, p.z]); }
+    s.shot(W.passend([0.02, 0.17, 1], P, 36), 1.6);
     for (let k = 0; k < max; k++) for (const [id, n] of L) if (k < n) { const T = this.q(id).pop.g.position; W.bollen.daal(id, () => T, k, n); W.wacht(1).then(() => { if (!s.nu()) return; tel[id] = k + 1; this.ui.tellers({ ...tel }); this.g.speel('keus'); }); await s.wacht(stap); }
     await s.wacht(tot ? 1.9 : 0.4);
   }
@@ -264,7 +268,7 @@ export class Regie {
     const W = this.w, win = d.winnaars.map((id) => this.q(id)).filter(Boolean); W.allesBinnen();
     const kring = (l) => l.forEach((q, i) => { q.pop.g.visible = true; q.buiten = true; W.zetPop(q, ...W.kringPlek(i, l.length)); });
     if (d.kant === 'dorp') { W.naarTijd('schemer', 5); this.ramen(1); this.g.muziek('feest'); kring(win); s.shot({ p: [0, 7, 34], l: [0, 8.5, -8], f: 42 }, 5); const K = ['#ff6a5a', '#ffd766', '#7fd0ff', '#b98cf0', '#8df08a', '#ff9ac0']; for (let i = 0; s.nu(); i++) { win.forEach((q, j) => W.gebaar(q.id, (i + j) % 4 ? 'juich' : null)); if (i < 60 || i % 3 === 0) this.vuurpijl((Math.random() - 0.5) * 44, 17 + Math.random() * 8, -14 - Math.random() * 18, K[i % 6], i % 4 === 0); await s.wacht(0.75 + Math.random() * 0.4); if (i === 8) s.shot({ p: [-4, 11, 46], l: [0, 9.5, -8], f: 40 }, 20); } }
-    if (d.kant === 'wolven') { W.naarTijd('rood', 4); s.tween(4, (k) => (W.scherm.bloed = k * 0.8)); this.g.muziek('wolven'); for (const q of W.poppen.values()) q.huis.zetLicht(0); W.zetLampen(0.2); W.vuurdoel = 0.5; W.extra.color.set('#ffb09a'); W.extra.position.set(1, 5, 13); W.extra.intensity = 26; W.wolven.forEach((w, i) => { const [x, z, a] = [[-3.4, 3, 0.7], [3.6, 2.6, -0.7], [-5.6, -1.2, 1.2], [5.6, -1.6, -1.2]][i] || [0, 0, 0]; w.g.visible = i < Math.min(4, Math.max(2, win.length)); w.g.position.set(x, W.grond(x, z), z); w.g.rotation.y = a * 0.4; w.zetZit(1); }); s.shot({ p: [0, 2.8, 13.5], l: [0, 3.4, -6], f: 46 }, 6); for (let i = 0; s.nu(); i++) { await s.wacht(1.6); this.g.speel('huil'); W.wolven[i % 4].zetHuil(1); W.wolven[(i + 1) % 4].zetHuil(1); await s.wacht(4); W.wolven.forEach((w) => w.zetHuil(0)); await s.wacht(4); if (i === 1) s.shot({ p: [-9, 7, 34], l: [0, 6, -8], f: 38 }, 20); } }
+    if (d.kant === 'wolven') { W.naarTijd('rood', 4); s.tween(4, (k) => (W.scherm.bloed = k * 0.8)); this.g.muziek('wolven'); for (const q of W.poppen.values()) q.huis.zetLicht(0); W.zetLampen(0.2); W.vuurdoel = 0.5; W.extra.color.set('#ffb09a'); W.extra.position.set(1, 5, 13); W.extra.intensity = 26; const aantal = Math.min(W.wolven.length, this.st.spelers.filter((p) => p.rol === 'wolf').length || win.length || 1); W.wolven.slice(0, aantal).forEach((w, i) => { const [x, z, a] = (aantal === 1 ? [[2.1, 3.8, -0.5]] : [[-2.3, 3.9, 0.6], [2.5, 3.6, -0.6], [-5.3, 2.2, 1], [5.5, 1.9, -1], [-7.9, -0.6, 1.3], [7.9, -1, -1.3]])[i]; w.g.visible = i < aantal; w.g.position.set(x, W.grond(x, z), z); w.g.rotation.y = a * 0.4; w.zetZit(1); }); s.shot({ p: [0, 2.8, 13.5], l: [0, 3.4, -6], f: 46 }, 6); for (let i = 0; s.nu(); i++) { await s.wacht(1.6); this.g.speel('huil'); W.wolven[i % aantal].zetHuil(1); W.wolven[(i + 1) % aantal].zetHuil(1); await s.wacht(4); W.wolven.forEach((w) => w.zetHuil(0)); await s.wacht(4); if (i === 1) s.shot({ p: [-9, 7, 34], l: [0, 6, -8], f: 38 }, 20); } }
   }
   // Maar één op de vier vuurpijlen hoor je, zacht.
   vuurpijl(x, y, z, kl, hoor) { const W = this.w; W.tween(0.9, (k) => W.fx.licht({ x: x + Math.sin(k * 20) * 0.1, y: 2 + (y - 2) * k, z, kleur: '#ffd9a0', maat: 0.5, maat2: 0.05, leven: 0.5, helder: 1.6 }), uit).then(() => { if (hoor) this.g.speel('knal'); W.fx.knal(x, y, z, [kl, kl, kl, '#ffe0a0'], 150, 12, { leven: 2.2, maat: 0.95, maat2: 0.18, rem: 1.5, zw: 2.4, helder: 1.1 }); for (let i = 0; i < 40; i++) { const a = Math.random() * 6.28, b = Math.acos(2 * Math.random() - 1); W.wacht(0.25 + Math.random() * 0.5).then(() => W.fx.licht({ x: x + Math.sin(b) * Math.cos(a) * 4.6, y: y + Math.cos(b) * 4.6 - 0.6, z: z + Math.sin(b) * Math.sin(a) * 4.6, vy: -1.2, kleur: '#fff0c8', maat: 0.8, maat2: 0.1, leven: 0.7 + Math.random(), helder: 2 })); } W.fx.licht({ x, y, z, kleur: kl, maat: 13, maat2: 4, leven: 0.4, a: 0.22 }); }); }

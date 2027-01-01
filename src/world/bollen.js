@@ -2,20 +2,23 @@
 import * as THREE from 'three';
 import { gloedSprite, klem, inUit } from './util.js';
 
-// Elke bol is één stem. Hij zakt rustig uit de lucht en blijft in een kring om die persoon zweven.
+// Elke bol is één stem. Hij zakt rustig uit de lucht en krijgt een vaste plek in nette rijtjes boven het hoofd.
+// Zo staat er nooit een bol achter iemand en kun je ze op de tv precies natellen.
+export const BOL = { af: 0.5, laag: 2.95, smal: false, breed: (n) => (BOL.smal ? Math.min(2, n) : n <= 3 ? n : n === 4 ? 2 : 3), hoog: (n) => (n ? BOL.laag + (Math.ceil(n / BOL.breed(n)) - 1) * BOL.af + 0.3 : 0) };
 export class Bollen {
-  constructor(scene) { this.scene = scene; this.nu = []; this.l = []; this.t = 0; this.vorm = new THREE.SphereGeometry(0.23, 20, 14); this.kern = new THREE.ShaderMaterial({ fog: false, vertexShader: 'varying vec3 n,v; void main(){ n=normalMatrix*normal; vec4 q=modelViewMatrix*vec4(position,1.); v=-q.xyz; gl_Position=projectionMatrix*q; }', fragmentShader: 'varying vec3 n,v; void main(){ float r=1.-max(dot(normalize(n),normalize(v)),0.); vec3 c=mix(vec3(1.25,1.12,.62),vec3(1.05,.6,.05),smoothstep(.12,.6,r)); c=mix(c,vec3(.8,.27,.01),smoothstep(.62,.95,r)); gl_FragColor=vec4(c,1.); }' }); }
+  constructor(scene) { this.scene = scene; this.nu = []; this.l = []; this.t = 0; this.vorm = new THREE.SphereGeometry(0.23, 20, 14); this.kern = new THREE.ShaderMaterial({ fog: false, vertexShader: 'varying vec3 n,v; void main(){ n=normalMatrix*normal; vec4 q=modelViewMatrix*vec4(position,1.); v=-q.xyz; gl_Position=projectionMatrix*q; }', fragmentShader: 'varying vec3 n,v; void main(){ float r=1.-max(dot(normalize(n),normalize(v)),0.); vec3 c=mix(vec3(1.3,.98,.38),vec3(1.,.5,.03),smoothstep(.1,.5,r)); c=mix(c,vec3(.62,.16,.0),smoothstep(.5,.85,r)); gl_FragColor=vec4(c,1.); }' }); }
   // `wie` geeft de plek van de persoon, `i` de hoeveelste bol het is en `n` hoeveel het er in totaal worden.
   daal(id, wie, i, n, duur = 1.3) {
-    let q = this.l[this.nu.length]; if (!q) { const g = new THREE.Group(), h = gloedSprite('#ffb63a', 1.5, 0.8), r = new THREE.Sprite(new THREE.SpriteMaterial({ map: h.material.map, color: '#ff9d1e', transparent: true, depthWrite: false, opacity: 1 })); r.scale.setScalar(1.15); g.add(r, new THREE.Mesh(this.vorm, this.kern), h); q = { g }; this.l.push(q); this.scene.add(g); }
-    Object.assign(q, { id, wie, a: (i / Math.max(n, 5)) * 6.283 + 0.5, laag: 1.05 + (i % 3) * 0.42, b: this.t, d: duur, los: 0 }); q.g.visible = true; this.nu.push(q); return q;
+    let q = this.l[this.nu.length]; if (!q) { const g = new THREE.Group(), h = gloedSprite('#ff9a2a', 1.1, 0.35), r = new THREE.Sprite(new THREE.SpriteMaterial({ map: h.material.map, color: '#e8760c', transparent: true, depthWrite: false, opacity: 0.8 })); r.scale.setScalar(1.15); g.add(r, new THREE.Mesh(this.vorm, this.kern), h); q = { g }; this.l.push(q); this.scene.add(g); }
+    const br = BOL.breed(n), rij = Math.floor(i / br), vol = Math.min(br, n - rij * br);
+    Object.assign(q, { id, wie, a: i * 1.7, dx: (i % br - (vol - 1) / 2) * BOL.af, laag: BOL.laag + rij * BOL.af, b: this.t, d: duur, los: 0 }); q.g.visible = true; this.nu.push(q); return q;
   }
   laatLos(welke = () => true) { for (const q of this.nu) if (!q.los && welke(q)) q.los = this.t; }
   weg() { for (const q of this.l) q.g.visible = false; this.nu = []; }
   tik(t) {
     this.t = t; for (const q of this.nu) {
-      const p = q.wie(), u = klem((t - q.b) / q.d), e = 1 - (1 - u) ** 3, a = q.a + t * 0.35, r = 0.95 - 0.25 * (1 - e), los = q.los ? klem((t - q.los) / 1.6) : 0;
-      q.g.position.set(p.x + Math.sin(a) * r, p.y + q.laag + (1 - e) * 6.5 + Math.sin(t * 1.4 + q.a * 3) * 0.05 + los * 3, p.z + Math.cos(a) * r); q.g.scale.setScalar(Math.max(0.001, klem(u * 5) * (1 - los))); q.g.visible = los < 1;
+      const p = q.wie(), u = klem((t - q.b) / q.d), e = 1 - (1 - u) ** 3, los = q.los ? klem((t - q.los) / 1.6) : 0;
+      q.g.position.set(p.x + q.dx, p.y + q.laag + (1 - e) * 6.5 + Math.sin(t * 1.4 + q.a) * 0.035 + los * 3, p.z + 0.1); q.g.scale.setScalar(Math.max(0.001, klem(u * 5) * (1 - los))); q.g.visible = los < 1;
     }
   }
 }

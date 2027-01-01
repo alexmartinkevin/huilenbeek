@@ -119,14 +119,63 @@ export function verf(o = {}) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGloed; uniform float uLicht; uniform vec3 uRand;' + (o.plek ? 'varying vec3 vPlek;' + o.plekkop : ''))
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + (o.plek || ''))
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        totalEmissiveRadiance += diffuseColor.rgb * vGloed * uLicht;
+        ${o.na || ''}
+        totalEmissiveRadiance += diffuseColor.rgb * max(vGloed, 0.0) * uLicht;
         float rand = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
         totalEmissiveRadiance += uRand * rand * (0.35 + diffuseColor.rgb) * clamp(normal.y * 0.6 + 0.6, 0.0, 1.0);`);
   };
-  m.customProgramCacheKey = () => 'verf' + (o.platlicht ? 'p' : '') + (o.wind || '') + (o.kop || '') + (o.plek || '');
+  m.customProgramCacheKey = () => 'verf' + (o.platlicht ? 'p' : '') + (o.wind || '') + (o.kop || '') + (o.plek || '') + (o.na || '');
   return m;
 }
 export const VERF = verf();
+
+// Verf voor gebouwen en het plein. Een negatieve `gloed` zegt van welk materiaal een vlak is; het patroon wordt
+// in de shader getekend, dus het kost geen extra vormen. Ver weg vervaagt het vanzelf, zodat niets gaat flikkeren.
+export const STEEN = -1, PAN = -2, PLANK = -3, KEI = -4, BLOK = -5, PLEISTER = -6;
+export const BOUWVERF = verf({
+  kop: 'varying vec3 vNo;', wind: 'vNo = normal;',
+  plekkop: `varying vec3 vNo; float bultH = 0.0;
+  float hs(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+  float rs(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hs(i), hs(i + vec2(1, 0)), f.x), mix(hs(i + vec2(0, 1)), hs(i + vec2(1, 1)), f.x), f.y); }
+  // voeg: 0 in de voeg, 1 op de steen
+  float vg(vec2 f, vec2 m, vec2 z){ vec2 d = min(f, 1. - f) * m; return smoothstep(0., z.x, d.x) * smoothstep(0., z.y, d.y); }
+  vec3 bouw(vec3 c, float code, vec3 P, vec3 N){
+    vec3 a = abs(N); vec2 q = vec2(a.x > a.z ? P.z : P.x, P.y); float w = rs(q * 1.3) * .6 + rs(q * 4.1) * .4;
+    if (code > -1.5 || (code < -4.5 && code > -5.5)) { // baksteen of grote blokken
+      if (a.y > .7) return c;
+      vec2 m = code > -1.5 ? vec2(.4, .15) : vec2(.95, .46); float r = floor(q.y / m.y); vec2 g = vec2(q.x / m.x + mod(r, 2.) * .5, q.y / m.y); float vaag = 1. - smoothstep(.3, .85, fwidth(g.y)); vec2 id = vec2(floor(g.x), r);
+      float s = vg(fract(g), m, vec2(.028)); bultH = s * .012 * vaag; float t = hs(id + 7.);
+      c *= 1. + (t - .5) * mix(.05, code > -1.5 ? .17 : .22, vaag); c = mix(c * (code > -1.5 ? 1.1 : .72), c, mix(1., s, vaag * .75));
+      c = mix(c, c * vec3(1.08, .93, .86), step(.82, hs(id)) * .5 * vaag);
+    } else if (code > -2.5) { // dakpannen, rij over rij
+      float l = P.y / max(.25, sqrt(1. - N.y * N.y)); vec2 m = vec2(.3, .27); float r = floor(l / m.y); vec2 g = vec2((a.x > a.z ? P.z : P.x) / m.x + mod(r, 2.) * .5, l / m.y), f = fract(g); float vaag = 1. - smoothstep(.3, .85, fwidth(g.y));
+      float rond = .16 * pow(abs(f.x - .5) * 2., 2.), y = f.y - rond; if (y < 0.) { r -= 1.; y += 1.; } float t = hs(vec2(floor(g.x), r));
+      bultH = (smoothstep(0., .2, y) * smoothstep(0., .12, 1. - y) + .8 - .8 * pow(abs(f.x - .5) * 2., 3.)) * .011 * vaag;
+      c *= 1. + (t - .5) * .34 * mix(.3, 1., vaag); c *= mix(1., mix(1.16, .74, smoothstep(.1, 1., y)) * mix(.62, 1., smoothstep(0., .09, y)), vaag * .85); c = mix(c, c * vec3(.82, 1., .74), smoothstep(.55, .85, w) * .5);
+    } else if (code > -3.5) { // liggende planken
+      if (a.y > .7) return c;
+      float g = q.y / .29, r = floor(g), f = fract(g), vaag = 1. - smoothstep(.3, .85, fwidth(g)); bultH = smoothstep(0., .2, f) * smoothstep(0., .12, 1. - f) * .012 * vaag;
+      c *= 1. + (hs(vec2(r, floor(q.x / 1.7 + hs(vec2(r, 3.)) * 3.))) - .5) * .12; c *= mix(1., mix(1.05, .93, f) * mix(.7, 1., smoothstep(0., .13, f) * smoothstep(0., .05, 1. - f)) , vaag); c *= 1. + (rs(vec2(q.x * 2.2, q.y * 26.)) - .5) * .1 * vaag;
+    } else if (code > -4.5) { // keien in kringen rond het vuur
+      if (a.y < .5) return c;
+      float R = length(P.xz), A = atan(P.x, P.z) / 6.28318 + .5, b = .47, k = floor(R / b), n = max(6., floor(6.28318 * (k + .5) * b / (.5 + .22 * hs(vec2(k, 1.))))); vec2 g = vec2(A * n + hs(vec2(k, 5.)), R / b), f = fract(g); float wx = 6.28318 * R / n, vaag = 1. - smoothstep(.25, .8, max(fwidth(g.y), fwidth(R * 6.28318 / b) * .0)); vec2 id = vec2(mod(floor(g.x), n), k);
+      vec2 d = min(f, 1. - f) * vec2(wx, b); float ho = length(max(vec2(.13) - d, 0.)), s = smoothstep(.13, .085, ho) * smoothstep(0., .03, min(d.x, d.y)), t = hs(id + 3.), u = hs(id + 11.);
+      bultH = s * .03 * vaag + rs(P.xz * 7.) * .006;
+      vec3 k1 = mix(vec3(.37, .265, .165), vec3(.52, .395, .26), t); k1 = mix(k1, vec3(.36, .32, .29), step(.72, u) * .75);
+      // een ring van rode stenen om het vuur, en verderop een grijze
+      float ro = smoothstep(.06, .0, abs(R - 3.05) - .23);
+      k1 = mix(k1, mix(vec3(.25, .095, .055), vec3(.34, .15, .085), t), ro * .85);
+      float rn = smoothstep(.06, .0, abs(R - 7.05) - .47) ; k1 = mix(k1, mix(vec3(.17, .165, .185), vec3(.25, .24, .255), t), rn * .85);
+      vec3 vo = mix(vec3(.17, .12, .075), vec3(.11, .145, .05), smoothstep(5.5, 9.4, R + rs(P.xz * 1.1) * 2.4) * .85); k1 *= .95 + .12 * rs(P.xz * 3.);
+      c = mix(mix(vo, k1, .82), mix(vo, k1, s), vaag); c *= mix(.72, 1., smoothstep(1.2, 2.6, R));
+    } else { c *= .93 + .14 * w; c = mix(c, c * .86, smoothstep(.72, .95, rs(vec2(q.x * 5., q.y * .5))) * .6); }
+    // onderaan wat vuil en mos, zoals bij oude muren
+    if (code > -3.5 && a.y < .7 && code != -2.) c *= mix(vec3(.74, .76, .66), vec3(1.), smoothstep(-.05, .95, P.y + (w - .5) * .7));
+    return c;
+  }`,
+  plek: 'if (vGloed < -.5) diffuseColor.rgb = bouw(diffuseColor.rgb, floor(vGloed + .5), vPlek, vNo);',
+  na: `if (vGloed < -.5) { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec3 gr = sign(det) * (dFdx(bultH) * r1 + dFdy(bultH) * r2); normal = normalize(abs(det) * normal - gr * .8); }`,
+});
 
 // ---------- SDF naar mesh (surface nets), voor organische dieren ----------
 export const sd = {

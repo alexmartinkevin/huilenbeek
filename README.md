@@ -15,7 +15,7 @@ Niemand hoeft zijn ogen dicht te doen. 's Nachts tikt iedereen op de telefoon. W
 ### Zo verloopt een nacht
 
 1. Iedereen kiest op de telefoon wat hij doet. Dat mag hooguit zo lang duren als de bedenktijd.
-2. **Wat deed jij vannacht?** Iedereen bekijkt op de telefoon wat er gebeurde en tikt op **Gezien**. Ook hiervoor geldt de bedenktijd. In deze stap kiest de kruidenmenger ook of die iemand redt of vergiftigt.
+2. **Wat deed jij vannacht?** Iedereen bekijkt op de telefoon wat er gebeurde en tikt op **Gezien**. Die knop staat er altijd, ook als je het filmpje niet helemaal uitkeek. Daarna volgt een kleine opdracht of keuze, met de knop **Klaar**. Ook hiervoor geldt de bedenktijd. In deze stap kiest de kruidenmenger ook of die iemand redt of vergiftigt.
 3. De tv laat zien hoeveel mensen er op straat waren en of er gejaagd is.
 4. Het wordt ochtend. De burgemeester leest een stem van gisteren, daarna praat het dorp en daarna wordt er gestemd.
 
