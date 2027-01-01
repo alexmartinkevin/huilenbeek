@@ -52,7 +52,7 @@ export function prijzen(st) {
   const beste = (ids, tel) => { const top = Math.max(0, ...ids.map(tel)); return { wie: top ? ids.filter((id) => tel(id) === top) : [], n: top }; };
   const goed = Object.fromEntries(st.spelers.map((p) => [p.id, isWolf(p.id) ? 0 : V.filter((v) => isWolf(v.stem?.[p.id])).length]));
   const D = V.filter((v) => v.stem), over = (id) => D.filter((v) => v.kon.includes(id) && !v.uit.includes(id)).length;
-  // Alleen stemmen die echt meetelden: niet van geesten en niet van wie zich verstopte.
+  // Alleen stemmen die echt meetelden: niet van geesten en niet van wie zich verstopte of op bezoek was.
   const kreeg = (id) => D.reduce((n, v) => n + Object.entries(v.stem).filter(([van, op]) => op === id && v.kon.includes(van) && !v.moe.includes(van)).length, 0);
   const lang = beste(st.spelers.filter((p) => p.rol === 'wolf').map((p) => p.id), over), min = Math.min(...lang.wie.map(kreeg));
   return { goed, speurneus: beste(mens, (id) => goed[id]), geest: beste(mens, (id) => V.filter((v) => isWolf(v.raaf?.[id])).length), leugenaar: { wie: lang.wie.filter((id) => kreeg(id) === min), n: lang.n, kreeg: lang.wie.length ? min : 0 } };
@@ -65,7 +65,7 @@ function stemmen(st) {
     const op = v.stem[p.id], geest = !v.kon.includes(p.id);
     if (!op) return el('td', { class: 'uit' }, geest ? '' : 'niet gestemd');
     const q = op === '-' ? null : P(op), moe = v.moe.includes(p.id);
-    return el('td', { class: q?.rol === 'wolf' && p.rol !== 'wolf' ? 'raak' : geest || moe ? 'moe' : null }, q ? q.naam : 'niemand', geest ? el('small', {}, 'geest') : moe ? el('small', {}, 'verstopt') : null);
+    return el('td', { class: q?.rol === 'wolf' && p.rol !== 'wolf' ? 'raak' : geest || moe ? 'moe' : null }, q ? q.naam : 'niemand', geest ? el('small', {}, 'geest') : moe ? el('small', {}, v.doen?.[p.id]?.wat === 'wakker' ? 'verstopt' : 'op bezoek') : null);
   };
   const prijs = (kop, { wie }, waarom, geen) => el('div', { class: wie.length ? null : 'geen' }, el('h3', {}, kop), wie.length ? el('div', { class: 'winnaars' }, wie.map(P).map((p) => el('span', { k: p.kleur }, pop(p), el('b', {}, p.naam)))) : null, el('p', {}, wie.length ? waarom : geen));
   const L = W.leugenaar, elk = (x) => (x.wie.length > 1 ? 'elk ' : '');
@@ -77,7 +77,7 @@ function stemmen(st) {
     D.length ? el('div', { class: 'tabel' }, el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, 'Stemde op'), D.map((v) => el('th', {}, `Dag ${v.ronde}`)), el('th', {}, 'Goed'))),
       el('tbody', {}, st.spelers.map((p) => el('tr', {}, el('th', { k: p.kleur }, el('span', {}, p.naam), el('small', {}, ROLES[p.rol].naam)), D.map((v) => vak(v, p)), el('td', { class: 'goed' }, p.rol === 'wolf' ? '' : String(W.goed[p.id]))))),
       el('tfoot', {}, el('tr', {}, el('th', {}, 'Weggestemd'), D.map((v) => el('td', {}, v.uit.length ? rij(v.uit.map((x) => P(x)?.naam)) : 'niemand')), el('td', {}))))) : null,
-    el('p', { class: 'vleg' }, 'Rood is een echte wolf. De stem van een geest of van wie zich verstopte, telt alleen voor de beste speurneus.')];
+    el('p', { class: 'vleg' }, 'Rood is een echte wolf. De stem van een geest of van wie op bezoek was of zich verstopte, telt alleen voor de beste speurneus.')];
 }
 
 // `naar(blad)` wisselt van pagina, `naar(null)` sluit het verslag.

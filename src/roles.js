@@ -8,7 +8,7 @@ export const ROLES = {
   dorpeling: {
     naam: 'Dorpeling', kant: 'dorp', kleur: '#d9a441',
     kort: 'Je hebt alleen je gezond verstand.',
-    uitleg: 'Kies elke nacht wat je doet: slapen, op bezoek gaan of je thuis verstoppen. Op bezoek zie je wie er is, maar komen de wolven daar ook, dan sterf je. Slaap je thuis, dan zie je wie er bij jou binnenkomt. Verstoppen mag één keer per spel. Je bent dan veilig en niemand ziet jou. Pas op: de volgende dag telt je stem niet.',
+    uitleg: 'Kies elke nacht wat je doet: slapen, op bezoek gaan of je thuis verstoppen. Op bezoek zie je wie er is, maar komen de wolven daar ook, dan sterf je. Slaap je thuis, dan zie je wie er bij jou binnenkomt. Verstoppen mag één keer per spel. Je bent dan veilig en niemand ziet jou. Pas op: ging je op bezoek of verstopte je je, dan telt je stem de volgende dag niet.',
   },
   sterrenkijker: {
     naam: 'Sterrenkijker', kant: 'dorp', kleur: '#7fa8ff',

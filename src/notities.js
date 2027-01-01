@@ -25,7 +25,8 @@ export function zin(n, naam) {
     case 'ster': return `De sterren tonen het: ${w} is ${ster(n)}.`;
     case 'thuis': return 'Je sliep thuis.';
     case 'wakker': return 'Je zat verstopt in je eigen huis. Je stem telt overdag niet.';
-    case 'brief': return `Stembriefje van dag ${n.ronde}: ${w} ${n.op === null ? 'heeft niet gestemd. Dan zat diegene die nacht verstopt.' : n.op === '-' ? 'stemde op niemand.' : `stemde op ${naam(n.op)}.`}`;
+    case 'moe': return 'Je ging de straat op. Je stem telt overdag niet.';
+    case 'brief': return `Stembriefje van dag ${n.ronde}: ${w} ${n.op === null ? 'heeft niet gestemd. Dan was diegene die nacht op bezoek of verstopt.' : n.op === '-' ? 'stemde op niemand.' : `stemde op ${naam(n.op)}.`}`;
     case 'licht': return `Je beschermde ${w} tegen een wolvenbeet.`;
     case 'slot': return n.zelf ? 'Je deed je eigen deur op slot.' : `Je deed het huis van ${w} op slot.`;
     case 'opslot': return 'Je deur zat op slot. Je bleef thuis.';
@@ -80,7 +81,7 @@ export function verdenk(spel, id) {
     // Een geest ziet precies wie er een wolf is, en dus ook wie niet.
     if (n.k === 'ontmaskerd') n.wie.forEach((x) => plus(x, 20));
     if (n.k === 'weg' || n.k === 'leeg') plus(n.wie, plek ? 0.6 : 0.25);
-    // Wie zich verstopte, ging die nacht niet mee op jacht.
+    // Wie zich verstopte of op bezoek was, ging die nacht niet mee op jacht.
     if (n.k === 'brief' && n.op === null && plek) plus(n.wie, eenling ? -2.5 : -0.9);
     // Wie achter een dichte deur zat, kon die nacht niet mee op jacht.
     if ((n.k === 'dicht' || n.k === 'slot') && !n.zelf) plus(n.wie, plek ? (eenling ? -2.5 : -0.9) : 0.5);

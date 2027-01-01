@@ -33,7 +33,7 @@ Doet de liefdesmaker mee, dan kiest die overdag op het plein een koppel, nog voo
 
 ### Stemmen
 
-Stemmen is anoniem tot het einde van het spel. Dan ziet iedereen in het verslag wie op wie stemde. De tv laat alleen zien hoeveel stemmen iemand kreeg. Je stemt op een ander of op niemand. Bij een gelijke stand blijft iedereen. Wie zich de nacht ervoor verstopte, kan wel tikken, maar die stem telt niet. Dat hoort niemand, behalve de burgemeester als die net dat briefje krijgt. Wie te laat stemt, wordt nooit aan de burgemeester getoond. 'Heeft niet gestemd' betekent dus altijd dat iemand zich verstopte.
+Stemmen is anoniem tot het einde van het spel. Dan ziet iedereen in het verslag wie op wie stemde. De tv laat alleen zien hoeveel stemmen iemand kreeg. Je stemt op een ander of op niemand. Bij een gelijke stand blijft iedereen. Wie de nacht ervoor op bezoek ging of zich verstopte, kan wel tikken, maar die stem telt niet. Dat hoort niemand, behalve de burgemeester als die net dat briefje krijgt. Wie te laat stemt, wordt nooit aan de burgemeester getoond. 'Heeft niet gestemd' betekent dus altijd dat iemand op bezoek was of zich verstopte. Wie voor een dichte deur stond, was ook op pad; wie zelf opgesloten zat niet. Jagen, de sterrentoren, beschermen, een deur op slot doen en bij je geliefde slapen kosten geen stem.
 
 ### De nacht
 
