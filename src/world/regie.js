@@ -21,7 +21,9 @@ export class Regie {
   scene() {
     const id = ++this.n, nu = () => id === this.n, W = this.w, S = (p) => new Promise((r) => p.then((x) => nu() && r(x)));
     return { nu, wacht: (t) => S(W.wacht(t)), tween: (d, f, e) => S(W.tween(d, (k) => nu() && f(k), e)), klaar: (p) => S(p), shot: (...a) => S(W.shot(...a)),
-      async knip(shot, na) { await S(W.zwart(true, 0.32)); na?.(); W.shot(shot, 0); S(W.zwart(false, 0.45)); } };
+      // Pas verder als de verteller is uitgesproken.
+      stilte: () => S((async () => { for (let i = 0; i < 60 && this.ui.praat; i++) await W.wacht(0.2); })()),
+      async knip(shot, na) { await this.stilte(); await S(W.zwart(true, 0.32)); na?.(); W.shot(shot, 0); S(W.zwart(false, 0.45)); } };
   }
   q(id) { return this.w.poppen.get(id); }
   naam(id) { return this.st.spelers.find((p) => p.id === id)?.naam || ''; }
@@ -41,7 +43,7 @@ export class Regie {
     const s = this.scene(), f = this['s_' + st.fase.naam];
     Promise.resolve(f?.call(this, s, st.fase.data)).catch((e) => console.error('scène', st.fase.naam, e));
   }
-  gezien() { this.ui.gezien(this.faseId); }
+  async gezien() { const id = this.faseId; for (let i = 0; i < 60 && this.ui.praat && id === this.faseId; i++) await this.w.wacht(0.2); this.ui.gezien(id); }
   // Raven zitten overdag op de daken. Na een herstart van de tv staan ze er meteen weer.
   ravenKlaar(st) {
     const W = this.w; if (!['opvolger', 'gekozen', 'brief', 'dag', 'stem', 'uitslag'].includes(st.fase.naam) || W.raven.length) return; for (const [id, n] of Object.entries(st.raven || {})) for (let i = 0; i < n; i++) W.zetRaaf(id, i);
@@ -71,6 +73,11 @@ export class Regie {
   async s_uitleg(s, d) { if (d.deel === 'rollen') await this.f_rollen(s); else await this.f_uitleg(s, this.st.opties.rolfilm); this.gezien(); }
   // Een warm licht van voren, zodat gezichten goed te zien zijn.
   gezichten(kracht = 8) { const e = this.w.extra; e.color.set('#ffc98a'); e.position.set(3, 6, 14); e.intensity = kracht; }
+  // Iedereen staat bij het vuur en tikt op zijn telefoon als hij zover is. De hele groep bepaalt zelf het tempo.
+  async s_gereed(s, d) {
+    const W = this.w, [kop, tekst] = d.voor === 'nacht' ? ['Klaar voor de nacht?', 'Tik op je telefoon als je naar bed wilt.'] : ['Klaar om te beginnen?', 'Tik op je telefoon als alles duidelijk is.']; this.gezichten(); this.ramen(1); W.naarTijd(d.voor === 'nacht' ? 'schemer' : 'dag', 4); this.g.muziek(d.voor === 'nacht' ? 'stil' : 'lobby'); if (!this.levend().every((q) => q.buiten)) this.verzamel(s, true);
+    this.ui.titel(kop, tekst, 0); for (;s.nu();) { await s.shot('plein', 9); await s.shot({ p: [-6, 5.2, 19], l: [0, 2.2, -2], f: 38 }, 16); await s.shot({ p: [6, 5.2, 19], l: [0, 2.2, -2], f: 38 }, 20); }
+  }
   async s_rollen(s) {
     const W = this.w; this.gezichten(); W.naarTijd('dag', 2); this.g.muziek('lobby'); this.ui.titel('Kijk wie je bent', 'Je rol staat op je telefoon. Laat hem aan niemand zien.', 0); s.shot('plein', 5);
     this.verzamel(s); await s.wacht(12); await s.shot({ p: [-6, 5.2, 19], l: [0, 2.2, -2], f: 38 }, 16); s.shot({ p: [6, 5.2, 19], l: [0, 2.2, -2], f: 38 }, 30);
@@ -96,7 +103,7 @@ export class Regie {
     const W = this.w, q = this.q(d.wie), naam = this.naam(d.wie); if (!q) return this.gezien(); W.naarTijd('dag', 1); this.ramen(1); W.zetPodium(true); W.zetKetting(null); if (!this.levend().every((x) => x.buiten)) this.verzamel(s, true);
     this.g.muziek('stil'); this.g.speel('trom'); W.extra.color.set('#ffc98a'); W.extra.position.set(2.5, 5.5, PODIUM_Z + 5); W.extra.intensity = 9; s.shot({ p: [0.8, 5, 21.5], l: [0, 3, 0], f: 39 }, 2.4); this.ui.titel(d.eerste ? 'Het dorp heeft gekozen' : d.lot ? 'Er is geen opvolger gekozen' : `${this.naam(d.oud)} heeft gekozen`, '', 2.6); await s.wacht(1.8);
     // Bij de verkiezing door het dorp worden eerst alle stemmen geteld.
-    if (Object.keys(d.tel || {}).length) { this.ui.leeg(); await this.telStemmen(s, d.tel); await s.wacht(0.6); W.bollen.laatLos((b) => b.id !== d.wie); this.ui.titel(d.lot ? 'Het stond gelijk' : `${naam} kreeg de meeste stemmen`, d.lot ? `Het lot kiest ${naam}.` : '', 2.8); this.g.speel('goed'); await s.wacht(1.8); }
+    if (Object.keys(d.tel || {}).length) { this.ui.leeg(); await s.stilte(); await this.telStemmen(s, d.tel); await s.wacht(0.6); W.bollen.laatLos((b) => b.id !== d.wie); this.ui.titel(d.lot ? 'Het stond gelijk' : `${naam} kreeg de meeste stemmen`, d.lot ? `Het lot kiest ${naam}.` : '', 2.8); this.g.speel('goed'); await s.wacht(1.8); }
     // De bollen boven de winnaar zijn precies de stemmen die diegene kreeg. Er komen er geen bij.
     const geteld = Object.keys(d.tel || {}).length > 0, P = q.pop.g.position.clone(); W.kijkNaar(d.wie); { const h = Math.max(3.4, BOL.hoog(d.tel?.[d.wie] || 0) + 0.3); s.shot(W.passend([P.x * 0.012, 0.14, 1], [[P.x - 1.6, P.y - 0.9, P.z], [P.x + 1.6, P.y - 0.9, P.z], [P.x, P.y + h * 1.18, P.z]], 38), 1.9); } await s.wacht(0.6); this.g.speel('keus'); await s.wacht(1.2);
     W.gebaar(d.wie, 'schrik', d.lot ? 1.5 : 1); this.g.speel('goed'); W.fx.knal(P.x, 3.2, P.z, ['#ffd766', q.kleur], 40, 4); if (d.lot && !geteld) this.ui.titel(d.eerste ? 'Het stond gelijk' : 'Het lot beslist', 'Het lot wijst de burgemeester aan.', 2.6); await s.wacht(d.lot ? 1.6 : 0.8);
@@ -132,7 +139,7 @@ export class Regie {
     const W = this.w, r = this.st.ronde, thuis = []; W.ravenWeg(); this.g.muziek('nacht'); this.ramen(1); if (!this.levend().every((q) => q.buiten)) this.verzamel(s, true); s.shot({ p: [-1, 11, 42], l: [0, 6.2, -8], f: 37 }, 3.5);
     for (const q of W.poppen.values()) if (q.weg) q.huis.zetLicht(0); this.g.speel('klok'); this.tween = W.tween(6, (k) => { W.kerk.klok.rotation.z = Math.sin(k * 26) * 0.5 * (1 - k); }); s.klaar(W.naarTijd('schemer', 3.6)).then(() => W.naarTijd('nacht', 5));
     this.levend().forEach((q, i) => thuis.push(W.wacht(0.8 + i * 0.3).then(() => W.naarHuis(q, 5.2)).then(() => W.wacht(0.7)).then(() => { if (s.nu()) q.huis.zetLicht(0); })));
-    await s.wacht(1.6); this.ui.onder('De zon gaat onder. Iedereen gaat naar huis.'); await s.wacht(2.4); W.wacht(1.6).then(() => { if (s.nu()) { this.ui.leeg(); this.ui.titel(`Nacht ${r}`, 'Pak je telefoon.', 0); } }); s.shot('dorp', 7);
+    await s.wacht(1.6); this.ui.onder('De zon gaat onder. Iedereen gaat naar huis.'); await s.wacht(2.4); W.wacht(1.6).then(() => s.stilte()).then(() => { if (s.nu()) { this.ui.leeg(); this.ui.titel(`Nacht ${r}`, 'Pak je telefoon.', 0); } }); s.shot('dorp', 7);
     await s.klaar(Promise.race([Promise.all(thuis), W.wacht(13)])); await s.wacht(0.8); W.allesBinnen(); this.ramen(0); await s.wacht(1.2); this.gezien();
   }
   // Iedereen maakt een plan. Het dorp slaapt, dus er is niets te zien dat iets verraadt.
@@ -156,7 +163,7 @@ export class Regie {
 
   // ---------- ochtend ----------
   async s_ochtend(s, d) {
-    const W = this.w, l = d.weg; W.allesBinnen(); this.ramen(0); this.g.muziek('stil'); W.shot({ p: [-4, 10, 46], l: [0, 6.6, -8], f: 36 }, 0); s.shot('dorp', 7); W.naarTijd('dageraad', 6); await s.wacht(1.6); this.g.speel('ochtend'); this.ui.titel('De zon komt op', `Dag ${this.st.ronde}`, 3.6); await s.wacht(4.4);
+    const W = this.w, l = d.weg; W.allesBinnen(); this.ramen(0); this.g.muziek('stil'); W.shot({ p: [-4, 10, 46], l: [0, 6.6, -8], f: 36 }, 0); s.shot('dorp', 7); W.naarTijd('dageraad', 6); await s.wacht(1.6); this.g.speel('ochtend'); this.ui.titel('De zon komt op', `Dag ${this.st.ronde}`, 3.6); await s.wacht(4.8); await s.stilte();
     if (l.length) {
       this.g.muziek('droef'); const plekken = new Map(); for (const x of l) plekken.set(x.plek ?? x.id, [...(plekken.get(x.plek ?? x.id) || []), x]);
       for (const [plek, wie] of plekken) await this.gevonden(s, plek, wie);
@@ -192,7 +199,7 @@ export class Regie {
     const [vx, vz, op] = toren ? [] : this.vrij(h, F), A = toren ? { p: [16, ty + 3.4, -1], l: [TOREN.x + 2.4, ty + 5.4, TOREN.z], f: 42 } : { p: F(vx, 4.8 + op, vz), l: F(2.2, 3.6, 0), f: 36 }, B = toren ? { p: [18.5, ty + 2.6, -3.5], l: [TOREN.x + 2.2, ty + 5, TOREN.z], f: 40 } : { p: F(2 + (vx - 2) * 0.55, 3.5 + op * 0.9, vz - 3), l: F(2.3, 3.6, 0), f: 35 };
     await s.knip(A, () => { W.extra.color.set('#ffb98a'); W.extra.position.set(...F(-3.4, 3.6, 7.5)); W.extra.intensity = 6; }); s.shot(B, 7, uit); this.g.speel('zucht');
     if (toren || wie.length > 1 || wie[0].id !== plek) { this.ui.titel(toren ? 'In de sterrentoren' : `In het huis van ${this.naam(plek)}`, wie.length > 1 ? `Hier zijn ${wie.length} mensen gevonden.` : '', 2.4); await s.wacht(2.4); } else await s.wacht(1.5);
-    for (const [i, x] of wie.entries()) { const q = this.q(x.id), t = waar(plek, (id) => this.naam(id), x.id); this.ui.kaart({ naam: this.naam(x.id), kleur: q.kleur, tekst: `Gevonden ${t}.` }); this.g.speel('weg'); this.ziel(q, F((i % 3 - 1) * 0.9, 3.4, 2.4)); await s.wacht(i ? 3.8 : 5); W.zetWeg(x.id); }
+    for (const [i, x] of wie.entries()) { await s.stilte(); const q = this.q(x.id), t = waar(plek, (id) => this.naam(id), x.id); this.ui.kaart({ naam: this.naam(x.id), kleur: q.kleur, tekst: `Gevonden ${t}.` }); this.g.speel('weg'); this.ziel(q, F((i % 3 - 1) * 0.9, 3.4, 2.4)); await s.wacht(i ? 3.8 : 5); await s.stilte(); W.zetWeg(x.id); }
     this.ui.kaart(null); await s.wacht(0.4);
   }
   // Wie overdag meegaat met de weggestemde geliefde.
@@ -235,7 +242,7 @@ export class Regie {
   async s_uitslag(s, d) {
     const W = this.w; this.gezichten(); W.naarTijd('dag', 1); if (!W.poppen.size) return this.gezien(); const terug = [...d.weg.map((x) => x.id)]; // de weggestemde staat nog in de kring
     const l = this.st.spelers.filter((p) => p.leeft || terug.includes(p.id)).map((p) => this.q(p.id)); if (!l.every((q) => q.buiten)) l.forEach((q, i) => { const p = W.kringPlek(i, l.length); q.buiten = true; q.pop.g.visible = true; W.zetPop(q, ...p); });
-    this.g.muziek('stil'); s.shot({ p: [0.5, 5.2, 18.5], l: [0, 2.6, -2.4], f: 38 }, 1.6); this.ui.titel('Iedereen heeft gestemd', '', 2.2); this.g.speel('trom'); await s.wacht(2.4);
+    this.g.muziek('stil'); s.shot({ p: [0.5, 5.2, 18.5], l: [0, 2.6, -2.4], f: 38 }, 1.6); this.ui.titel('Iedereen heeft gestemd', '', 2.2); this.g.speel('trom'); await s.wacht(2.4); await s.stilte();
     // Om en om daalt er een lichtbol neer om iemand die een stem kreeg. Het getal achter de naam telt mee.
     await this.telStemmen(s, d.tel);
     if (!d.weg.length) { this.ui.onder(d.gelijk ? 'Gelijke stand. Iedereen blijft.' : d.blijft ? 'De meeste mensen willen niemand wegsturen. Iedereen blijft.' : 'Niemand hoeft te gaan.'); await s.wacht(3); W.bollen.laatLos(); await s.wacht(1.8); this.ui.tellers(null); return this.gezien(); }

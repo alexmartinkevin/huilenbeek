@@ -17,6 +17,8 @@ function maak(n, rollen, seed = 1) {
   return { s, klok };
 }
 const potje = (...rollen) => maak(rollen.length, rollen);
+// De tik op 'Ik ga naar bed' heeft een eigen test. In de andere tests gaat iedereen meteen slapen.
+const naarBed = Spel.prototype.naarBed; Spel.prototype.naarBed = function () { this.nieuweNacht(); };
 const FILM = ['hart', 'nacht', 'gekozen', 'straat', 'ochtend', 'uitslag'];
 const film = (s) => { while (FILM.includes(s.s.fase.naam)) s.gezien(s.s.fase.id); };
 const tijd = ({ s, klok }) => { klok.t += 90000; s.tik(); };
@@ -393,14 +395,23 @@ test('elke speler kiest een eigen poppetje, en een computerspeler maakt plaats',
 test('de spelleider kiest de bedenktijd en of er eerst uitleg komt', () => {
   const s = new Spel(); for (const id of 'abcd') s.meedoen({ id, naam: id }); s.leiderDoet('a', { wat: 'opties', opties: { denktijd: 90, uitleg: true } }); s.zetOpties({ denktijd: 7 }); assert.equal(s.s.opties.denktijd, 90);
   s.start(); assert.equal(s.s.fase.naam, 'uitleg'); assert.ok(s.s.spelers.every((p) => !p.rol)); assert.ok(s.openbaar().samenstelling.wolven); s.leiderDoet('b', { wat: 'verder' }); assert.equal(s.s.fase.naam, 'uitleg');
-  s.gezien(s.s.fase.id); assert.equal(s.s.fase.naam, 'rollen'); assert.equal(s.s.fase.eind - s.s.fase.begin, 90000); assert.ok(s.s.spelers.every((p) => p.rol)); s.naarLobby(); s.start(); assert.equal(s.s.fase.naam, 'rollen', 'de uitleg komt maar één keer');
-  s.naarLobby(); s.zetOpties({ uitleg: true }); s.start(); s.leiderDoet('a', { wat: 'verder' }); assert.equal(s.s.fase.naam, 'rollen');
+  s.gezien(s.s.fase.id); assert.equal(s.s.fase.naam, 'gereed'); assert.ok(s.openbaar().samenstelling.wolven); for (const id of 'abcd') s.invoer(id, { fase: s.s.fase.id, klaar: true }); assert.equal(s.s.fase.naam, 'rollen'); assert.equal(s.s.fase.eind - s.s.fase.begin, 90000); assert.ok(s.s.spelers.every((p) => p.rol)); s.naarLobby(); s.start(); assert.equal(s.s.fase.naam, 'rollen', 'de uitleg komt maar één keer');
+  s.naarLobby(); s.zetOpties({ uitleg: true }); s.start(); s.leiderDoet('a', { wat: 'verder' }); assert.equal(s.s.fase.naam, 'gereed'); s.leiderDoet('a', { wat: 'verder' }); assert.equal(s.s.fase.naam, 'rollen');
 });
 test('eerst het uitlegfilmpje, dan het rollenfilmpje, dan de rollen', () => {
-  const s = new Spel(); for (const id of 'abcd') s.meedoen({ id, naam: id }); s.zetOpties({ uitleg: true, rolfilm: true }); s.start(); assert.equal(s.s.fase.data.deel, 'spel'); s.leiderDoet('a', { wat: 'verder' }); assert.equal(s.s.fase.data.deel, 'rollen'); assert.ok(s.s.spelers.every((p) => !p.rol)); s.gezien(s.s.fase.id); assert.equal(s.s.fase.naam, 'rollen');
+  const s = new Spel(); for (const id of 'abcd') s.meedoen({ id, naam: id }); s.zetOpties({ uitleg: true, rolfilm: true }); s.start(); assert.equal(s.s.fase.data.deel, 'spel'); s.leiderDoet('a', { wat: 'verder' }); assert.equal(s.s.fase.data.deel, 'rollen'); assert.ok(s.s.spelers.every((p) => !p.rol)); s.gezien(s.s.fase.id); assert.equal(s.s.fase.naam, 'gereed'); s.leiderDoet('a', { wat: 'verder' }); assert.equal(s.s.fase.naam, 'rollen');
   s.naarLobby(); s.start(); assert.equal(s.s.fase.naam, 'rollen'); s.naarLobby(); s.zetOpties({ rolfilm: true }); s.start(); assert.equal(s.s.fase.data.deel, 'rollen');
 });
 test('bij de eerste verkiezing ziet het dorp hoeveel stemmen iedereen kreeg, maar niet van wie', () => {
   const g = potje(W, D, D, D, D), { s } = g; s.kiesBurgemeester('nacht'); for (const [a, b] of [['p0', 'p2'], ['p1', 'p2'], ['p2', 'p0'], ['p3', 'p1']]) assert.ok(doe(s, a, { keus: [b] })); tijd(g);
   assert.equal(s.s.fase.naam, 'gekozen'); assert.deepEqual(s.openbaar().fase.data, { wie: 'p2', lot: false, na: 'nacht', eerste: true, tel: { p2: 2, p0: 1, p1: 1 } });
+});
+
+test('na de filmpjes en voor elke nacht wacht het dorp tot iedereen die leeft heeft getikt', () => {
+  const g = potje(W, D, D, D, D), { s } = g; s.speler('p4').leeft = false; naarBed.call(s); const id = s.s.fase.id, tik = (p, k = true) => s.invoer(p, { fase: id, klaar: k });
+  assert.equal(s.s.fase.naam, 'gereed'); assert.equal(s.s.fase.eind, null); for (const p of ['p0', 'p1', 'p2']) assert.ok(tik(p)); assert.equal(tik('p4'), false, 'een geest hoeft niet'); tik('p0', false); tik('p3'); assert.equal(s.s.fase.naam, 'gereed', 'p0 wil toch nog even'); tik('p0'); assert.equal(s.s.fase.naam, 'nacht'); assert.equal(s.s.ronde, 1);
+  naarBed.call(s); s.leiderDoet(s.leider, { wat: 'verder' }); assert.equal(s.s.fase.naam, 'nacht'); assert.equal(s.s.ronde, 2);
+});
+test('een verstopte kruidenmenger hoort dat hij niets kan brouwen', () => {
+  const g = potje(W, K, D, D, D), { s } = g; s.nieuweNacht(); s.gezien(s.s.fase.id); doe(s, 'p1', { wat: 'wakker' }); doe(s, 'p0', { wat: 'jacht', wie: 'p2' }); tijd(g); assert.equal(s.s.fase.naam, 'brouw'); assert.equal(s.voorSpeler('p1').ik.wakker, true); assert.equal(s.voorSpeler('p2').ik.wakker, undefined);
 });

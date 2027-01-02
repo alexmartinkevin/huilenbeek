@@ -55,7 +55,7 @@ export const nachtscenes = {
   filmhulp(s) {
     const W = this.w, g = this.g, rij = (a, b) => (a + ' ' + b).split(/\s+/).length;
     const stap = async (kop, tekst, van, naar, voor, o = {}) => {
-      const d = Math.max(5.5, rij(kop, tekst) * 0.36 + 1.8, this.ui.spreektijd(`${kop}. ${tekst}`) + 1.5); await s.klaar(W.zwart(true, 0.32)); this.ui.leeg(); W.bollen.weg(); W.hart.weg(); W.kijkNaar(null); if (W.slot) W.slot.visible = false; this.schoon2(); voor?.(); W.shot(van, 0); W.zwart(false, 0.45);
+      const d = Math.max(5.5, rij(kop, tekst) * 0.36 + 2.6, this.ui.spreektijd(`${kop}. ${tekst}`) + 2.2); await s.klaar(W.zwart(true, 0.32)); this.ui.leeg(); W.bollen.weg(); W.hart.weg(); W.kijkNaar(null); if (W.slot) W.slot.visible = false; this.schoon2(); voor?.(); W.shot(van, 0); W.zwart(false, 0.45);
       this.ui.uitleg(kop, tekst, o.toestel); o.dan?.(); await s.shot(naar, d, (k) => k);
     };
     const dag = (muziek = 'lobby', tijd = 'dag') => () => { W.ravenWeg(); W.naarTijd(tijd, 0.1); this.ramen(1); W.zetPodium(false); g.muziek(muziek); this.verzamel(s, true); this.gezichten(); }, nacht = () => { this.nachtBasis(); W.naarTijd('nacht', 0.1); };

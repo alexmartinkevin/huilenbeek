@@ -51,6 +51,10 @@ export class Geluid {
     if (!this.c || !this.aan || document.hidden) return null; const c = this.c, buf = await c.decodeAudioData((await this.haal(`verteller/${String(n).padStart(2, '0')}`)).slice(0)), b = c.createBufferSource(); b.buffer = buf; b.connect(this.spreker); b.start(c.currentTime + 0.05); return b;
   }
   async stemmenKlaar(aantal) { for (let n = 1; n <= aantal; n++) await this.haal(`verteller/${String(n).padStart(2, '0')}`).catch(() => {}); }
+  // Een kort piepje voor de laatste seconden.
+  piep(hoog = 880, duur = 0.13, sterk = 0.22) {
+    if (!this.c || document.hidden) return; const c = this.c, t = c.currentTime, o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = hoog; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(sterk, t + 0.01); g.gain.setValueAtTime(sterk, t + duur); g.gain.exponentialRampToValueAtTime(0.001, t + duur + 0.12); o.connect(g); g.connect(this.fx); o.start(t); o.stop(t + duur + 0.15);
+  }
   async speel(n) {
     if (!this.c || document.hidden) return; if (n === 'huil') n = `huil${(this.huil = (this.huil % 3) + 1)}`; const t = this.c.currentTime;
     try { const buf = await this.pak(n), c = this.c; if (c.currentTime - t > 1.5) return; const b = c.createBufferSource(), g = c.createGain(); b.buffer = buf; g.gain.value = STERKTE[n] || 1; if (n === 'keus' || n === 'kraai') b.playbackRate.value = 0.94 + Math.random() * 0.14; b.connect(g); g.connect(this.fx); b.start(); } catch (e) { console.warn('geluid', n, e); }
