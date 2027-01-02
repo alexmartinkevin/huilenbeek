@@ -32,7 +32,7 @@ const KLEDING = verf({
   float r3(vec3 p){ float k = floor(p.y), f = fract(p.y); f = f * f * (3. - 2. * f); return mix(rk(p.xz + k * 17.3), rk(p.xz + (k + 1.) * 17.3), f); }
   vec3 stofje(vec3 c, float s, vec3 P, vec3 N){
     float u = abs(N.x) > abs(N.z) ? P.z : P.x; vec2 q = vec2(u, P.y); float fw = fwidth(P.y) + fwidth(u), dicht = 1. - smoothstep(.0022, .0062, fw);
-    if (s < .5) return c;
+    if (s < .5) { float rand = 1. - abs(dot(normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), normalize(vViewPosition))); c = mix(c, c * vec3(1.14, .87, .82), rand * rand * .5); glansK = .1; return c; } // huid kleurt warmer langs de randen
     if (s < 1.5) { c *= .97 + .06 * rk(q * 22.); glansK = .16; return c; }
     if (s < 2.5) { // geweven stof met zachte valplooien
       float pl = rk(vec2(atan(P.x, P.z) * 3.4 + P.y * .9, P.y * 2.1 + 4.)) * .65 + r3(vec3(P.x * 17. + P.y * 6., P.y * 8., P.z * 17.)) * .35; bultH = pl * .026; c *= .86 + .28 * pl;
@@ -44,7 +44,8 @@ const KLEDING = verf({
     float st = r3(vec3(P.x * 80., P.y * 7., P.z * 80.)); bultH = st * .005; c *= .78 + .44 * st; glansK = .3; return c; // haar
   }`,
   plek: 'diffuseColor.rgb = stofje(diffuseColor.rgb, vSoort, vPlek, vNo);',
-  na: `roughnessFactor = mix(roughnessFactor, .42, glansK); if (vSoort > .5) { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec3 gr = sign(det) * (dFdx(bultH) * r1 + dFdy(bultH) * r2); normal = normalize(abs(det) * normal - gr * .75); }`,
+  na: `roughnessFactor = mix(roughnessFactor, .42, glansK); if (vSoort > .5) { vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec3 gr = sign(det) * (dFdx(bultH) * r1 + dFdy(bultH) * r2); normal = normalize(abs(det) * normal - gr * .75); }
+  { float rl = 1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.); totalEmissiveRadiance += diffuseColor.rgb * (rl * rl * rl) * .3; } // zacht randlicht, zodat iedereen loskomt van de achtergrond`,
 });
 // Houdingen: waar de elleboog en de pols heen willen, waar de handpalm heen kijkt, hoe ver de vingers
 // krommen en hoe ver de hand in de pols buigt. `k` is de kant, S de halve schouderbreedte.

@@ -27,14 +27,18 @@ function rots(x, z) {
   const dx = x - ROTS.x, dz = z - ROTS.z, a = Math.atan2(dx, dz), d = Math.hypot(dx * 0.85, dz) * (1 + 0.16 * Math.sin(a * 3 + 1) + 0.09 * Math.sin(a * 7));
   return 5.6 * glad(9.5, 3.2, d) + 1.6 * glad(16, 6, d) + 0.9 * glad(4.5, 1, Math.hypot(dx + 1, dz - 1));
 }
-const padAfstand = (x, z) => {
+// Het pad naar de kruidenhut loopt langs de schapenwei, niet erdoorheen.
+const HUTPAD = [[9, 4.2], [16.5, 4.9], [24.5, 6.4], [HUT.x - 3, HUT.z - 1.2]];
+const lijnAfstand = (L, x, z) => { let m = 99; for (let i = 1; i < L.length; i++) { const [ax, az] = L[i - 1], [bx, bz] = L[i], t = klem(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)); m = Math.min(m, Math.hypot(x - lerp(ax, bx, t), z - lerp(az, bz, t))); } return m; };
+export const hutpad = (x, z) => lijnAfstand(HUTPAD, x, z);
+const padAfstand = (x, z, oud = false) => {
   // hoofdweg: plein, brug, poort; plus zijpaden
   const seg = (ax, az, bx, bz) => { const t = klem(((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)); return Math.hypot(x - lerp(ax, bx, t), z - lerp(az, bz, t)); };
   const kr = (Math.sin(z * 0.3) + Math.sin(x * 0.35)) * 0.5;
   return Math.min(
     seg(0, 6, PAD_X, 18) + kr * 0.2, seg(PAD_X, 18, PAD_X + 1, 30) + kr * 0.3, seg(PAD_X + 1, 30, 9, 60) + kr,
     seg(0, -8, KERK.x + 1, KERK.z + 7) + kr * 0.5, seg(9, -4, TOREN.x - 2, TOREN.z + 4) + kr * 0.6, seg(-9, -4, MOLEN.x + 2, MOLEN.z + 4) + kr * 0.6,
-    seg(9, 5, HUT.x - 3, HUT.z) + kr * 0.6 + 0.5,
+    oud ? seg(9, 5, HUT.x - 3, HUT.z) + kr * 0.6 + 0.5 : hutpad(x, z) + kr * 0.4 + 0.3,
   );
 };
 
@@ -93,15 +97,17 @@ export function maakRots() {
     const [dx, dy, dz, r, h] = [[0.7, 0, 0, 2.3, 0.75], [2.3, -0.16, 0.3, 1.7, 0.9], [3.5, -0.4, 0.1, 1.15, 0.8], [-1.6, -0.25, 0.2, 1.9, 1], [0.2, -0.9, 0.9, 2.2, 1.3], [2.2, -1.2, 0.6, 1.8, 1.5], [-2.6, -1.1, 0.8, 1.7, 1.2], [0.9, -2.1, 1.4, 2.4, 1.4], [3.2, -2.3, 0.9, 1.7, 1.3]][i]; b.voeg(g, ['#8a8a98', '#7c7d8c', '#93909a'][i % 3], { p: [ROTS.x + dx, top + dy - 0.62 * h, ROTS.z + 2 + dz], s: [r, h, r * 0.85], r: [0, i * 0.9, 0], v: 0.05, k: (x, y) => 0.7 + 0.35 * klem((y - top + 1.6) / 1.6) }); }
   return b.mesh();
 }
+// Waar de bloemkuipen staan (graden rond het plein): nooit voor een huis, een pad of een doorgang.
+export const KUIPEN = [36, 81, 279, 324];
 // Het plein: keien in kringen met een rode ring om het vuur, een opstaande rand en bloemen eromheen.
 export function maakPlein() {
   const rng = maakRng(11), b = new Bouwer(rng), schijf = (r, y, k) => b.voeg(new THREE.CylinderGeometry(r, r, 0.1, 80), k, { p: [0, y, 0], v: 0 });
   schijf(9.95, 0.035, '#8c7a5c'); b.voeg(new THREE.CylinderGeometry(9.35, 9.35, 0.1, 96), '#cdb48c', { p: [0, 0.055, 0], v: 0, g: KEI });
   for (let i = 0, n = 58; i < n; i++) { const a = (i / n) * 6.2832; b.voeg(new THREE.CylinderGeometry(0.46, 0.49, 0.14, 7), i % 2 ? '#e6d9c0' : '#dccdb1', { p: [Math.sin(a) * 9.62, 0.09, Math.cos(a) * 9.62], r: [0, a, 0], s: [1, 1, 0.62], v: 0.015 }); }
   // bloemen langs de rand, met openingen waar iedereen loopt
-  const K = ['#ff8fa3', '#ffd45e', '#ffffff', '#c79bff']; for (let i = 0; i < 150; i++) { const a = rng() * 6.283, gr = ((a * 180) / Math.PI) % 24; if (gr < 9 || Math.abs(a) < 0.35 || a > 5.93) continue; const q = 10.35 + rng() * 0.7, x = Math.sin(a) * q, z = Math.cos(a) * q, y = hoogte(x, z), h = 0.2 + rng() * 0.16; b.bol(0.17 + rng() * 0.09, '#6f9a48', { p: [x, y + 0.08, z], s: [1, 0.8, 1], vh: 0.2 }); b.bol(0.075 + rng() * 0.035, K[i % 4], { p: [x + (rng() - 0.5) * 0.16, y + h + 0.06, z + (rng() - 0.5) * 0.16], g: 0.08 }); }
+  const K = ['#ff8fa3', '#ffd45e', '#ffffff', '#c79bff']; for (let i = 0; i < 150; i++) { const a = rng() * 6.283, gr = ((a * 180) / Math.PI) % 24; if (gr < 9 || Math.abs(a) < 0.35 || a > 5.93) continue; const q = 10.35 + rng() * 0.7, x = Math.sin(a) * q, z = Math.cos(a) * q, y = hoogte(x, z), h = 0.2 + rng() * 0.16; b.bol(0.17 + rng() * 0.09, i % 3 ? '#6f9a48' : '#5f8c42', { p: [x, y + 0.08, z], s: [1, 0.8, 1], vh: 0.2, d: 2 }); const br = 0.05 + rng() * 0.02, bx = x + (rng() - 0.5) * 0.16, by = y + h + 0.05, bz = z + (rng() - 0.5) * 0.16; for (let j = 0; j < 5; j++) { const e = j * 1.2566 + i; b.voeg(new THREE.SphereGeometry(br, 7, 5), K[i % 4], { p: [bx + Math.sin(e) * br * 1.15, by + br * 0.35, bz + Math.cos(e) * br * 1.15], s: [1, 0.55, 1], g: 0.08, v: 0.05 }); } b.bol(br * 0.72, i % 4 === 1 ? '#c9762a' : '#ffcf4a', { p: [bx, by + br * 0.7, bz], d: 1, g: 0.12 }); }
   // lage houten kuipen met bloemen, tussen de looproutes
-  for (const d of [66, 112, 248, 294]) { const a = (d * Math.PI) / 180, x = Math.sin(a) * 10.7, z = Math.cos(a) * 10.7, y = hoogte(x, z); b.buis(0.52, 0.42, 0.56, '#8a5f3e', { p: [x, y + 0.24, z], z: 14, v: 0.06 }); for (const q of [0.1, 0.42]) b.buis(0.5 + q * 0.06, 0.48 + q * 0.06, 0.06, '#4a4650', { p: [x, y + q, z], z: 14, v: 0 }); for (let i = 0; i < 16; i++) { const e = rng() * 6.283, q = Math.sqrt(rng()) * 0.42; b.bol(0.15 + rng() * 0.06, i % 2 ? '#5f8c42' : '#7aa552', { p: [x + Math.sin(e) * q, y + 0.56 + rng() * 0.16, z + Math.cos(e) * q], d: 1, vh: 0.15 }); if (i % 2) b.bol(0.075, K[(i >> 1) % 4], { p: [x + Math.sin(e) * q * 1.1, y + 0.76 + rng() * 0.12, z + Math.cos(e) * q * 1.1], d: 1, g: 0.08 }); } }
+  for (const d of KUIPEN) { const a = (d * Math.PI) / 180, x = Math.sin(a) * 10.7, z = Math.cos(a) * 10.7, y = hoogte(x, z); b.buis(0.52, 0.42, 0.56, '#8a5f3e', { p: [x, y + 0.24, z], z: 14, v: 0.06 }); for (const q of [0.1, 0.42]) b.buis(0.5 + q * 0.06, 0.48 + q * 0.06, 0.06, '#4a4650', { p: [x, y + q, z], z: 14, v: 0 }); for (let i = 0; i < 16; i++) { const e = rng() * 6.283, q = Math.sqrt(rng()) * 0.42; b.bol(0.15 + rng() * 0.06, i % 2 ? '#5f8c42' : '#7aa552', { p: [x + Math.sin(e) * q, y + 0.56 + rng() * 0.16, z + Math.cos(e) * q], d: 1, vh: 0.15 }); if (i % 2) b.bol(0.075, K[(i >> 1) % 4], { p: [x + Math.sin(e) * q * 1.1, y + 0.76 + rng() * 0.12, z + Math.cos(e) * q * 1.1], d: 1, g: 0.08 }); } }
   const m = b.mesh(BOUWVERF); m.castShadow = false; return m;
 }
 
@@ -181,7 +187,7 @@ export function maakNatuur(verboden) {
   const vrij = (x, z, ruim = 0) => {
     if (Math.hypot(x, z) < 12.5 + ruim * 0.3) return false;
     if (Math.abs(z - beekZ(x)) < 3.4 + ruim * 0.5) return false;
-    if (padAfstand(x, z) < 1.7 + ruim * 0.5) return false;
+    if (padAfstand(x, z, true) < 1.7 + ruim * 0.5) return false; // het oude pad, zodat het bos blijft staan zoals het stond
     return !verboden.some((v) => Math.hypot(x - v.x, z - v.z) < v.r + ruim);
   };
   // Bos rondom, dichter naar achteren.
@@ -200,6 +206,7 @@ export function maakNatuur(verboden) {
     if (naald || opMaan < 1) spar[Math.floor(rng() * 3)].push({ x, z, s: (0.75 + rng() * 0.75) * opMaan });
     else loof[Math.floor(rng() * 2)].push({ x, z, s: 0.7 + rng() * 0.45 });
   }
+  for (const l of [...spar, ...loof]) for (let i = l.length - 1; i >= 0; i--) if (hutpad(l[i].x, l[i].z) < 2.2 || Math.hypot(l[i].x + 24, l[i].z - 6.5) < 3.6) l.splice(i, 1);
   const HERFST = ['#d8742c', '#c9502b', '#e0a035', '#b83f2c', '#dd8b2f', '#a9552f', '#cf9a3c'];
   const GROEN = ['#ffffff', '#e4f3e6', '#d6e8f2', '#f3efd9'];
   spar.forEach((l, i) => l.length && g.add(pluk(rng, sparGeo(maakRng(3 + i), 7 + i), l, GROEN, BLAD)));
@@ -236,14 +243,14 @@ export function maakNatuur(verboden) {
   const sl = [];
   for (let i = 0; i < 420; i++) {
     if (i < 260) { const x = (rng() - 0.5) * 120, kant = rng() < 0.5 ? -1 : 1, z = beekZ(x) + kant * (1.3 + rng() * 1.5); if (Math.abs(x - PAD_X) > 2.6) sl.push({ x, z, s: 0.3 + rng() * 0.9 }); }
-    else { const a = rng() * 6.28, r = 14 + rng() * 60, x = Math.sin(a) * r, z = Math.cos(a) * r; if (vrij(x, z, 0)) sl.push({ x, z, s: 0.3 + Math.pow(rng(), 3) * 2.2 }); }
+    else { const a = rng() * 6.28, r = 14 + rng() * 60, x = Math.sin(a) * r, z = Math.cos(a) * r; if (vrij(x, z, 0) && hutpad(x, z) > 1.9) sl.push({ x, z, s: 0.3 + Math.pow(rng(), 3) * 2.2 }); }
   }
   g.add(pluk(rng, sb.geometrie(), sl, ['#8d8f95', '#7c7f88', '#9a948a', '#6f7a72'], VERF));
 
   const bl = new Bouwer(rng);
   for (let i = 0; i < 4; i++) { const a = i * 1.7, x = Math.sin(a) * 0.2, z = Math.cos(a) * 0.2, h = 0.25 + rng() * 0.2; bl.balk([x, 0, z], [x * 1.2, h, z * 1.2], 0.03, '#6d8a45'); for (let j = 0; j < 6; j++) { const c = j * 1.0472 + i; bl.voeg(new THREE.SphereGeometry(0.055, 6, 4), '#ffffff', { p: [x * 1.2 + Math.sin(c) * 0.065, h + 0.02, z * 1.2 + Math.cos(c) * 0.065], s: [0.72, 0.3, 1.15], r: [-0.35, c, 0], g: 0.1, v: 0.06 }); } bl.bol(0.036, '#f2b52e', { p: [x * 1.2, h + 0.03, z * 1.2], d: 1, g: 0.15 }); }
   const bp = [];
-  for (let i = 0; i < 900 && bp.length < 260; i++) { const a = rng() * 6.28, r = 11 + rng() * 26, x = Math.sin(a) * r, z = Math.cos(a) * r; if (vrij(x, z, 0) && fbm(x * 0.25 + 30, z * 0.25, 2) > 0.44) bp.push({ x, z, s: 0.8 + rng() * 0.5 }); }
+  for (let i = 0; i < 900 && bp.length < 260; i++) { const a = rng() * 6.28, r = 11 + rng() * 26, x = Math.sin(a) * r, z = Math.cos(a) * r; if (vrij(x, z, 0) && hutpad(x, z) > 1.6 && fbm(x * 0.25 + 30, z * 0.25, 2) > 0.44) bp.push({ x, z, s: 0.8 + rng() * 0.5 }); }
   g.add(pluk(rng, bl.geometrie(), bp, ['#f3e9ff', '#ffd36a', '#ff9d7a', '#d9a8ff', '#ffffff'], GRAS, false));
 
   const pb = new Bouwer(rng);
@@ -252,8 +259,12 @@ export function maakNatuur(verboden) {
     pb.voeg(new THREE.SphereGeometry(0.2 * s, 8, 4, 0, 6.3, 0, 1.6), '#cf3f30', { p: [x, 0.27 * s, z] });
     for (let i = 0; i < 4; i++) pb.bol(0.035 * s, '#fff5e0', { p: [x + Math.sin(i * 1.6) * 0.12 * s, 0.4 * s, z + Math.cos(i * 1.6) * 0.12 * s], d: 0 });
   });
+  // ronde keitjes langs de paden, om en om links en rechts
+  const ks = new THREE.IcosahedronGeometry(0.2, 2), kb = new Bouwer(rng), kl = []; kb.voeg(ks, '#ffffff', { s: [1.15, 0.62, 0.9], v: 0.05 });
+  { const r2 = maakRng(515), langs = (ax, az, bx, bz, br) => { const l = Math.hypot(bx - ax, bz - az), nx = (bz - az) / l, nz = -(bx - ax) / l; for (let d = 0.6; d < l; d += 1.05 + r2() * 0.8) for (const k of [-1, 1]) { if (r2() < 0.3) continue; const t = (d + k * 0.3) / l, x = lerp(ax, bx, t) + nx * k * (br + r2() * 0.25), z = lerp(az, bz, t) + nz * k * (br + r2() * 0.25); if (Math.hypot(x, z) > 10.6 && Math.abs(z - beekZ(x)) > 2.9 && !verboden.some((v) => Math.hypot(x - v.x, z - v.z) < v.r * 0.55)) kl.push({ x, z, y: hoogte(x, z) + 0.02, s: 0.65 + r2() * 0.7 }); } }; langs(0, 6, PAD_X, 18, 1.5); for (let i = 1; i < HUTPAD.length; i++) langs(...HUTPAD[i - 1], ...HUTPAD[i], 1.35); langs(9, -4, TOREN.x - 2, TOREN.z + 4, 1.35); langs(-9, -4, MOLEN.x + 2, MOLEN.z + 4, 1.35); }
+  g.add(pluk(maakRng(516), kb.geometrie(), kl, ['#b9ae9b', '#a49a8a', '#cbbfa9', '#8f8a84'], VERF));
   const pl = [];
-  for (let i = 0; i < 400 && pl.length < 60; i++) { const a = rng() * 6.28, r = 24 + rng() * 26, x = Math.sin(a) * r, z = Math.cos(a) * r; if (vrij(x, z, 0.3)) pl.push({ x, z, s: 0.8 + rng() * 0.8 }); }
+  for (let i = 0; i < 400 && pl.length < 60; i++) { const a = rng() * 6.28, r = 24 + rng() * 26, x = Math.sin(a) * r, z = Math.cos(a) * r; if (vrij(x, z, 0.3) && hutpad(x, z) > 1.6) pl.push({ x, z, s: 0.8 + rng() * 0.8 }); }
   g.add(pluk(rng, pb.geometrie(), pl, ['#ffffff'], VERF));
   // minder blad en gras in de lichtere standen
   const kruinen = g.children.filter((m) => m.material === KRUIN);

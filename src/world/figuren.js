@@ -43,18 +43,24 @@ function wolfGeo() {
   const kopF = (x, y, z) => {
     let d = sd.ei(x, y, z, [0, 0.03, 0.02], [0.27, 0.25, 0.3]);
     d = sd.samen(d, sd.staaf(x, y, z, [0, 0.0, 0.2], [0, -0.075, 0.72], 0.135, 0.07), 0.09);
-    for (const k of [-1, 1]) { d = sd.samen(d, sd.staaf(x, y, z, [k * 0.17, 0.2, -0.06], [k * 0.25, 0.68, -0.13], 0.125, 0.015), 0.05); d = sd.samen(d, sd.staaf(x, y, z, [k * 0.2, -0.05, -0.02], [k * 0.33, -0.2, -0.2], 0.15, 0.03), 0.07); }
+    for (const k of [-1, 1]) { d = sd.samen(d, Math.max(sd.staaf(x, y, z, [k * 0.17, 0.19, -0.05], [k * 0.245, 0.61, -0.1], 0.135, 0.018), -sd.staaf(x, y, z, [k * 0.19, 0.3, 0.075], [k * 0.24, 0.56, -0.015], 0.085, 0.02)), 0.05); d = sd.samen(d, sd.staaf(x, y, z, [k * 0.2, -0.05, -0.02], [k * 0.33, -0.2, -0.2], 0.15, 0.03), 0.07); }
     d = sd.samen(d, sd.staaf(x, y, z, [k0(x) * 0.1, 0.13, 0.22], [k0(x) * 0.19, 0.17, 0.14], 0.05), 0.04);
     return d;
   };
   const k0 = (x) => (x < 0 ? -1 : 1);
   const kaakF = (x, y, z) => sd.staaf(x, y, z, [0, 0, 0], [0, 0.035, 0.4], 0.085, 0.045);
   const staartF = (x, y, z) => { let d = sd.staaf(x, y, z, [0, 0, 0], [0, -0.22, -0.4], 0.1, 0.2); d = sd.samen(d, sd.staaf(x, y, z, [0, -0.22, -0.4], [0, -0.4, -0.95], 0.2, 0.03), 0.1); return d - 0.02 * (fbm(x * 6, z * 5 + y * 4, 2) - 0.35); };
-  const D = new THREE.Color('#565c7c'), L = new THREE.Color('#c9c2cf'), Z = new THREE.Color('#2b2d3d');
+  const ROZE = new THREE.Color('#9c6f78'), MOND = new THREE.Color('#3d161c'), D = new THREE.Color('#565c7c'), L = new THREE.Color('#c9c2cf'), Z = new THREE.Color('#2b2d3d');
   const lijf = kleurG(sdfGeo(lijfF, [-0.75, 0.3, -1.25], [0.75, 2.35, 1.6], 0.075), (c, x, y, z) => c.copy(D).lerp(L, glad(1.15, 0.8, y) * 0.8 + glad(0.7, 1.05, z) * glad(1.55, 1.2, y) * 0.8).lerp(Z, glad(1.45, 1.7, y) * 0.55)), lijfG = vacht(lijf, { n: 2600, naar: (x, y, z) => (z > 0.75 ? [x * 0.8, -1, -0.35] : [0, -0.35 - Math.abs(x), -1]), waar: (x, y, z) => (y < 0.8 ? 0.45 : z > 0.5 && y > 1.1 ? 1.3 : y > 1.35 ? 1.1 : 0.8) });
-  const kopB = kleurG(sdfGeo(kopF, [-0.5, -0.4, -0.45], [0.5, 0.65, 0.85], 0.055), (c, x, y, z) => c.copy(D).lerp(L, glad(0.0, -0.12, y) * 0.9).lerp(Z, glad(0.2, 0.42, y) * 0.8 + glad(0.45, 0.7, z) * 0.3)); const kopV = vacht(kopB, { n: 900, l: 0.17, br: 0.035, seed: 5, naar: (x, y, z) => [x * 2.2, y > 0.1 ? 0.5 : -0.5, -1], waar: (x, y, z) => (z > 0.3 || y > 0.32 ? 0 : y < 0.05 && Math.abs(x) > 0.12 ? 1.5 : 0.75) }), kopN = kopV.attributes.normal.array.slice(), kopE = kopB.pos.length / 3; for (const k of [-1, 1]) { kopB.voeg(new THREE.ConeGeometry(0.075, 0.36, 4), '#8a6470', { p: [k * 0.215, 0.42, -0.035], r: [0.12, 0, -k * 0.14], s: [1, 1, 0.35], v: 0.04 }); kopB.balk([k * 0.05, 0.12, 0.31], [k * 0.21, 0.19, 0.22], 0.055, '#2b2d3d', { rond: true, z: 7 }); }
-  kopB.voeg(new THREE.SphereGeometry(0.068, 12, 9), '#121118', { p: [0, -0.035, 0.78], s: [1.1, 0.85, 0.8], v: 0 }); [-1, 1].forEach((k) => { kopB.voeg(new THREE.SphereGeometry(0.052, 12, 8), '#ffc02e', { p: [k * 0.125, 0.085, 0.275], s: [1.15, 0.68, 0.6], r: [0, 0, k * 0.38], g: 2.2, v: 0 }); kopB.voeg(new THREE.SphereGeometry(0.02, 8, 6), '#1a0f08', { p: [k * 0.128, 0.085, 0.302], s: [0.6, 1.5, 0.5], v: 0 }); kopB.voeg(new THREE.ConeGeometry(0.02, 0.09, 4), '#f6efe0', { p: [k * 0.06, -0.19, 0.6], r: [Math.PI, 0, 0] }); });
-  const kaak = kleurG(sdfGeo(kaakF, [-0.2, -0.2, -0.2], [0.2, 0.2, 0.55], 0.05), (c) => c.copy(D).lerp(L, 0.35).multiplyScalar(0.8));
+  const kopB = kleurG(sdfGeo(kopF, [-0.5, -0.4, -0.45], [0.5, 0.68, 0.85], 0.036), (c, x, y, z) => {
+    const a = Math.abs(x), wenk = glad(0.075, 0.0, Math.abs(y - 0.155 - (a - 0.13) * 0.45)) * glad(0.03, 0.08, a) * glad(0.25, 0.19, a) * glad(0.1, 0.2, z), oor = glad(0.27, 0.36, y) * glad(-0.035, 0.0, z + (y - 0.3) * 0.27) * glad(0.085, 0.05, Math.abs(a - 0.17 - (y - 0.19) * 0.18));
+    c.copy(D).lerp(L, glad(0.0, -0.12, y) * 0.9 + glad(0.3, 0.42, z) * glad(0.075, 0.12, a) * 0.35).lerp(Z, glad(0.2, 0.42, y) * 0.75 + glad(0.45, 0.7, z) * 0.3 + wenk * 0.85).lerp(ROZE, oor * 0.75); if (y < -0.135 && a < 0.055 && z > 0.2) c.copy(MOND); }); const kopV = vacht(kopB, { n: 1500, l: 0.17, br: 0.035, seed: 5, naar: (x, y, z) => [x * 2.2, y > 0.1 ? 0.5 : -0.5, -1], waar: (x, y, z) => (y > 0.32 ? (z < -0.1 ? 0.3 : 0) : z > 0.3 ? (z < 0.62 && y > -0.1 ? 0.32 : 0) : y < 0.05 && Math.abs(x) > 0.12 ? 1.5 : 0.75) }), kopN = kopV.attributes.normal.array.slice(), kopE = kopB.pos.length / 3;
+  kopB.voeg(new THREE.SphereGeometry(0.066, 20, 14), '#17161f', { p: [0, -0.035, 0.775], s: [1.08, 0.82, 0.78], v: 0 }); kopB.voeg(new THREE.SphereGeometry(0.02, 10, 8), '#8d8ea6', { p: [0.008, 0.008, 0.8], s: [1.3, 0.4, 0.6], v: 0 }); [-1, 1].forEach((k) => {
+    kopB.voeg(new THREE.SphereGeometry(0.014, 10, 8), '#050509', { p: [k * 0.033, -0.04, 0.822], s: [1, 0.8, 0.6], v: 0 }); kopB.voeg(new THREE.SphereGeometry(0.064, 18, 12), '#14121b', { p: [k * 0.126, 0.084, 0.25], s: [1.2, 0.74, 0.66], r: [0, 0, k * 0.38], v: 0 }); kopB.voeg(new THREE.SphereGeometry(0.06, 18, 10), '#373b54', { p: [k * 0.13, 0.136, 0.262], s: [1.25, 0.42, 0.72], r: [0.25, 0, k * 0.44], v: 0.02 });
+    for (let i = 0; i < 3; i++) kopB.voeg(new THREE.ConeGeometry(0.011, 0.034, 8), '#e6dfcc', { p: [k * (0.064 + (2 - i) * 0.008), -0.138 - i * 0.005, 0.4 + i * 0.06], r: [Math.PI, 0, 0], v: 0 });
+    kopB.voeg(new THREE.SphereGeometry(0.052, 18, 12), '#ffc02e', { p: [k * 0.125, 0.085, 0.275], s: [1.15, 0.68, 0.6], r: [0, 0, k * 0.38], g: 2.2, v: 0 }); kopB.voeg(new THREE.SphereGeometry(0.02, 8, 6), '#1a0f08', { p: [k * 0.128, 0.085, 0.302], s: [0.6, 1.5, 0.5], v: 0 }); kopB.voeg(new THREE.ConeGeometry(0.019, 0.1, 10), '#f6efe0', { p: [k * 0.056, -0.175, 0.615], r: [Math.PI, 0, 0], v: 0 }); });
+  const kaak = kleurG(sdfGeo(kaakF, [-0.2, -0.2, -0.2], [0.2, 0.2, 0.55], 0.03), (c, x, y, z) => { c.copy(D).lerp(L, 0.45).multiplyScalar(0.85); if (y > 0.03 + z * 0.06 && Math.abs(x) < 0.05) c.copy(MOND); });
+  kaak.voeg(new THREE.SphereGeometry(1, 14, 10), '#c4636c', { p: [0, 0.085, 0.24], s: [0.045, 0.02, 0.17], r: [0.02, 0, 0], v: 0.02 }); for (const k of [-1, 1]) { kaak.voeg(new THREE.ConeGeometry(0.015, 0.075, 9), '#f6efe0', { p: [k * 0.038, 0.105, 0.395], v: 0 }); for (let i = 0; i < 4; i++) kaak.voeg(new THREE.ConeGeometry(0.01, 0.036, 7), '#efe8d6', { p: [k * (0.052 + (3 - i) * 0.006), 0.088, 0.14 + i * 0.055], v: 0 }); }
   const staart = kleurG(sdfGeo(staartF, [-0.4, -0.7, -1.2], [0.4, 0.3, 0.3], 0.07), (c, x, y, z) => c.copy(D).lerp(Z, glad(-0.6, -0.95, z))), staartG = vacht(staart, { n: 700, l: 0.24, br: 0.045, seed: 9, naar: () => [0, -0.4, -1] }); const kopG = kopB.geometrie(); kopG.attributes.normal.array.set(kopN, 0);
   // Elke poot is één doorlopende vorm, met vacht tot over de knie en vier zachte tenen.
   const poot = (voor) => {
@@ -74,7 +80,7 @@ export function maakWolf(schaal = 1.15) {
   const d = wolfGeo(), g = new THREE.Group(), romp = new THREE.Group(), nek = new THREE.Group(), kaak = new THREE.Group(), staart = new THREE.Group();
   const M = (geo) => { const m = new THREE.Mesh(geo, VERF); m.castShadow = true; m.receiveShadow = true; return m; };
   romp.add(M(d.lijf)); nek.add(M(d.kop)); nek.position.set(0, 1.9, 1.18); kaak.add(M(d.kaak)); kaak.position.set(0, -0.135, 0.17); nek.add(kaak); staart.add(M(d.staart)); staart.position.set(0, 1.32, -0.92); romp.add(nek, staart); g.add(romp);
-  const oog = new THREE.Group(); for (const k of [-1, 1]) { const s = gloedSprite('#ffa820', 0.42, 0.6); s.position.set(k * 0.13, 0.085, 0.36); oog.add(s); } nek.add(oog);
+  const oog = new THREE.Group(); for (const k of [-1, 1]) { const s = gloedSprite('#ffa820', 0.36, 0.55); s.position.set(k * 0.13, 0.085, 0.36); oog.add(s); } nek.add(oog);
   // stap: volgorde bij sluipen (één poot tegelijk), ren: volgorde in galop (achter samen, dan voor samen)
   const poten = [[-0.24, 0.62, 0.25, 0.46], [0.24, 0.62, 0.75, 0.58], [-0.22, -0.7, 0, 0], [0.22, -0.7, 0.5, 0.12]].map(([x, z, stap, ren]) => {
     const voor = z > 0, { G, J } = voor ? d.voor : d.achter, a = new THREE.Group(), B = J.map(() => new THREE.Bone()); B[0].position.set(...J[0]); for (const i of [1, 2]) { B[i].position.set(...J[i].map((q, j) => q - J[i - 1][j])); B[i - 1].add(B[i]); } a.add(B[0]); const m = new THREE.SkinnedMesh(G, VERF); m.castShadow = m.receiveShadow = true; m.boundingSphere = G.boundingSphere.clone(); a.add(m); a.updateMatrixWorld(true); m.bind(new THREE.Skeleton(B)); a.position.set(x, 0.9, z); romp.add(a); return { a, B, stap, ren, voor };
@@ -82,7 +88,7 @@ export function maakWolf(schaal = 1.15) {
   g.scale.setScalar(schaal);
   let huil = 0, hd = 0, zit = 0, zd = 0, g1 = 0, g2 = 0, fase = 0, snel = 0; const vorig = new THREE.Vector3(), TAU = Math.PI * 2;
   return {
-    g, nek, oog, zetHuil: (v) => (hd = v), zetZit: (v) => (zd = v),
+    g, nek, oog, get huil() { return huil; }, zetHuil: (v) => (hd = v), zetZit: (v) => (zd = v),
     tik(dt, t, gang) { // gang: 0 stil, 1 sluipen, 2 rennen
       const naar = (n, d, s) => n + (d - n) * (1 - Math.exp(-dt * s)); huil = naar(huil, hd, 2.5); zit = naar(zit, zd, 3); g1 = naar(g1, gang === 1 ? 1 : 0, 5); g2 = naar(g2, gang === 2 ? 1 : 0, 6);
       // De poten volgen de afgelegde weg: harder lopen is grotere, niet hoekigere passen.
@@ -95,7 +101,7 @@ export function maakWolf(schaal = 1.15) {
       }
       romp.position.y = (0.5 - 0.5 * Math.cos((fase + 0.32) * TAU)) * 0.17 * g2 + Math.sin(fase * TAU * 2) * 0.018 * g1 - g1 * 0.05 + Math.sin(t * 2) * 0.01 * (1 - sterk) - zit * 0.17;
       romp.rotation.x = Math.sin((fase + 0.12) * TAU) * 0.085 * g2 - zit * 0.42; romp.rotation.z = Math.sin(fase * TAU) * 0.022 * g1; romp.rotation.y = Math.sin(fase * TAU + 0.8) * 0.035 * g1;
-      nek.rotation.x = lerp(Math.sin(t * 1.3) * 0.05 * (1 - sterk) + (0.23 + Math.sin(fase * TAU * 2 - 0.6) * 0.035) * g1 - (Math.sin((fase + 0.06) * TAU) * 0.08 - 0.02) * g2, -0.95, huil) + zit * 0.38 * (1 - huil); nek.rotation.y = (1 - huil) * Math.sin(t * 0.8) * lerp(0.22, 0.05, g2); kaak.rotation.x = huil * 0.5 + 0.06;
+      romp.scale.set(1 + Math.sin(t * 2.1) * 0.012 * (1 - sterk), 1, 1); nek.rotation.x = lerp(Math.sin(t * 1.3) * 0.05 * (1 - sterk) + (0.23 + Math.sin(fase * TAU * 2 - 0.6) * 0.035) * g1 - (Math.sin((fase + 0.06) * TAU) * 0.08 - 0.02) * g2, -0.95, huil) + zit * 0.38 * (1 - huil); nek.rotation.y = (1 - huil) * Math.sin(t * 0.8) * lerp(0.22, 0.05, g2); kaak.rotation.x = huil * 0.5 + 0.06;
       staart.rotation.x = lerp(0.1 + Math.sin(t * 1.7) * 0.06, 0.62 + Math.sin(fase * TAU - 0.9) * 0.16, g2) + zit * 0.35; staart.rotation.y = Math.sin(t * 2.4) * 0.2 * (1 - g2 * 0.6);
     },
   };
@@ -104,8 +110,8 @@ export function maakWolf(schaal = 1.15) {
 // Het verhoogje waarop het dorp zijn burgemeester kiest: ronde treden, een rode loper en twee vaandels.
 export function maakPodium() {
   const g = new THREE.Group(), b = new Bouwer(maakRng(77));
-  b.buis(2.05, 2.15, 0.26, '#7a5236', { p: [0, 0.13, 0], z: 24, v: 0.06 }); b.buis(1.5, 1.6, 0.3, '#94653f', { p: [0, 0.4, 0], z: 24, v: 0.06 }); for (const [r, y] of [[2.08, 0.26], [1.53, 0.55]]) b.voeg(new THREE.TorusGeometry(r, 0.05, 5, 32), '#e0b04a', { p: [0, y, 0], r: [Math.PI / 2, 0, 0], g: 0.12 });
-  b.buis(1.12, 1.12, 0.03, '#b3262e', { p: [0, 0.565, 0], z: 24, v: 0.03 }); b.doos(0.95, 0.03, 0.62, '#b3262e', { p: [0, 0.565, 1.24] }); b.doos(0.95, 0.31, 0.03, '#a02028', { p: [0, 0.41, 1.6] }); b.doos(0.95, 0.03, 0.55, '#b3262e', { p: [0, 0.275, 1.86] }); b.doos(0.95, 0.27, 0.03, '#a02028', { p: [0, 0.13, 2.15] });
+  b.buis(2.05, 2.15, 0.26, '#7a5236', { p: [0, 0.13, 0], z: 24, v: 0.06 }); b.buis(1.5, 1.6, 0.3, '#94653f', { p: [0, 0.4, 0], z: 24, v: 0.06 }); for (const [r, y] of [[2.08, 0.26], [1.53, 0.55]]) { const q = Math.asin(0.5 / r); b.voeg(new THREE.TorusGeometry(r, 0.05, 6, 48, Math.PI * 2 - q * 2), '#e0b04a', { p: [0, y, 0], r: [Math.PI / 2, 0, Math.PI / 2 + q], g: 0.12 }); } // de rand laat een opening voor de loper
+  b.buis(1.12, 1.12, 0.03, '#b3262e', { p: [0, 0.565, 0], z: 24, v: 0.03 }); { const L = [[1.0, 0.585], [1.635, 0.585], [1.635, 0.29], [2.185, 0.29], [2.185, 0.03], [2.9, 0.03]]; for (let i = 1; i < L.length; i++) { const [z0, y0] = L[i - 1], [z1, y1] = L[i], op = y0 !== y1; b.doos(0.95, op ? y0 - y1 + 0.04 : 0.04, op ? 0.04 : z1 - z0 + 0.04, op ? '#a02028' : '#b3262e', { p: [0, (y0 + y1) / 2, (z0 + z1) / 2], v: 0.02 }); if (!op) for (const k of [-1, 1]) b.doos(0.05, 0.045, z1 - z0 + 0.03, '#e0b04a', { p: [k * 0.43, y0, (z0 + z1) / 2], v: 0, g: 0.08 }); } } // een loper die netjes over de treden valt, met een gouden bies
   g.add(b.mesh()); g.visible = false; return { g };
 }
 // Raaf die een geest stuurt. `open` = 1 vliegt, 0 zit.

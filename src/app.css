@@ -352,3 +352,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #8fb8ff;outline-offse
 .figuren img{margin-bottom:0}.figuren button{padding:4px}
 .figuren button:disabled img{opacity:.28;filter:grayscale(.8)}
 .figuren small{left:4px;right:4px;top:auto;bottom:4px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* De knop waarmee de spelleider iedereen verder laat gaan: smal, zodat hij niet in de weg zit. */
+.voet .doorgaan{min-height:38px;padding:6px 12px;font-size:15px;background:#141b41e0;box-shadow:none;color:#c9d0f5;margin-top:6px}
+.voet .doorgaan.zeker{background:#7a3a2c;color:#fff3df}
+.daken{font-weight:700;color:#ffe2a0}

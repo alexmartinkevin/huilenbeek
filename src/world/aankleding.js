@@ -3,6 +3,12 @@ import * as THREE from 'three';
 import { Bouwer, VERF, maakRng, lerp, gloedSprite } from './util.js';
 import { hoogte, beekZ } from './land.js';
 
+// Pompoenen: [x, z, straal]. Nooit op een pad of op de weg naar de poort.
+const POMPOENEN = [[-10.6, 10.6, 0.5], [-10, 11.4, 0.36], [-11.3, 11.6, 0.42], [11.2, 11.3, 0.45], [11.9, 12.1, 0.33], [7.6, 13.6, 0.4], [8.3, 14.1, 0.28], [-15.6, 6.4, 0.4]];
+const HEKKEN = [[[16.8, 7.6], [23.2, 8.5], [24.6, 12.2], [24.1, 16.3], [17.2, 16.6]], [[16.8, 7.6], [15.9, 11.2]], [[-14, 13.6], [-9, 14.8]], [[-16.8, 13], [-19.5, 9.5]]];
+// Alles waar niemand doorheen mag lopen: { x, z, r }.
+export const DICHT = [...POMPOENEN.map(([x, z, r]) => ({ x, z, r })), ...HEKKEN.flatMap((L) => L.slice(1).flatMap(([bx, bz], i) => { const [ax, az] = L[i], n = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.6); return Array.from({ length: n + 1 }, (_, j) => ({ x: lerp(ax, bx, j / n), z: lerp(az, bz, j / n), r: 0.2 })); })), { x: -5.6, z: 14, r: 2.5 }, { x: 19.5, z: 3.6, r: 1.6 }, { x: 17.9, z: 14.9, r: 1.1 }, { x: 19.6, z: 15.5, r: 0.9 }, { x: -20.5, z: 15.5, r: 0.7 }];
+
 export const AANKLEED_PLEK = [{ x: 20, z: 4, r: 3 }, { x: -20.5, z: 15.5, r: 2.5 }, { x: 22, z: 13, r: 4 }, { x: -20, z: -1, r: 2 }];
 const HOUT = '#6b4a34', DONKER = '#4a3226';
 
@@ -15,20 +21,20 @@ export function maakAankleding() {
   const b = new Bouwer(rng);
   const P = (x, z, y = 0) => [x, hoogte(x, z) + y, z];
   // pompoenen
-  [[-10.6, 10.6, 0.5], [-10, 11.4, 0.36], [-11.3, 11.6, 0.42], [11.2, 11.3, 0.45], [11.9, 12.1, 0.33], [2.4, 12.4, 0.4], [1.8, 13, 0.28], [-15.6, 6.4, 0.4]].forEach(([x, z, r]) => pompoen(b, x, hoogte(x, z) - 0.05, z, r, rng));
+  POMPOENEN.forEach(([x, z, r]) => pompoen(b, x, hoogte(x, z) - 0.05, z, r, rng));
   // hekken
   const hek = (pt) => { for (let i = 0; i < pt.length - 1; i++) { const [x1, z1] = pt[i], [x2, z2] = pt[i + 1], l = Math.hypot(x2 - x1, z2 - z1), n = Math.max(1, Math.round(l / 1.35)); for (let j = 0; j <= n; j++) { const x = lerp(x1, x2, j / n), z = lerp(z1, z2, j / n); b.balk(P(x, z, -0.2), P(x + (rng() - 0.5) * 0.12, z, 1.0 + rng() * 0.12), 0.15, '#7d5c42', { vh: 0.3 }); if (j < n) { const xx = lerp(x1, x2, (j + 1) / n), zz = lerp(z1, z2, (j + 1) / n); [0.42, 0.82].forEach((y) => b.balk(P(x, z, y + (rng() - 0.5) * 0.1), P(xx, zz, y + (rng() - 0.5) * 0.1), 0.1, '#8a694c', { dik2: 0.06, vh: 0.3 })); } } } };
-  hek([[16.8, 7.6], [23.2, 8.5], [24.6, 12.2], [24.1, 16.3], [17.2, 16.6]]); hek([[16.8, 7.6], [15.9, 11.2]]); hek([[-14, 13.6], [-9, 14.8]]); hek([[-16.8, 13], [-19.5, 9.5]]);
+  HEKKEN.forEach(hek);
   // moestuin
   for (let r = 0; r < 4; r++) { const z0 = 12.6 + r * 0.95; b.voeg(new THREE.BoxGeometry(4.4, 0.24, 0.62), '#5d4433', { p: P(-5.6, z0, 0.05), v: 0.15 }); for (let i = 0; i < 8; i++) { const x = -7.5 + i * 0.54; if (r % 2) { b.bol(0.2, '#7fae52', { p: P(x, z0, 0.28), s: [1, 0.8, 1], vh: 0.3 }); } else { for (let q = 0; q < 3; q++) b.voeg(new THREE.ConeGeometry(0.05, 0.42, 4), '#6f9a48', { p: P(x + (q - 1) * 0.05, z0, 0.36), r: [0, 0, (q - 1) * 0.45] }); } } }
   // hooikar
   const kx = 19.5, kz = 3.6; b.doos(1.7, 0.14, 2.8, HOUT, { p: P(kx, kz, 0.8), r: [0.12, 0.7, 0] }); const kb = new Bouwer(rng); [-1, 1].forEach((k) => { kb.voeg(new THREE.TorusGeometry(0.62, 0.07, 5, 16), DONKER, { p: [k * 0.98, 0.65, 0.1], r: [0, Math.PI / 2, 0] }); for (let i = 0; i < 4; i++) kb.doos(0.05, 1.2, 0.06, DONKER, { p: [k * 0.98, 0.65, 0.1], r: [(i * Math.PI) / 4, 0, 0] }); }); for (let i = 0; i < 40; i++) kb.voeg(new THREE.IcosahedronGeometry(0.42, 0), '#d9b45a', { p: [(rng() - 0.5) * 1.2, 1.15 + rng() * 0.5, (rng() - 0.5) * 2.2], r: [rng() * 3, rng() * 3, 0], vh: 0.3 }); zet(kb.mesh(), kx, kz, 0.7);
   // hooibergen in de wei
   [[17.9, 14.9, 1.1], [19.6, 15.5, 0.85]].forEach(([x, z, r]) => { for (let j = 0; j < 7; j++) b.buis(r * (1 - j * 0.12), r * (1.05 - j * 0.1), 0.32, '#cfa64e', { p: P(x, z, 0.15 + j * 0.3), z: 11, vh: 0.2, v: 0.12 }); });
-  // waslijn
-  b.balk(P(-21, -2.5, 0), P(-21, -2.5, 2.2), 0.1, HOUT); b.balk(P(-18.4, 0.8, 0), P(-18.4, 0.8, 2.2), 0.1, HOUT); b.balk(P(-21, -2.5, 2.1), P(-18.4, 0.8, 2.05), 0.025, '#d8ccb0');
+  // waslijn, vrij in de wei: nergens tegen een huis aan
+  const W0 = [-25.6, 5.2], W1 = [-22.4, 7.8], top = Math.max(hoogte(...W0), hoogte(...W1)) + 2.15, lijn = (t) => top - Math.sin(t * Math.PI) * 0.16; for (const [x, z] of [W0, W1]) { b.balk(P(x, z, -0.2), [x, top + 0.08, z], 0.1, HOUT); b.bol(0.08, HOUT, { p: [x, top + 0.1, z], d: 1 }); } for (let i = 0; i < 8; i++) b.balk([lerp(W0[0], W1[0], i / 8), lijn(i / 8), lerp(W0[1], W1[1], i / 8)], [lerp(W0[0], W1[0], (i + 1) / 8), lijn((i + 1) / 8), lerp(W0[1], W1[1], (i + 1) / 8)], 0.025, '#d8ccb0');
   g.add(b.mesh());
-  const was = []; [['#e8e0cf', 0.2], ['#b85a4f', 0.42], ['#6f93b8', 0.62], ['#e8c96a', 0.82]].forEach(([k, t], i) => { const q = new Bouwer(rng); q.doos(0.72, 0.95, 0.04, k, { p: [0, -0.48, 0], n: [3, 3, 1] }); const m = q.mesh(); zet(m, lerp(-21, -18.4, t), lerp(-2.5, 0.8, t), -0.9, 2.05); was.push([m, i]); });
+  const was = []; [['#e8e0cf', 0.2], ['#b85a4f', 0.42], ['#6f93b8', 0.62], ['#e8c96a', 0.82]].forEach(([k, t], i) => { const q = new Bouwer(rng); q.doos(0.72, 0.95, 0.04, k, { p: [0, -0.48, 0], n: [3, 3, 1] }); const m = q.mesh(); m.position.set(lerp(W0[0], W1[0], t), lijn(t), lerp(W0[1], W1[1], t)); m.rotation.y = -Math.atan2(W1[1] - W0[1], W1[0] - W0[0]); g.add(m); was.push([m, i]); });
   // schapen
   const schaap = () => { const q = new Bouwer(rng); for (let i = 0; i < 16; i++) { const a = rng() * 6.28, c = rng() * 2 - 1; q.bol(0.27, '#f1ead9', { p: [Math.sin(a) * 0.3, 0.72 + c * 0.18, Math.cos(a) * 0.5], d: 1, vh: 0.12 }); } q.voeg(new THREE.SphereGeometry(0.4, 9, 7), '#eee6d3', { p: [0, 0.72, 0], s: [1, 0.85, 1.45] }); [[-0.2, 0.35], [0.2, 0.35], [-0.2, -0.35], [0.2, -0.35]].forEach(([x, z]) => q.balk([x, 0, z], [x, 0.45, z], 0.11, '#3a3238')); const k = new Bouwer(rng); k.voeg(new THREE.SphereGeometry(0.19, 9, 7), '#3a3238', { p: [0, 0, 0.14], s: [0.85, 0.95, 1.35] }); [-1, 1].forEach((s) => { k.voeg(new THREE.SphereGeometry(0.08, 6, 5), '#3a3238', { p: [s * 0.2, 0.06, 0], s: [1.4, 0.5, 0.8], r: [0, 0, -s * 0.4] }); k.bol(0.028, '#f5f0e0', { p: [s * 0.09, 0.07, 0.33], d: 0 }); }); k.bol(0.17, '#f1ead9', { p: [0, 0.16, -0.02] }); const h = new THREE.Group(); h.add(k.mesh()); h.position.set(0, 0.92, 0.6); const s = new THREE.Group(); s.add(q.mesh(), h); return { s, h }; };
   [[18.6, 10.2, 1], [20.8, 11.6, 2.4], [22.9, 10.9, -1], [19, 13.6, 0.4], [22.3, 13.9, 4]].forEach(([x, z, d], i) => { const q = schaap(); zet(q.s, x, z, d); q.s.scale.setScalar(i === 3 ? 0.7 : 1); bew.push((t, n) => { const e = n > 0.6 ? 0.55 : Math.max(0, Math.sin(t * 0.35 + i * 2.1)) * 0.9; q.h.rotation.x += (e - q.h.rotation.x) * 0.05; q.h.position.y += (0.92 - (n > 0.6 ? 0.25 : e * 0.38) - q.h.position.y) * 0.05; q.s.position.y = hoogte(x, z) - (n > 0.6 ? 0.28 : 0); }); });

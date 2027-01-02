@@ -6,14 +6,14 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { LICHT, gloedTex, maakRng, lerp, klem, inUit, glad } from './util.js';
-import { maakGrond, maakPlein, maakRots, maakNatuur, hoogte, beekZ, PAD_X, TOREN, MOLEN, KERK, HUT, ROTS } from './land.js';
+import { maakGrond, maakPlein, maakRots, maakNatuur, hoogte, beekZ, PAD_X, TOREN, MOLEN, KERK, HUT, ROTS, KUIPEN } from './land.js';
 import { maakHuis, PLEKKEN } from './huis.js';
 import * as G from './gebouwen.js';
 import { maakWolf, maakRaaf, maakPodium } from './figuren.js';
 import { maakPop, maakSchim } from './pop.js';
 import { KLEUREN } from '../roles.js';
 import { maakLucht, MAAN, OCHTENDZON } from './lucht.js';
-import { maakAankleding, AANKLEED_PLEK } from './aankleding.js';
+import { maakAankleding, AANKLEED_PLEK, DICHT } from './aankleding.js';
 import { maakFx } from './fx.js';
 import { Bollen, Hart } from './bollen.js';
 
@@ -47,6 +47,9 @@ export const SHOTS = {
 };
 
 export const PODIUM_Z = 5.6;
+const LANTAARNS = [[-9.6, 7.2, 2.4], [9.9, 7.9, 0.9], [-5.2, 16.2, 0.5], [6.8, 15.8, 3.14]];
+// Waar niemand doorheen loopt. De huizen en het podium komen er tijdens het lopen bij.
+const OBSTAKELS = [{ x: 0, z: 0, r: 1.75 }, ...KUIPEN.map((d) => ({ x: Math.sin((d * Math.PI) / 180) * 10.7, z: Math.cos((d * Math.PI) / 180) * 10.7, r: 0.6 })), ...LANTAARNS.map(([x, z]) => ({ x, z, r: 0.3 })), ...DICHT];
 export class Wereld {
   constructor(canvas, { kwaliteit = 2, vast = false } = {}) {
     this.vast = vast; this.t = 0; this.wachters = []; this.tweens = [];
@@ -54,13 +57,13 @@ export class Wereld {
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping;
     const s = (this.scene = new THREE.Scene()); this.cam = new THREE.PerspectiveCamera(34, 16 / 9, 0.5, 700);
     this.lucht = maakLucht(s); this.tijdNu = 'nacht'; this.lucht.meng('nacht', 'nacht', 0);
-    s.add(maakGrond(), maakPlein(), maakRots());
+    this.rots = maakRots(); s.add(maakGrond(), maakPlein(), this.rots);
     this.kerk = G.maakKerk(); this.molen = G.maakMolen(); this.toren = G.maakToren(); this.hut = G.maakHut(); this.brug = G.maakBrug(); this.poort = G.maakPoort(); this.vuur = G.maakBron();
     s.add(...[this.kerk, this.molen, this.toren, this.hut, this.brug, this.poort, this.vuur].map((q) => q.groep));
     const verboden = [...PLEKKEN.map((p) => ({ x: p.x, z: p.z, r: 3.7 })), { ...TOREN, r: 5.5 }, { ...MOLEN, r: 6.5 }, { x: KERK.x + 1, z: KERK.z - 3, r: 9 }, { ...HUT, r: 5.5 }, { x: HUT.x - 4, z: HUT.z + 2, r: 4 }, { ...ROTS, r: 11 }, { x: ROTS.x + 3, z: ROTS.z + 11, r: 8 }, { x: ROTS.x + 5.5, z: ROTS.z + 20, r: 5 }, { x: PAD_X, z: 28, r: 5 }, ...AANKLEED_PLEK];
     s.add((this.natuur = maakNatuur(verboden)));
     this.kleed = maakAankleding(); s.add(this.kleed.groep);
-    this.lantaarns = [[-9.3, 6.6, 2.4], [9.6, 6.2, 0.9], [-5.2, 16.2, 0.5], [6.8, 15.8, 3.14]].map(([x, z, a], i) => { const l = G.maakLantaarn(maakRng(i)); l.groep.position.set(x, hoogte(x, z), z); l.groep.rotation.y = a; s.add(l.groep); return l; });
+    this.lantaarns = LANTAARNS.map(([x, z, a], i) => { const l = G.maakLantaarn(maakRng(i)); l.groep.position.set(x, hoogte(x, z), z); l.groep.rotation.y = a; s.add(l.groep); return l; });
     this.linde = G.maakLinde(); this.linde.position.set(-20.5, 0, 15.5); s.add(this.linde);
     this.vuurlicht = new THREE.PointLight('#ff8a3c', 0, 34, 1.5); this.vuurlicht.position.set(0, 2.4, 0); s.add(this.vuurlicht);
     this.extra = new THREE.PointLight('#fff', 0, 30, 1.4); s.add(this.extra);
@@ -119,6 +122,13 @@ export class Wereld {
 
   // ---------- dorpelingen ----------
   grond(x, z) { return Math.max(hoogte(x, z), Math.abs(x - PAD_X) < 1.8 ? this.brug.hoogte(z) : -9, Math.hypot(x, z) < 9.8 ? 0.14 : -9, this.podium.g.visible ? this.podiumHoogte(Math.hypot(x, z - PODIUM_Z)) : -9); }
+  // Hoe hoog staat een wolf hier op de huilrots? Kijkt recht naar beneden waar de stenen zitten, ook onder de voorpoten
+  // en achterpoten, zodat niemand door een steen heen steekt.
+  rotsY(x, z, draai = 0, lang = 0.75) {
+    this.rots.updateMatrixWorld(); const st = (this.rotsstraal ||= new THREE.Raycaster()), neer = new THREE.Vector3(0, -1, 0); let y = hoogte(x, z);
+    for (const k of [-1, 0, 1]) { const px = x + Math.sin(draai) * k * lang, pz = z + Math.cos(draai) * k * lang; st.set(new THREE.Vector3(px, 60, pz), neer); const r = st.intersectObject(this.rots, false)[0]; y = Math.max(y, hoogte(px, pz), r ? r.point.y : -9); }
+    return y + 0.02;
+  }
   podiumHoogte(d) { return d < 1.5 ? 0.71 : d < 2.05 ? 0.41 : -9; }
   zetPodium(aan) { this.podium.g.visible = aan; }
   // Alleen de burgemeester draagt de ketting.
@@ -160,9 +170,30 @@ export class Wereld {
       if (p.land && this.cam.position.distanceTo(g.position) < 26) for (let i = 0; i < 3; i++) this.fx.rook({ x: g.position.x + (Math.random() - 0.5) * 0.6, y: g.position.y + 0.08, z: g.position.z + (Math.random() - 0.5) * 0.6, vx: (Math.random() - 0.5) * 1.1, vz: (Math.random() - 0.5) * 1.1, vy: 0.25, rem: 2.5, kleur: this.lucht.nu.nacht > 0.4 ? '#8f86a8' : '#d9c8a6', maat: 0.28, maat2: 0.8, leven: 0.6, a: 0.2, vorm: 1, draai: Math.random() * 6 });
     }
   }
+  // Buigt een route om alles heen wat in de weg staat: het vuur, kuipen, lantaarns, pompoenen, hekken, huizen en
+  // het podium. Waar iemand begint of eindigt, telt niet mee: zo kan iedereen zijn eigen huis in en het podium op.
+  wijk(kr) {
+    const RUIM = 0.45, L = kr.getLength(), n = Math.max(2, Math.ceil(L / 0.35)); let P = kr.getSpacedPoints(n).map((p) => [p.x, p.z]), raak = false; const a = P[0], b = P[n];
+    const O = [...OBSTAKELS, ...this.huizen.flatMap((h, i) => (h ? [{ x: PLEKKEN[i].x, z: PLEKKEN[i].z, r: 2.25 }] : [])), ...(this.podium.g.visible ? [{ x: 0, z: PODIUM_Z, r: 2.2 }] : [])].flatMap((o) => { const d = Math.min(Math.hypot(a[0] - o.x, a[1] - o.z), Math.hypot(b[0] - o.x, b[1] - o.z)); return d <= o.r ? [] : [{ ...o, r: Math.min(o.r + RUIM, d - 0.02) }]; });
+    for (let keer = 0; keer < 4; keer++) {
+      let weer = false;
+      for (const o of O) {
+        const d = P.map(([x, z]) => Math.hypot(x - o.x, z - o.z)), i0 = d.findIndex((q) => q < o.r - 0.01); if (i0 < 1) continue; let i1 = d.findLastIndex((q) => q < o.r - 0.01); if (i1 >= P.length - 1) continue; raak = weer = true;
+        // Loop over de rand van de cirkel, langs de kant waar de route al het dichtst bij was.
+        const m = d.indexOf(Math.min(...d)), hoek = ([x, z]) => Math.atan2(x - o.x, z - o.z), A = hoek(P[i0 - 1]), B = hoek(P[i1 + 1]), TAU = Math.PI * 2, om = (v) => ((v % TAU) + TAU) % TAU; let plus = om(B - A); if (d[m] > 0.05 ? om(hoek(P[m]) - A) > plus : plus > Math.PI) plus -= TAU;
+        const k = Math.max(2, Math.ceil((Math.abs(plus) * o.r) / 0.35)), boog = Array.from({ length: k + 1 }, (_, j) => { const h = A + (plus * j) / k; return [o.x + Math.sin(h) * o.r, o.z + Math.cos(h) * o.r]; }); P = [...P.slice(0, i0), ...boog, ...P.slice(i1 + 1)];
+      }
+      if (!weer) break;
+    }
+    if (!raak) return kr;
+    for (let keer = 0; keer < 3; keer++) P = P.map((p, i) => (i && i < P.length - 1 ? [(P[i - 1][0] + p[0] * 2 + P[i + 1][0]) / 4, (P[i - 1][1] + p[1] * 2 + P[i + 1][1]) / 4] : p));
+    const uit = P.filter((p, i) => i === 0 || i === P.length - 1 || i % 2 === 0), w = new THREE.CatmullRomCurve3(uit.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal'); w.arcLengthDivisions = 400; return w;
+  }
+  // Het dichtstbijzijnde punt waar niets staat.
+  vrijPunt([x, z]) { for (let k = 0; k < 12; k++) for (const o of OBSTAKELS) { const d = Math.hypot(x - o.x, z - o.z), R = o.r + 0.6; if (d < R) { const q = d || 1; x = o.x + ((d ? x - o.x : 1) / q) * R; z = o.z + ((z - o.z) / q) * R; } } return [x, z]; }
   // Laat een figuur langs punten lopen.
   loop(f, punten, snel = 4.2, gang = 1, bij) {
-    const pt = this.omVuur(punten).map((p) => new THREE.Vector3(p[0], 0, p[1])), kr = pt.length > 2 ? new THREE.CatmullRomCurve3(pt, false, 'centripetal') : new THREE.LineCurve3(pt[0], pt[1]), L = kr.getLength() || 0.01; f.loop = gang; const g = f.pop ? f.pop.g : f.g; const id = (f.loopId = (f.loopId || 0) + 1);
+    const pt = this.omVuur(punten).map((p) => new THREE.Vector3(p[0], 0, p[1])), kr = this.wijk(pt.length > 2 ? new THREE.CatmullRomCurve3(pt, false, 'centripetal') : new THREE.LineCurve3(pt[0], pt[1])), L = kr.getLength() || 0.01; f.loop = gang; const g = f.pop ? f.pop.g : f.g; const id = (f.loopId = (f.loopId || 0) + 1);
     return this.tween(L / snel, (k) => { if (f.loopId !== id) return; const p = kr.getPointAt(klem(k)), d = kr.getTangentAt(klem(k)); g.position.set(p.x, this.grond(p.x, p.z), p.z); const doel = Math.atan2(d.x, d.z); let v = doel - g.rotation.y; v = Math.atan2(Math.sin(v), Math.cos(v)); g.rotation.y += v * 0.22; bij?.(k, g.position); }, (x) => x).then(() => { if (f.loopId === id) f.loop = 0; });
   }
   draai(f, naar, duur = 0.4) { const g = f.pop ? f.pop.g : f.g, a = g.rotation.y, v = Math.atan2(Math.sin(naar - a), Math.cos(naar - a)); return this.tween(duur, (k) => (g.rotation.y = a + v * k)); }
@@ -223,7 +254,8 @@ export class Wereld {
     this.blikken(t); this.vogels.tik(t, n);
     this.wolven.forEach((w, i) => { if (!w.g.visible) return; w.tik(dt, t + i * 0.37, w.loop || 0); const P = w.g.position, r = w.g.rotation.y, s = w.g.scale.x;
       if (w.loop === 2 && Math.random() < dt * 26) this.fx.rook({ x: P.x + (Math.random() - 0.5), y: P.y + 0.1, z: P.z + (Math.random() - 0.5), vx: -Math.sin(r) * 1.5, vz: -Math.cos(r) * 1.5, vy: 0.7, rem: 1.6, kleur: '#7a5566', maat: 0.5, maat2: 1.9, leven: 0.9, a: 0.3, vorm: 1, draai: Math.random() * 6 });
-      if (w.loop !== 2 && Math.sin(t * 2.6 + i * 2) > 0.55 && Math.random() < dt * 22) { const v = w.nek.getWorldPosition(this.tmp ||= new THREE.Vector3()); this.fx.rook({ x: v.x + Math.sin(r) * 0.8 * s, y: v.y - 0.1, z: v.z + Math.cos(r) * 0.8 * s, vx: Math.sin(r) * 0.9, vz: Math.cos(r) * 0.9, vy: 0.3, rem: 1.4, kleur: '#c9c3e6', maat: 0.14, maat2: 0.8, leven: 1.1, a: 0.045, vorm: 1, draai: Math.random() * 6 }); } }); this.raven.forEach((r) => r.tik(t)); this.vertrek?.forEach((r) => r.tik(t));
+      // De adem komt uit de bek en gaat de kant op waar de snuit heen wijst, dus ook omhoog tijdens het huilen.
+      const hl = w.huil > 0.5; if (w.loop !== 2 && (hl || (w.huil < 0.15 && Math.sin(t * 2.6 + i * 2) > 0.55)) && Math.random() < dt * (hl ? 14 : 22)) { const v = w.nek.localToWorld((this.tmp ||= new THREE.Vector3()).set(0, -0.12, 0.8)), q = w.nek.localToWorld((this.tmpb ||= new THREE.Vector3()).set(0, -0.12, 1.8)).sub(v).normalize(); this.fx.rook({ x: v.x, y: v.y, z: v.z, vx: q.x * 0.9, vz: q.z * 0.9, vy: q.y * 0.9 + 0.25, rem: 1.4, kleur: '#c9c3e6', maat: 0.14, maat2: 0.8, leven: 1.1, a: 0.045, vorm: 1, draai: Math.random() * 6 }); } }); this.raven.forEach((r) => r.tik(t)); this.vertrek?.forEach((r) => r.tik(t));
     this.beeld.tik(t); this.kleed.tik(t, n);
     this.fx.H(this.h * this.renderer.getPixelRatio() / (2 * Math.tan((this.cam.fov * Math.PI) / 360))); this.fx.tik(dt, t, n, this.wind, this.cam.position);
     if (!this.staand) { L.u.zd.value.set(0.17, this.zonY, -1).normalize(); L.u.maan.value.set(-0.25, this.maanY, -1).normalize(); } this.bollen.tik(t); this.hart.tik(t);

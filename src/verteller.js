@@ -41,7 +41,7 @@ export const ZINNEN = [
   ["Wat doe jij vannacht? Kies op je telefoon.", 3.12, 1.96],
   ["Het dorp slaapt. Nog niet iedereen heeft gekozen.", 3.73, 2.1],
   ["Wat deed jij vannacht? Kijk op je telefoon en tik op Gezien.", 4.49, 2.05],
-  ["Wie gingen er ’s nachts hun huis uit? Wolven op jacht tellen niet mee.", 4.5, 2.66],
+  ["Wie ging er ’s nachts zijn huis uit? Wolven op jacht tellen niet mee.", 4.5, 2.66],
   ["Eén mens ging stilletjes de straat op.", 1.98],
   ["Twee mensen gingen stilletjes de straat op.", 2.12],
   ["Drie mensen gingen stilletjes de straat op.", 2.25],

@@ -94,11 +94,12 @@ export function maakMolen() {
 export function maakToren() {
   const rng = maakRng(41), g = new THREE.Group(), b = new Bouwer(rng), l = new Bouwer(rng);
   steenring(b, rng, 2.15, 1.65, 0, 8.6, '#87889a', 13); b.buis(1.6, 2.1, 8.6, '#4c4c58', { p: [0, 4.3, 0], z: 13 });
-  for (let i = 0; i < 40; i++) { const a = -0.5 + i * 0.24, r = lerp(2.3, 1.85, i / 40), y = 0.3 + i * 0.2; if (a > 8) break; b.doos(0.7, 0.14, 0.75, '#a5a3ae', { p: [Math.sin(a) * (r + 0.3), y, Math.cos(a) * (r + 0.3)], r: [0, a, 0], vh: 0.2 }); }
+  // De trap begint naast de deur en draait tussen de ramen door omhoog, met een leuning aan de buitenkant.
+  { let vorig = null; for (let i = 0; i < 41; i++) { const a = 0.85 + i * 0.24, r = lerp(2.3, 1.88, i / 40), y = 0.3 + i * 0.2, R = r + 0.62; b.doos(0.7, 0.14, 0.75, '#a5a3ae', { p: [Math.sin(a) * (r + 0.3), y, Math.cos(a) * (r + 0.3)], r: [0, a, 0], vh: 0.2 }); if (i % 2) continue; const p = [Math.sin(a) * R, y, Math.cos(a) * R], t = [p[0], y + 0.62, p[2]]; b.balk(p, t, 0.05, '#4b4a58', { v: 0 }); if (vorig) b.balk(vorig, t, 0.05, '#caa44c', { g: 0.04, v: 0 }); vorig = t; } }
   b.buis(2.55, 1.9, 0.7, '#a5a3ae', { p: [0, 8.9, 0], z: 14 }); b.buis(2.7, 2.7, 0.16, '#bdb9bd', { p: [0, 9.32, 0], z: 14 });
   for (let i = 0; i < 14; i++) { const a = (i / 14) * 6.283; b.balk([Math.sin(a) * 2.55, 9.3, Math.cos(a) * 2.55], [Math.sin(a) * 2.55, 10, Math.cos(a) * 2.55], 0.09, '#caa44c', { g: 0.05 }); const c = ((i + 1) / 14) * 6.283; b.balk([Math.sin(a) * 2.55, 10, Math.cos(a) * 2.55], [Math.sin(c) * 2.55, 10, Math.cos(c) * 2.55], 0.08, '#caa44c', { g: 0.05 }); }
   b.buis(1.75, 1.75, 1.1, '#6d6f86', { p: [0, 9.85, 0], z: 16 });
-  [[0.5, 2.4], [-0.7, 4.7], [0.2, 6.6], [2, 5.5], [-1.9, 3]].forEach(([a, y]) => { const r = lerp(2.15, 1.65, y / 8.6) + 0.17; boograam(b, l, Math.sin(a) * r, y, Math.cos(a) * r, 0.5, 0.95, a, '#ffcf86', 1.2); });
+  [[0.35, 2.7], [-0.75, 1.9], [-0.75, 6.2], [2, 3.6], [-1.9, 5.2]].forEach(([a, y]) => { const r = lerp(2.15, 1.65, y / 8.6) + 0.17; boograam(b, l, Math.sin(a) * r, y, Math.cos(a) * r, 0.5, 0.95, a, '#ffcf86', 1.2); });
   b.doos(0.95, 1.7, 0.3, '#3d4a86', { p: [0.7, 0.9, 2.15], r: [0, 0.3, 0] });
   // koepel in twee helften die openschuiven
   const helft = (k) => {
@@ -200,8 +201,6 @@ export function maakBron() {
   for (let i = 0; i < 15; i++) { const a = (i / 15) * 6.283; b.bol(0.36 + (i % 3) * 0.035, ['#a9a39c', '#98928c', '#b7afa4'][i % 3], { p: [Math.sin(a) * 1.72, 0.2, Math.cos(a) * 1.72], d: 2, s: [1.08, 0.82, 0.9], r: [0, a, 0], v: 0.02, vh: 0.08 }); }
   const blok = (p, q, dk) => { b.balk(p, q, dk, '#7a4c30', { rond: true, z: 9, vh: 0.12, v: 0.03 }); const n = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], l = Math.hypot(...n); for (const [m, k] of [[p, -1], [q, 1]]) b.balk([m[0], m[1], m[2]], [m[0] + (n[0] / l) * 0.02 * k, m[1] + (n[1] / l) * 0.02 * k, m[2] + (n[2] / l) * 0.02 * k], dk * 0.86, '#e2b982', { rond: true, z: 9, v: 0 }); };
   for (const [a, y] of [[0.4, 0.28], [1.45, 0.5], [2.5, 0.72]]) { const s = Math.sin(a), c = Math.cos(a); for (const k of [-0.3, 0.3]) blok([s * 0.95 + c * k, y, c * 0.95 - s * k], [-s * 0.95 + c * k, y, -c * 0.95 - s * k], 0.25); }
-  // halve boomstammen als bankjes, links en rechts van het vuur
-  for (const a of [1.25, -1.25]) { const r = 4.1, x = Math.sin(a) * r, z = Math.cos(a) * r, s = Math.sin(a + 1.57), c = Math.cos(a + 1.57); blok([x - s * 1.25, 0.42, z - c * 1.25], [x + s * 1.25, 0.42, z + c * 1.25], 0.4); b.balk([x - s * 1.24, 0.58, z - c * 1.24], [x + s * 1.24, 0.58, z + c * 1.24], 0.06, '#c8996a', { dik2: 0.4, v: 0.02 }); for (const k of [-0.8, 0.8]) blok([x + s * k - Math.sin(a) * 0.24, 0.12, z + c * k - Math.cos(a) * 0.24], [x + s * k + Math.sin(a) * 0.24, 0.12, z + c * k + Math.cos(a) * 0.24], 0.3); }
   const gl = new Bouwer(rng); for (let i = 0; i < 46; i++) { const a = rng() * 6.28, r = Math.sqrt(rng()) * 1.25; gl.bol(0.09 + rng() * 0.09, i % 3 ? '#ff6a20' : '#ffb03c', { p: [Math.sin(a) * r, 0.16, Math.cos(a) * r], d: 1, g: 0.6 + rng() * 1.6 }); }
   // vlammen: twee vlakken die altijd naar de camera draaien
   const u = { t: { value: 0 }, k: { value: 1 } }, vm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, uniforms: u, vertexShader: 'varying vec2 u; uniform float t; attribute float nr; varying float N; void main(){ u=uv; N=nr; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
@@ -219,7 +218,7 @@ export function maakLantaarn(rng) {
   b.voeg(new THREE.ConeGeometry(0.33, 0.28, 6), '#2b2a33', { p: [0.55, 2.9, 0] }); b.buis(0.16, 0.16, 0.06, '#2b2a33', { p: [0.55, 2.3, 0], z: 6 });
   l.buis(0.22, 0.15, 0.44, '#ffbe5c', { p: [0.55, 2.54, 0], z: 6, g: 1.35, v: 0 });
   const mat = lichtMat(), s = gloedSprite('#ff9d40', 4.2); s.position.set(0.55, 2.55, 0); g.add(b.mesh(), l.mesh(mat, { schaduw: false }), s);
-  const plas = new THREE.Mesh(new THREE.PlaneGeometry(8, 8).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: s.material.map, color: '#ff8c32', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.4 })); plas.position.set(0.55, 0.17, 0); g.add(plas);
+  const plas = new THREE.Mesh(new THREE.PlaneGeometry(8, 8).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: s.material.map, color: '#ff8c32', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0.4, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -12 })); plas.position.set(0.55, 0.17, 0); g.add(plas);
   return { groep: g, mat, gloed: s, plas };
 }
 

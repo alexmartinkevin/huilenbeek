@@ -60,7 +60,7 @@ export class Telefoon {
   verderKnop(b, m) {
     if (b.leider !== b.ik.id || ['lobby', 'einde'].includes(b.fase.naam) || m.querySelector('[data-verder]')) return;
     const zeker = this.verderVan === b.fase.id, voet = m.querySelector('.voet') || m.appendChild(el('div', { class: 'voet' }));
-    voet.append(el('button', { class: 'knop stil', 'data-verder': true, onclick: () => { clearTimeout(this.vt); if (zeker) { this.verderVan = null; return this.stuur({ soort: 'leider', wat: 'verder', fase: b.fase.id }); } this.verderVan = b.fase.id; this.vt = setTimeout(() => { this.verderVan = null; if (!this.vast) this.teken(); }, 4000); this.teken(); } }, zeker ? 'Zeker weten? Tik nog een keer' : 'Doorgaan, voor iedereen'));
+    voet.append(el('button', { class: 'knop stil doorgaan' + (zeker ? ' zeker' : ''), 'data-verder': true, onclick: () => { clearTimeout(this.vt); if (zeker) { this.verderVan = null; return this.stuur({ soort: 'leider', wat: 'verder', fase: b.fase.id }); } this.verderVan = b.fase.id; this.vt = setTimeout(() => { this.verderVan = null; if (!this.vast) this.teken(); }, 4000); this.teken(); } }, zeker ? 'Zeker weten? Tik nog een keer' : 'Doorgaan, voor iedereen'));
   }
   naamScherm(b) {
     if (b.fase.naam !== 'lobby') return el('main', {}, el('div', { class: 'midden' }, el('h2', {}, 'Het spel is al bezig'), el('p', {}, 'Bij het volgende potje kun je meedoen. Laat deze pagina open.')));
