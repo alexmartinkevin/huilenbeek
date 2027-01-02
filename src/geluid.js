@@ -6,7 +6,8 @@ const LUS = { lobby: 62.6087, nacht: 82.7586, sluip: 39.1837, wolven: 41.3793, g
 // Welke achtergrond bij een stuk hoort. Bij stilte blijft de laatste hangen.
 const LUCHT = { dag: 'daglucht', feest: 'nachtlucht', lobby: 'nachtlucht', nacht: 'nachtlucht', sluip: 'nachtlucht', wolven: 'nachtlucht', geesten: 'nachtlucht', stem: 'nachtlucht', droef: 'daglucht', liefde: 'nachtlucht' };
 const LOS = ['huil1', 'huil2', 'huil3', 'grom', 'gedaante', 'deur', 'slot', 'stappen', 'sluipen', 'poten', 'kraak', 'klok', 'gong', 'trom', 'omslag', 'uil', 'kraai', 'ochtend', 'schot', 'borrel', 'plop', 'sterren', 'lantaarn', 'lied', 'goed', 'weg', 'spook', 'zucht', 'keus', 'erbij', 'tik', 'pijl', 'knal'];
-const STERKTE = { keus: 0.45, tik: 0.5, stappen: 0.6, sluipen: 0.7, schot: 0.8, kraai: 0.7, ochtend: 0.75, slot: 0.7, knal: 0.3 };
+const STERKTE = { keus: 0.45, tik: 0.5, stappen: 0.6, sluipen: 0.7, schot: 0.8, kraai: 0.7, ochtend: 0.75, slot: 0.7, knal: 0.3, lantaarn: 0.45, trom: 0.9 };
+const PRAAT = 0.13; // muziek tijdens het praten
 const STUKKEN = 3; // zoveel uitgepakte muziekstukken blijven in het geheugen
 
 export class Geluid {
@@ -15,7 +16,7 @@ export class Geluid {
   start() {
     if (this.c) return this.c.resume(); const c = (this.c = new (window.AudioContext || window.webkitAudioContext)()), bus = (v, naar) => { const g = c.createGain(); g.gain.value = v; g.connect(naar); return g; };
     const rem = c.createDynamicsCompressor(); rem.threshold.value = -10; rem.ratio.value = 5; rem.attack.value = 0.005; rem.connect(c.destination);
-    this.uit = bus(this.aan ? 1 : 0, rem); this.demper = bus(1, this.uit); this.muz = bus(this.praat ? 0.22 : 0.75, this.demper); this.lucht = bus(1, this.demper); this.fx = bus(0.85, this.uit); this.spreker = bus(1.35, this.uit);
+    this.uit = bus(this.aan ? 1 : 0, rem); this.demper = bus(1, this.uit); this.muz = bus(this.praat ? PRAAT : 0.75, this.demper); this.lucht = bus(this.praat ? 0.45 : 1, this.demper); this.fx = bus(0.85, this.uit); this.spreker = bus(1.35, this.uit);
     this.achter = {}; this.zetAchter('vuur', 0.5); const w = this.wil; this.nu = 'stil'; if (w) this.muziek(w);
     // De rest vast ophalen, zodat elk geluid straks op tijd is.
     (async () => { for (const n of LOS) await this.pak(n).catch(() => {}); for (const n of Object.keys(LUS)) await this.haal(n).catch(() => {}); await this.stemmenKlaar(95); })();
@@ -24,8 +25,8 @@ export class Geluid {
   // Muziek zachter zolang er iemand voorleest.
   demp(aan) { this.demper?.gain.setTargetAtTime(aan ? 0.4 : 1, this.c.currentTime, aan ? 0.15 : 0.6); }
 
-  // Tijdens het gesprek overdag klinkt de muziek veel zachter, zodat iedereen elkaar verstaat.
-  praten(aan) { this.praat = aan; this.muz?.gain.setTargetAtTime(aan ? 0.22 : 0.75, this.c.currentTime, 0.9); }
+  // Tijdens het gesprek overdag klinken de muziek en het omgevingsgeluid veel zachter, zodat iedereen elkaar verstaat.
+  praten(aan) { this.praat = aan; this.muz?.gain.setTargetAtTime(aan ? PRAAT : 0.75, this.c.currentTime, 0.9); this.lucht?.gain.setTargetAtTime(aan ? 0.45 : 1, this.c.currentTime, 0.9); }
 
   haal(n) { let p = this.rauw.get(n); if (!p) { p = fetch(`geluid/${n}.mp3`).then((r) => { if (!r.ok) throw new Error(`${n} ${r.status}`); return r.arrayBuffer(); }); p.catch(() => this.rauw.delete(n)); this.rauw.set(n, p); } return p; }
   // Uitgepakt en klaar om te spelen. Muziekstukken zijn groot, dus alleen de laatste blijven staan.

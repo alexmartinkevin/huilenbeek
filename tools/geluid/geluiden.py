@@ -132,8 +132,10 @@ def klok():
     x = leeg(8.5); [zet(x, bel(196, 5.5), i * 2.05, 1 - i * .12, .15) for i in range(3)]; af('klok', x, .6, 4.2, .4, .8)
 def gong():
     x = leeg(6); zet(x, bel(98, 6), 0, 1); zet(x, speel_trom([(0, 1, 36, .9)], int(4 * SR)), 0, 2.2); t = T(5); zet(x, ruis(5, 400, 5000, 6) * (t / .7) ** 1.5 * np.exp(-t / .55), .02, .25); af('gong', x, .8, 4, .4)
-def trom():
-    n = 34; x = speel_trom([(0 + i * .055, .1, 36, .25 + .6 * i / n) for i in range(n)], int(4 * SR)); x += gm('taiko', [(i * .055, .1, 48, .3 + .6 * i / n) for i in range(n)], 4); af('trom', x, .75, 2.0, .25)
+def trom():  # spanning voor een uitslag: zachte strijkers zwellen aan, een harp loopt omhoog, en één warme klok
+    d = 5.2; n = int(d * SR); zwel = np.interp(T(d), [0, 2.1, 2.9, 4.6, d], [.25, 1, .8, .1, 0])[:n, None] ** 1.3
+    x = (speel_opname('cello', [(0, 3.1, k, .55) for k in (38, 45, 50)], n, .5, 1.2) + speel_opname('viool', [(.15, 3.0, k, .45) for k in (57, 62, 67)], n, .7, 1.2) * .7) * zwel
+    x += gm('harp', rij(.25, 'D3 A3 D4 E4 G4 A4 D5 E5 G5 A5', .2, 2.4, .5), d) * .8 + gm('celesta', rij(1.35, 'D5 G5 A5 D6', .22, 1.6, .35), d) * .5; zet(x, bel(293.7, 2.6), 2.35, .32, .1); af('trom', x, .55, 3.0, .45)
 def omslag():  # het masker valt
     x = leeg(4.6); t = T(1.0); zet(x, ruis(1.0, 300, 7000, 9) * (t) ** 3, 0, .7); y = speel_trom([(1.0, 1, 36, .95), (1.02, 1, 36, .95)], int(4.6 * SR)); x += y * 2.5
     x += speel_opname('tuba', [(1.0, 2.2, 26, .9), (1.0, 2.2, 33, .8)], len(x)) * 2.2 + speel_opname('trombone', [(1.0, 2.0, 50, .95), (1.0, 2.0, 51, .95), (1.0, 2, 56, .9)], len(x)) * 1.6 + gm('tril', [(1.0, 2.4, n, .9) for n in (62, 63, 68, 74, 75)], 4.6) * 1.5; zet(x, grom_kern(2.2, 46, 17), 1.2, 1.0); af('omslag', x, .9, 3, .35)
@@ -182,8 +184,7 @@ def sterren():
     d = 9.5; x = gm('celesta', rij(3.2, 'A5 E6 C6 B5 G6 E6 A6 C7 B6 E7 A6 E7', .36, 2, .5), d) + gm('harp', rij(1.0, 'A3 E4 A4 B4 C5 E5 G5 B5', .16, 2.5, .5), d) * .9 + gm('glas', [(0.6, 7.5, n, .4) for n in (57, 64, 71, 76)], d) * .5 + gm('oeh', [(3.0, 5, n, .4) for n in (69, 72, 76)], d) * .4
     zet(x, piep(1.8, 22, 31, 5), .6, .12, .3); zet(x, bons(48, .7), .9, .3); af('sterren', x, .5, 4.4, .55)
 def lantaarn():
-    x = leeg(9); [(zet(x, stap(.8), i * .62 + .2, .6, -.6 + i * .09), zet(x, piep(.22, 95, 120, i), i * .62 + .33, .1, -.6 + i * .09)) for i in range(14)]
-    x += gm('harp', [(a, 2.6, nr(n), .5) for a, n in ((.5, 'D4'), (.75, 'A4'), (1, 'D5'), (2.9, 'F4'), (3.15, 'C5'), (3.4, 'F5'), (5.3, 'D4'), (5.55, 'A4'), (5.8, 'E5'), (6.05, 'F5'))], 9) * .8 + speel_opname('cello', [(.4, 3.6, 38, .4), (.4, 3.6, 45, .4), (4.4, 3.8, 38, .4), (4.4, 3.8, 48, .4)], int(9 * SR), .4, .8) * .5; af('lantaarn', x, .5, 2.8, .4)
+    x = gm('harp', [(a, 2.6, nr(n), .5) for a, n in ((.5, 'D4'), (.75, 'A4'), (1, 'D5'), (2.9, 'F4'), (3.15, 'C5'), (3.4, 'F5'), (5.3, 'D4'), (5.55, 'A4'), (5.8, 'E5'), (6.05, 'F5'))], 9) * .8 + speel_opname('cello', [(.4, 3.6, 38, .4), (.4, 3.6, 45, .4), (4.4, 3.8, 38, .4), (4.4, 3.8, 48, .4)], int(9 * SR), .4, .8) * .5; af('lantaarn', x, .5, 2.8, .4)
 def lied():  # het oude lied van de speelman
     m = 'A4:2 C5:1 E5:2 D5:1 C5:2 B4:1 A4:3 C5:2 E5:1 A5:2 G5:1 E5:3 F5:2 E5:1 D5:2 C5:1 B4:2 G#4:1 A4:4'.split(); a, N = .4, []
     for x in m: n, l = x.split(':'); N.append((a, float(l) * .27 * 1.02, nr(n), .75)); a += float(l) * .27
@@ -210,19 +211,11 @@ def knal():
 
 
 # ---------- achtergronden ----------
-def vuurtje(d):  # laag gerommel, geruis van de vlammen en knappend hout in losse vlagen
+def vuurtje(d):  # laag gerommel en zacht geruis van de vlammen, zonder geknap
     n = int(d * SR); r = np.random.default_rng(77); x = np.zeros((n, 2))
     for i, (lo, hi, g) in enumerate(((45, 160, 1.0), (180, 600, .34), (700, 2600, .1), (3000, 9000, .03))):
         for k in (0, 1): x[:, k] += ruis(d, lo, hi, 300 + i * 2 + k)[:n] * g * golf(n, int(d * (2 + 2 * i)), .35, 90 + i)
-    x /= np.abs(x).max(); t = 0.0
-    while t < d - .3:
-        vlaag = r.random() < .3
-        for _ in range(r.integers(3, 14) if vlaag else 1):  # een knap: een korte klik met een houten naklank
-            m = int(r.uniform(.004, .03) * SR); u = np.arange(m) / m; f = r.uniform(900, 6500); k = (r.normal(size=m) * .8 + np.sin(2 * np.pi * f * np.arange(m) / SR)) * np.exp(-u * 6)
-            v = min(1.0, .06 * r.pareto(1.6) + .05); zet(x, k, t, v, r.uniform(-.6, .6))
-            if v > .45: zet(x, bons(r.uniform(140, 260), .12), t, v * .5)
-            t += r.exponential(.035) if vlaag else 0
-        t += r.exponential(.16)
+    x /= np.abs(x).max()
     return x
 def vuur(): lus('vuur', vuurtje(24), doel=-27)
 def wind(d, zaad=1):
@@ -242,12 +235,12 @@ def nachtlucht():
 def daglucht():
     d = 44; x = wind(d, 20) * .3; b = leeg(d)
     for v in range(6):  # zes vogels, elk met een eigen deuntje
-        f = R.uniform(2300, 5200); motief = [(R.uniform(.05, .16), R.uniform(.8, 1.35), R.uniform(.8, 1.35)) for _ in range(R.integers(3, 8))]; t, p, a = R.uniform(0, 5), R.uniform(-.9, .9), R.uniform(.15, .6)
+        f = R.uniform(2000, 3600); motief = [(R.uniform(.14, .3), R.uniform(.8, 1.35), R.uniform(.8, 1.35)) for _ in range(R.integers(3, 8))]; t, p, a = R.uniform(0, 5), R.uniform(-.9, .9), R.uniform(.15, .6)
         while t < d - 2.5:
             q = t
             for l, a0, a1 in motief: m = T(l); zet(b, np.sin(2 * np.pi * np.cumsum(np.linspace(f * a0, f * a1, len(m))) / SR) * np.sin(np.pi * m / l), q, a * R.uniform(.7, 1), p); q += l + .035
             t = q + R.uniform(2.2, 6.5)
-    x += b * .05 + nat(b, 2.2) * .07; lus('daglucht', x, 3, -31)
+    x += b * .02 + nat(b, 2.2) * .05; lus('daglucht', x, 3, -31)
 
 
 ALLES = [huil, grom, gedaante, deur, slot, stappen, sluipen, poten, kraak, klok, gong, trom, omslag, uil, kraai, ochtend, schot, borrel, plop, sterren, lantaarn, lied, goed, weg, spook, zucht, keus, erbij, tik, pijl, knal, vuur, nachtlucht, daglucht]
