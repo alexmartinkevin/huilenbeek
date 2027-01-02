@@ -35,7 +35,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #8fb8ff;outline-offse
 .titel.lang b{font-size:calc(var(--u)*6)}
 .titel.wacht span{opacity:0}
 .titel span{transition:opacity .6s;display:inline-block;margin-top:calc(var(--u)*.9);font-size:calc(var(--u)*2.3);text-shadow:0 0 calc(var(--u)*1.2) #060a22,0 1px calc(var(--u)*.4) #060a22}
-.onder{position:absolute;left:0;right:0;bottom:6%;text-align:center;font-size:calc(var(--u)*2.5);opacity:0;transition:opacity .6s;text-shadow:0 0 calc(var(--u)*1.2) #050820,0 1px calc(var(--u)*.4) #050820}
+.onder{position:absolute;left:9%;right:9%;text-wrap:balance;bottom:6%;text-align:center;font-size:calc(var(--u)*2.5);opacity:0;transition:opacity .6s;text-shadow:0 0 calc(var(--u)*1.2) #050820,0 1px calc(var(--u)*.4) #050820}
 .onder.aan{opacity:1}
 .label{position:absolute;left:0;top:0;white-space:nowrap;font-weight:700;font-size:calc(var(--u)*1.35);line-height:1;padding:.36em .6em .4em;border-radius:.6em;background:#0a1030d9;color:var(--room);display:flex;gap:.45em;align-items:center;opacity:0;transition:opacity .4s;will-change:transform}
 .label i{width:.72em;height:.72em;border-radius:50%;background:var(--k)}
