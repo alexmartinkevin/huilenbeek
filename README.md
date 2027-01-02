@@ -70,6 +70,12 @@ Wie dood is, speelt verder als geest. Een geest mag elke nacht het huis van een 
 
 Elke nacht mag een geest een raaf sturen naar wie hij verdenkt. 's Ochtends zit die raaf op het dak, zonder afzender. Raven tellen niet mee bij de stemming. Dode wolven sturen ook raven en mogen misleiden, dus een raaf is nooit zeker bewijs. Overdag zwijgen geesten. Ze stemmen wel mee, maar die stem telt alleen voor de beste speurneus. Het dorp wacht hooguit twee derde van de bedenktijd op geesten.
 
+De spelleider kiest hoe het met de raven gaat: **geen** raven, **elke geest één** (zo begint het spel) of **hoogstens één per huis**, ook als meer geesten diegene verdenken. Zonder raven vervalt de prijs voor de slimste geest.
+
+### Samen verder
+
+Na de filmpjes vooraf en voor elke nacht tikt iedereen die nog leeft op een knop. Pas dan gaat het dorp verder. De spelleider kan ook voor iedereen doorgaan. Bij elke keuze met een klok komt er een seintje bij 10 seconden, en piepjes bij 3, 2 en 1.
+
 Computerspelers zijn alleen bedoeld om te testen. Zij praten niet mee.
 
 Wil je iets uitproberen? Dan zet de spelleider onderaan bij de spelregels **Testpotje** aan en kiest per speler een rol, ook voor zichzelf. Wie geen rol krijgt, laat het lot beslissen. Iedereen ziet dat het een testpotje is, maar alleen de spelleider ziet wie wat krijgt.

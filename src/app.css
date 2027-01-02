@@ -198,6 +198,10 @@ button:focus-visible,input:focus-visible{outline:3px solid #8fb8ff;outline-offse
 .rolkeuze .lot{display:grid;place-items:center;font-style:normal;font-weight:700;font-size:22px}
 .rolkeuze .optie b{color:var(--vuur)}
 .optie small{display:block;color:var(--zacht);font-size:15px;line-height:1.25}
+.optie.hoog{flex-direction:column;align-items:stretch}
+.drie{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.drie button{min-height:46px;border-radius:12px;border:0;background:#2b376f;font-weight:700;font-size:15px;padding:4px 6px;line-height:1.15}
+.drie button[aria-checked=true]{background:var(--vuur);color:#2a1a24}
 .stap{display:flex;gap:6px;align-items:center}
 .stap button{width:44px;height:44px;border-radius:12px;border:0;background:#2b376f;font-size:22px;font-weight:700}
 .stap b{min-width:3.2em;text-align:center}

@@ -270,7 +270,7 @@ export class Regie {
   verslag(licht, raaf = {}) {
     const W = this.w; if (!licht) { if (this.inVerslag) { this.inVerslag = false; W.drift = 1; this.scene(); this.schoon(); this.s_einde(this.scene(), this.st.fase.data); } return; }
     if (!this.inVerslag) { this.inVerslag = true; this.scene(); this.schoon(); W.snij(); W.allesBinnen(); W.fx.leeg?.(); W.naarTijd('schemer', 0.4); W.shot('verslag', 0); W.zwart(false, 0.3); }
-    W.ravenWeg(true); const op = {}; for (const id of Object.values(raaf)) W.zetRaaf(id, (op[id] = (op[id] ?? -1) + 1));
+    W.ravenWeg(true); const op = {}; for (const id of Object.values(raaf)) { if (id in op && this.st.opties.raven === 'een') continue; W.zetRaaf(id, (op[id] = (op[id] ?? -1) + 1)); }
     W.drift = 0; for (const [id, q] of W.poppen) q.huis.zetLicht(licht.has(id) ? 1 : 0);
   }
   async s_einde(s, d) {

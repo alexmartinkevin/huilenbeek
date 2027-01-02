@@ -415,3 +415,11 @@ test('na de filmpjes en voor elke nacht wacht het dorp tot iedereen die leeft he
 test('een verstopte kruidenmenger hoort dat hij niets kan brouwen', () => {
   const g = potje(W, K, D, D, D), { s } = g; s.nieuweNacht(); s.gezien(s.s.fase.id); doe(s, 'p1', { wat: 'wakker' }); doe(s, 'p0', { wat: 'jacht', wie: 'p2' }); tijd(g); assert.equal(s.s.fase.naam, 'brouw'); assert.equal(s.voorSpeler('p1').ik.wakker, true); assert.equal(s.voorSpeler('p2').ik.wakker, undefined);
 });
+
+test('de spelleider kiest: geen raven, elke geest één, of hoogstens één per huis', () => {
+  for (const [raven, verwacht] of [['geen', {}], ['alle', { p4: 2 }], ['een', { p4: 1 }]]) {
+    const g = potje(W, W, D, D, D, D, D, D), { s } = g; s.s.opties.raven = raven; for (const x of ['p2', 'p3']) s.speler(x).leeft = false; s.nieuweNacht(); s.gezien(s.s.fase.id); tijd(g); assert.equal(s.s.fase.naam, 'brouw');
+    assert.equal(s.vraag('p2').soort, raven === 'geen' ? 'klaar' : 'kies'); for (const x of ['p2', 'p3']) doe(s, x, { keus: ['p4'] }); tijd(g); s.gezien(s.s.fase.id); assert.equal(s.s.fase.naam, 'ochtend'); assert.deepEqual(s.openbaar().raven || {}, verwacht, raven);
+  }
+  const s = new Spel(); assert.equal(s.s.opties.raven, 'alle'); s.zetOpties({ raven: 'een' }); s.zetOpties({ raven: 'onzin' }); assert.equal(s.s.opties.raven, 'een');
+});

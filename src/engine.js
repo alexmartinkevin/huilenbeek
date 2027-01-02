@@ -4,7 +4,10 @@ import { ROLES, SPECIALS, KLEUREN, DENKTIJDEN, PRAATTIJDEN, MIN_SPELERS, MAX_SPE
 import { verdenk } from './notities.js';
 
 const SEC = 1000, opsom = (l) => (l.length < 2 ? l[0] || '' : `${l.slice(0, -1).join(', ')} en ${l.at(-1)}`);
+// Raven van geesten: 'geen', 'alle' (elke geest stuurt er één) of 'een' (nooit meer dan één op hetzelfde dak).
+export const RAVEN = ['geen', 'alle', 'een'];
 export const STANDAARD = {
+  raven: 'alle',
   rollen: null, // null = automatisch op basis van het aantal spelers
   wolven: null,
   praattijd: 180,
@@ -123,6 +126,7 @@ export class Spel {
       if (q.rollen) for (const p of this.s.spelers) if (SPECIALS.includes(p.wens) && !q.rollen.includes(p.wens)) p.wens = null;
     }
     if ('wolven' in o) q.wolven = o.wolven ? Math.max(1, Math.min(6, o.wolven | 0)) : null;
+    if (RAVEN.includes(o.raven)) q.raven = o.raven;
     if (PRAATTIJDEN.includes(o.praattijd)) q.praattijd = o.praattijd;
     if (DENKTIJDEN.includes(o.denktijd)) q.denktijd = o.denktijd;
     if (typeof o.uitleg === 'boolean') q.uitleg = o.uitleg;
@@ -240,6 +244,7 @@ export class Spel {
   geestVraag(p, allen) {
     const f = this.s.fase;
     if (f.naam === 'kies') return this.padVraag(p, allen, allen);
+    if (f.naam === 'brouw' && this.s.opties.raven === 'geen') return { soort: 'klaar' };
     if (['brouw', 'stem'].includes(f.naam)) return { soort: 'kies', aantal: 1, uit: allen, niemand: true, geest: true, rol: null };
     return null;
   }
@@ -564,7 +569,7 @@ export class Spel {
     const km = this.levend.find((p) => p.rol === 'kruidenmenger'), k = km && !this.isWakker(km.id) ? keuzes[km.id] : null;
     // Elke geest stuurt hooguit één raaf. Het dorp ziet op welk dak hij zit, niet van wie hij komt.
     const raven = {}; v.raaf = {};
-    for (const p of this.geesten) { const op = keuzes[p.id]?.[0]; if (op && op !== '-') { v.raaf[p.id] = op; raven[op] = (raven[op] || 0) + 1; } }
+    for (const p of this.geesten) { const op = keuzes[p.id]?.[0]; if (op && op !== '-') { v.raaf[p.id] = op; raven[op] = this.s.opties.raven === 'een' ? 1 : (raven[op] || 0) + 1; } }
     if (['red', 'gif'].includes(k?.[0])) v.brouw = { van: km.id, wat: k[0], wie: k[1] };
     let red = null, gif = null;
     if (k?.[0] === 'red') { red = k[1]; s.drank.red = false; this.speler(red).notities.push({ k: 'eigenfles', ronde: s.ronde }); this.noteer('kruidenmenger', `${km.naam} redde ${this.naam(red)}.`); }
