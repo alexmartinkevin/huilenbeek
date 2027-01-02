@@ -70,7 +70,7 @@ export class Wereld {
     this.fx = maakFx(s); this.vogels = maakVogels(s);
     this.huizen = PLEKKEN.map((_, i) => null); this.poppen = new Map(); this.gasten = new Map(); this.figuren = new Set();
     // vaste nachtfiguranten
-    this.wolven = [1.2, 1.12, 1.05, 1.1, 1.08, 1.15].map((k) => maakWolf(k)); this.wolven.forEach((w) => { w.g.visible = false; s.add(w.g); });
+    this.wolven = [1.2, 1.12, 1.05, 1.1, 1.08, 1.15].map((k, i) => maakWolf(k, i)); this.wolven.forEach((w) => { w.g.visible = false; s.add(w.g); });
     this.schimmen = []; this.bollen = new Bollen(s); this.hart = new Hart(s); this.zonY = 0.12; this.maanY = MAAN.y;
     this.beeld = maakSterrenbeeld(); s.add(this.beeld.g);
     this.podium = maakPodium(); this.podium.g.position.set(0, 0.14, PODIUM_Z); s.add(this.podium.g);

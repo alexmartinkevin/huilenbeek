@@ -76,11 +76,44 @@ function wolfGeo() {
   };
   return (wolfDelen = { lijf: lijfG, kop: kopG, kaak: kaak.geometrie(true), staart: staartG, voor: poot(true), achter: poot(false) });
 }
-export function maakWolf(schaal = 1.15) {
-  const d = wolfGeo(), g = new THREE.Group(), romp = new THREE.Group(), nek = new THREE.Group(), kaak = new THREE.Group(), staart = new THREE.Group();
+// Zes wolven die je uit elkaar houdt: ieder een eigen vacht, oren, bouw en blik. Ze delen dezelfde vorm.
+const ROEDEL = [
+  { k: [0.4, 0.38, 0.42], borst: [0.62, 0.58, 0.56], oor: 1.02, litteken: 1, hap: 1, oog: [1, 0.55, 0.35], gloed: '#ff7a1c', bouw: [1.15, 1.06, 1.05], staart: 1.1 }, // de leider: bijna zwart, met een litteken en een hap uit zijn oor
+  { k: [1, 1, 1], oor: 1, bouw: [1, 1, 1], staart: 1 }, // de grijze
+  { k: [1.75, 0.95, 0.5], borst: [1.25, 1.0, 0.72], oor: 1.14, bouw: [0.9, 1.02, 0.98], staart: 1.22 }, // de rosse: slank, met grote oren
+  { k: [2.3, 2.2, 1.75], borst: [1.25, 1.25, 1.15], oor: 0.9, bouw: [1.06, 0.99, 1.02], staart: 1.15, oog: [0.75, 1, 1.2], gloed: '#ffd873', masker: 1 }, // de zilveren: licht, met een donker masker
+  { k: [1.15, 0.86, 0.62], borst: [0.95, 0.82, 0.68], oor: 1, knak: 1, bouw: [0.98, 0.97, 0.95], staart: 0.92 }, // de bruine: één oor hangt om
+  { k: [0.62, 0.78, 1.15], borst: [0.85, 0.95, 1.15], oor: 1.06, bouw: [0.94, 1.03, 1.04], staart: 1.05, streep: 1 }, // de blauwe: hoog op de poten, met een lichte streep over de rug
+], roedel = new Map();
+function roedelGeo(nr) {
+  if (roedel.has(nr)) return roedel.get(nr); const d = wolfGeo(), W = ROEDEL[nr], uit = {};
+  const verfd = (geo, deel) => {
+    const g = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(geo.attributes)) g.setAttribute(n, a); g.setIndex(geo.index); g.boundingSphere = geo.boundingSphere;
+    const P0 = geo.attributes.position, C = geo.attributes.color.clone(), G = geo.attributes.gloed, P = deel === 'kop' ? P0.clone() : P0; g.setAttribute('color', C); g.setAttribute('position', P); const b = W.borst || [1, 1, 1];
+    for (let i = 0; i < C.count; i++) {
+      let x = P0.getX(i), y = P0.getY(i), z = P0.getZ(i), r = C.getX(i), v = C.getY(i), q = C.getZ(i); const l = r * 0.3 + v * 0.6 + q * 0.1, gl = G ? G.getX(i) : 0;
+      if (gl > 0.5) { if (W.oog) C.setXYZ(i, r * W.oog[0], v * W.oog[1], q * W.oog[2]); } else if (l > 0.012 && l < 0.72 && !(r > v * 1.45 && r > q * 1.2)) {
+        const h = glad(0.16, 0.45, l); let m = [0, 1, 2].map((j) => lerp(W.k[j], b[j], h));
+        if (W.masker && deel === 'kop') { const t = glad(0.02, 0.13, y) * glad(0.02, 0.14, z) * glad(0.27, 0.2, y); m = m.map((s) => lerp(s, 0.42, t)); }
+        if (W.streep && deel === 'lijf') { const t = glad(0.2, 0.05, Math.abs(x)) * glad(1.38, 1.5, y); m = m.map((s) => lerp(s, 2.6, t)); }
+        r *= m[0]; v *= m[1]; q *= m[2];
+        if (W.litteken && deel === 'kop') { const t = klem((0.27 - y) / 0.34), lx = 0.17 - 0.045 * t, a = Math.abs(x - lx); if (z > 0.1 && y < 0.27 && y > -0.07 && a < 0.021) { r = 0.62; v = 0.33; q = 0.32; } }
+        C.setXYZ(i, Math.min(1, r), Math.min(1, v), Math.min(1, q));
+      }
+      if (deel === 'kop' && y > 0.3 && z < 0.16) { // de oren
+        const k = x < 0 ? -1 : 1; y = 0.3 + (y - 0.3) * W.oor; if (W.knak && k > 0 && y > 0.42) { const e = y - 0.42; y = 0.42 + e * 0.12 - e * e * 1.6; x += e * 0.62; z += e * 0.55; }
+        if (W.hap && k > 0 && y > 0.4 && y < 0.5 && x > 0.2) x -= 0.055 * Math.sin(((y - 0.4) / 0.1) * Math.PI); P.setXYZ(i, x, y, z);
+      }
+    }
+    return g;
+  };
+  for (const n of ['lijf', 'kop', 'kaak', 'staart']) uit[n] = verfd(d[n], n); for (const n of ['voor', 'achter']) uit[n] = { G: verfd(d[n].G, 'poot'), J: d[n].J }; roedel.set(nr, uit); return uit;
+}
+export function maakWolf(schaal = 1.15, nr = 1) {
+  const W = ROEDEL[nr % ROEDEL.length], d = nr === 1 ? wolfGeo() : roedelGeo(nr % ROEDEL.length), g = new THREE.Group(), romp = new THREE.Group(), nek = new THREE.Group(), kaak = new THREE.Group(), staart = new THREE.Group();
   const M = (geo) => { const m = new THREE.Mesh(geo, VERF); m.castShadow = true; m.receiveShadow = true; return m; };
-  romp.add(M(d.lijf)); nek.add(M(d.kop)); nek.position.set(0, 1.9, 1.18); kaak.add(M(d.kaak)); kaak.position.set(0, -0.135, 0.17); nek.add(kaak); staart.add(M(d.staart)); staart.position.set(0, 1.32, -0.92); romp.add(nek, staart); g.add(romp);
-  const oog = new THREE.Group(); for (const k of [-1, 1]) { const s = gloedSprite('#ffa820', 0.36, 0.55); s.position.set(k * 0.13, 0.085, 0.36); oog.add(s); } nek.add(oog);
+  romp.add(M(d.lijf)); nek.add(M(d.kop)); nek.position.set(0, 1.9, 1.18); kaak.add(M(d.kaak)); kaak.position.set(0, -0.135, 0.17); nek.add(kaak); staart.add(M(d.staart)); staart.position.set(0, 1.32, -0.92); staart.scale.setScalar(W.staart); romp.add(nek, staart); const bouw = new THREE.Group(); bouw.scale.set(...W.bouw); bouw.add(romp); g.add(bouw);
+  const oog = new THREE.Group(); for (const k of [-1, 1]) { const s = gloedSprite(W.gloed || '#ffa820', 0.36, 0.55); s.position.set(k * 0.13, 0.085, 0.36); oog.add(s); } nek.add(oog);
   // stap: volgorde bij sluipen (één poot tegelijk), ren: volgorde in galop (achter samen, dan voor samen)
   const poten = [[-0.24, 0.62, 0.25, 0.46], [0.24, 0.62, 0.75, 0.58], [-0.22, -0.7, 0, 0], [0.22, -0.7, 0.5, 0.12]].map(([x, z, stap, ren]) => {
     const voor = z > 0, { G, J } = voor ? d.voor : d.achter, a = new THREE.Group(), B = J.map(() => new THREE.Bone()); B[0].position.set(...J[0]); for (const i of [1, 2]) { B[i].position.set(...J[i].map((q, j) => q - J[i - 1][j])); B[i - 1].add(B[i]); } a.add(B[0]); const m = new THREE.SkinnedMesh(G, VERF); m.castShadow = m.receiveShadow = true; m.boundingSphere = G.boundingSphere.clone(); a.add(m); a.updateMatrixWorld(true); m.bind(new THREE.Skeleton(B)); a.position.set(x, 0.9, z); romp.add(a); return { a, B, stap, ren, voor };

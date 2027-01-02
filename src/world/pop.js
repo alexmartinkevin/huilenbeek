@@ -25,21 +25,36 @@ export function laadFiguur(naam) {
 // Huid, geweven stof, spijkerstof, leer en haar: elk materiaal krijgt zijn eigen plooien, weving en glans.
 // Het patroon zit vast aan het lijf, dus het beweegt mee. Fijne draadjes vervagen zodra iemand verder weg staat.
 const KLEDING = verf({
-  kop: 'attribute float soort; varying float vSoort; varying vec3 vNo;', wind: 'vSoort = soort; vNo = normal;',
-  plekkop: `varying float vSoort; varying vec3 vNo; float bultH = 0.0, glansK = 0.0;
+  kop: 'attribute float soort; flat varying float vSoort; varying vec3 vNo;', wind: 'vSoort = soort; vNo = normal;',
+  plekkop: `flat varying float vSoort; varying vec3 vNo; float bultH = 0.0, glansK = 0.0;
   float hk(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   float rk(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hk(i), hk(i + vec2(1, 0)), f.x), mix(hk(i + vec2(0, 1)), hk(i + vec2(1, 1)), f.x), f.y); }
   float r3(vec3 p){ float k = floor(p.y), f = fract(p.y); f = f * f * (3. - 2. * f); return mix(rk(p.xz + k * 17.3), rk(p.xz + (k + 1.) * 17.3), f); }
+  // Patronen die in de stof geweven zitten: ruit, stippen, batik, krijtstreep en een geweven sierband.
+  float baan(float v, float a, float b, float w){ v = fract(v); return smoothstep(a - w, a + w, v) * (1. - smoothstep(b - w, b + w, v)); }
+  vec3 patroon(vec3 c, float s, vec3 P, vec3 N){
+    bool mouw = abs(P.x) > .232; vec3 n = abs(N); vec2 m = n.z > n.x && n.z > n.y ? P.xy : n.x > n.y ? P.zy : P.xz; // mouwen: kijk per kant recht op de stof
+    float h = atan(P.x, P.z) / 6.28318, w = length(fwidth(P)); vec3 creme = vec3(.92, .8, .56);
+    if (s < 6.5) { float u = mouw ? m.x / .085 : h * 10., v = mouw ? m.y / .1 : P.y / .1, d = w * (mouw ? 12. : 9.), a = baan(u, .08, .5, d), b = baan(v, .08, .5, w * 10.); c *= mix(1., .42, a * .75) * mix(1., .42, b * .75); c = mix(c, creme, .5 * max(baan(u, .72, .78, d), baan(v, .72, .78, w * 10.))); return c; }
+    if (s < 7.5) { float u = mouw ? m.x / .056 : h * 22., v = (mouw ? m.y : P.y) / .056; u += .5 * mod(floor(v), 2.); vec2 q = vec2(fract(u) - .5, fract(v) - .5); return mix(c, vec3(1., .9, .7), 1. - smoothstep(.2 - w * 14., .2 + w * 14., length(q))); }
+    if (s < 8.5) { vec2 q = P.xy - vec2(0., 1.16); float r = length(q), a = atan(q.y, q.x) / 6.28318, t = fract(r * 4.6 + a * 2. + rk(P.xy * 24. + P.z * 9.) * .24 + rk(P.xy * 70.) * .07) * 4.; vec3 k0 = vec3(.42, .62, .03), k1 = vec3(.95, .74, .06), k2 = vec3(.9, .3, .05), k3 = vec3(.05, .4, .36); vec3 k = t < 1. ? mix(k0, k1, smoothstep(.55, 1., t)) : t < 2. ? mix(k1, k2, smoothstep(.55, 1., t - 1.)) : t < 3. ? mix(k2, k3, smoothstep(.55, 1., t - 2.)) : mix(k3, k0, smoothstep(.55, 1., t - 3.)); return k * mix(.75, 1.1, dot(c, vec3(.9))); }
+    if (s < 9.5) { float u = mouw ? (m.x + (n.z > n.x ? abs(P.y - 1.4) * .5 * sign(P.x) : 0.)) / .03 : h * 40.; return mix(c, vec3(.62, .68, .85), .5 * baan(u, .44, .56, w * (mouw ? 34. : 34.))); }
+    if (s < 10.5) { float u = mouw ? P.z / .04 : h * 30., v = mouw ? fract(length(P.xz) * 12. + P.y * 6.) : fract(P.y / .06), z = abs(fract(u) - .5) * 2.; float d = w * 26.; c = mix(c, vec3(.95, .85, .62), smoothstep(.16 - d, .16 + d, .3 - abs(abs(v - .5) * 2. - z * .8))); return c; }
+    return c;
+  }
   vec3 stofje(vec3 c, float s, vec3 P, vec3 N){
-    float u = abs(N.x) > abs(N.z) ? P.z : P.x; vec2 q = vec2(u, P.y); float fw = fwidth(P.y) + fwidth(u), dicht = 1. - smoothstep(.0022, .0062, fw);
+    if (s > 12.5) { float pl = r3(P * vec3(6., 11., 6.)); bultH = pl * .017 + r3(P * 75.) * .0006; c *= .88 + .24 * pl; glansK = .5; return c; } // glad leer
+    if (s > 5.5) { c = patroon(c, s, P, N); s = 2.; }
+    // Voor en opzij vloeien in elkaar over, anders loopt er een streep over de naad.
+    float kant = smoothstep(.35, .65, abs(N.x) / (abs(N.x) + abs(N.z) + .001)), fw = length(fwidth(P)) * 1.25, dicht = 1. - smoothstep(.0022, .0062, fw); vec2 q = vec2(P.x + P.z, P.y);
     if (s < .5) { float rand = 1. - abs(dot(normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))), normalize(vViewPosition))); c = mix(c, c * vec3(1.14, .87, .82), rand * rand * .5); glansK = .1; return c; } // huid kleurt warmer langs de randen
     if (s < 1.5) { c *= .97 + .06 * rk(q * 22.); glansK = .16; return c; }
     if (s < 2.5) { // geweven stof met zachte valplooien
-      float pl = rk(vec2(atan(P.x, P.z) * 3.4 + P.y * .9, P.y * 2.1 + 4.)) * .65 + r3(vec3(P.x * 17. + P.y * 6., P.y * 8., P.z * 17.)) * .35; bultH = pl * .026; c *= .86 + .28 * pl;
-      vec2 w = q * 230.; float dr = sin(w.x * 2. + w.y * 2.) * .5 + sin(w.x * 2. - w.y * 2.) * .5; c *= 1. + dr * .11 * dicht; return c; }
+      vec2 rn = normalize(P.xz + vec2(.0001)); float pl = r3(vec3(rn.x * 3.1 + 7., P.y * 2.1 + 4., rn.y * 3.1 + 7.)) * .65 + r3(vec3(P.x * 17. + P.y * 6., P.y * 8., P.z * 17.)) * .35; bultH = pl * .026; c *= .86 + .28 * pl;
+      vec3 w = P * 460.; float dr = mix(sin(w.x + w.y) + sin(w.x - w.y), sin(w.z + w.y) + sin(w.z - w.y), kant) * .5; c *= 1. + dr * .11 * dicht; return c; }
     if (s < 3.5) { // stevige broekstof: schuine draad, lichte knieën, dwarsplooien bij de knie
       float kn = exp(-pow((P.y - .5) * 7.5, 2.)), pl = r3(vec3(P.x * 9. + 3., P.y * 24., P.z * 9.)) * (.35 + kn * .65) + r3(vec3(P.x * 21., P.y * 5., P.z * 21.)) * .35; bultH = pl * .017; c *= .88 + .24 * pl; c = mix(c, c * 1.16 + .012, kn * .35 * smoothstep(.0, .4, N.z));
-      c *= 1. + sin((u + P.y) * 560.) * .12 * dicht; return c; }
+      c *= 1. + mix(sin((P.x + P.y) * 560.), sin((P.z + P.y) * 560.), kant) * .12 * dicht; return c; }
     if (s < 4.5) { float pl = r3(P * vec3(26., 44., 26.)) * .6 + r3(P * 70.) * .4; bultH = pl * .006 + r3(P * vec3(7., 24., 7.)) * .007; c *= .84 + .32 * pl; glansK = .5; return c; } // leer
     float st = r3(vec3(P.x * 80., P.y * 7., P.z * 80.)); bultH = st * .005; c *= .78 + .44 * st; glansK = .3; return c; // haar
   }`,
@@ -82,7 +97,7 @@ function pop(naam, nr, o = {}) {
     const huid = M(F.vorm.lijf, true), oud = [g.position.clone(), g.quaternion.clone(), g.scale.clone(), g.parent], sk = new THREE.Skeleton(bot); maat.add(huid); maat.updateMatrixWorld(true); sk.calculateInverses(); huid.bind(sk, huid.matrixWorld);
     { // Het lichaam mag langer, breder of kleiner zijn; het hoofd blijft bij iedereen even groot en zit er los op.
       const m = F.maat || [1, 1, 1]; maat.scale.set(m[0] * 1.12, m[1] * 1.12, m[2] * 1.12); lijf.add(hoofd); hoofd.scale.setScalar(1.12); hoofd.position.set(F.nek[0], F.nek[1], F.nek[2]).multiply(maat.scale); }
-    if (F.vorm.hang) { st.hang = M(F.vorm.hang); maat.add(st.hang); } hoofd.add(M(F.vorm.hoofd)); const gez = {}; for (const [n, geo] of Object.entries(F.vorm)) if (n.startsWith('g-')) { const m = M(geo); m.visible = n === 'g-rust'; hoofd.add(m); gez[n.slice(2)] = m; }
+    if (F.vorm.hang) { st.hang = M(F.vorm.hang); maat.add(st.hang); } const hm = M(F.vorm.hoofd); hm.receiveShadow = false; hoofd.add(hm); /* Het hoofd vangt geen eigen schaduw: die gaf vlekjes onder de neus en op de hoedrand. */ const gez = {}; for (const [n, geo] of Object.entries(F.vorm)) if (n.startsWith('g-')) { const m = M(geo); m.visible = n === 'g-rust'; m.receiveShadow = false; hoofd.add(m); gez[n.slice(2)] = m; }
     if (!o.mat) for (const l of F.lampen) { const s = gloedSprite(l.k, l.s * 1.3, 1); s.material.opacity = 0.55; s.position.set(...l.p); maat.add(s); }
     // De ketting: gouden schakels over de schouders, met een grote penning op de borst.
     if (F.keten?.length > 6) { const b = new Bouwer(maakRng(5)), K = F.keten, n = K.length; for (let i = 0; i < n; i++) { b.balk(K[i], K[(i + 1) % n], 0.024, '#c98f2a', { rond: true, z: 8, g: 0.2 }); b.bol(0.024, '#ffd766', { p: K[i], g: 0.35, d: 2 }); } const p = K[6]; b.buis(0.088, 0.088, 0.03, '#ffcf52', { p: [p[0], p[1] - 0.08, p[2] + 0.03], r: [Math.PI / 2 - 0.1, 0, 0], z: 26, g: 0.45 }); b.buis(0.055, 0.055, 0.04, '#b3262e', { p: [p[0], p[1] - 0.08, p[2] + 0.033], r: [Math.PI / 2 - 0.1, 0, 0], z: 22, g: 0.25 }); const m = b.mesh(o.mat || VERF, { zacht: true }); if (o.mat) m.visible = false; keten.add(m); }
@@ -99,7 +114,7 @@ function pop(naam, nr, o = {}) {
     const dt = Math.min(0.1, Math.max(0, t - st.vorig)); st.vorig = t; st.land = false; if (!R) return void st.laad();
     const f = st.fase, w = st.gebaar, u = t - st.gt, F = R.F, S = F.SB, v = (n, d, s) => (nu[n] += (d - nu[n]) * (1 - Math.exp(-dt * s))), sin = Math.sin;
     // De benen volgen de echte snelheid, zodat voeten niet over de grond glijden.
-    const af = g.position.distanceTo(P0); P0.copy(g.position); const vs = dt > 0 && af < 2 ? af / dt / (g.scale.x || 1) : 0; st.snel = lerp(st.snel || 0, loop ? klem(vs, 1.2, 6.5) : 0, 1 - Math.exp(-dt * 9)); st.gaat += ((loop ? 1 : 0) - st.gaat) * (1 - Math.exp(-dt * 8)); const ren = glad(2.2, 5.2, st.snel), pas = lerp(0.95, 1.55, ren); st.tel += (st.snel * dt * Math.PI) / pas; const p = st.tel + f, G = st.gaat;
+    const af = g.position.distanceTo(P0); P0.copy(g.position); const vs = dt > 0 && af < 2 ? af / dt / (g.scale.x || 1) : 0; st.snel = lerp(st.snel || 0, loop ? klem(vs, 1.2, 6.5) : 0, 1 - Math.exp(-dt * 9)); st.gaat += ((loop ? 1 : 0) - st.gaat) * (1 - Math.exp(-dt * 8)); const ren = glad(2.2, 5.2, st.snel), pas = lerp(0.95, 1.55, ren) * (F.jurk && F.jurk < 1 ? 0.72 : 1); st.tel += (st.snel * dt * Math.PI) / pas; const p = st.tel + f, G = st.gaat;
     let hop = 0, rz = 0, kn = st.knik, kz = F.scheef * (1 - G), b = st.blik + F.draai * 0.6 * (1 - G), buig = 0, sy = 1, gz = 'rust';
     const s = sin(t * 1.9 + f), stand = (i, n) => { const q = (HOUDING[n] || HOUDING.los)(i ? 1 : -1, S, F); if (F.krom) for (const c of [q.e, q.p]) c[2] += F.krom * glad(0.82, 1.62, c[1]); return { e: V(q.e), p: V(q.p), h: V(q.h), v: q.v, b: q.b, z: 0 }; }, H = [0, 1].map((i) => stand(i, st.slaapt ? 'laag' : F.arm?.[i])); let vlot = 10;
     if (!st.slaapt) { sy = 1 + s * 0.006; rz = sin(t * 0.9 + f) * 0.012 * (1 - G); kn += sin(t * 1.9 + f - 0.6) * 0.02; for (const a of H) a.p.y += s * 0.006; }
@@ -133,7 +148,7 @@ function pop(naam, nr, o = {}) {
     // Elk gewricht heeft een eigen vaart: de pols komt iets na de elleboog aan, en de hand weer na de pols.
     if (F.arm) H.forEach((a, i) => { const q = T[i], x = (n) => 1 - Math.exp(-dt * vlot * n); if (!q.p) { q.e = a.e.clone(); q.p = a.p.clone(); q.h = a.h.clone(); q.v = a.v; q.b = a.b; q.z = 0; } q.e.lerp(a.e, x(1.15)); q.p.lerp(a.p, x(1)); q.h.lerp(a.h, x(0.9)); q.v += (a.v - q.v) * x(0.9); q.b += (a.b - q.b) * x(0.8); q.z += (a.z - q.z) * x(0.9); buigArm(i, q.e, q.p); if (st.hang && F.hang.arm === i) { const a0 = R.armen[i], h = st.hang; h.position.copy(a0.s).addScaledVector(A, a0.la).addScaledVector(B, a0.lb * F.hang.t); h.position.x += F.hang.uit * (i ? 1 : -1); h.rotation.set(Math.sin(t * 1.7 + f) * 0.04 + Math.sin(p - 0.6) * 0.3 * G, 0, Math.sin(t * 1.3 + f) * 0.05); h.visible = !st.slaapt; } zetHand(i, q.h, q.v - 0.35, q.b, q.z); });
     // Lopen: heupen zwaaien, de knie buigt als het been naar voren komt. Onder een lange rok zijn de passen klein.
-    const zwaai = lerp(0.42, 0.72, ren) * G * (F.jurk ? 0.36 : 1), knie = lerp(0.55, 1.15, ren) * G * (F.jurk ? 0.4 : 1); [0, 1].forEach((i) => { const q = p + (i ? 0 : Math.PI), B1 = R.bot[5 + i * 2], B2 = R.bot[6 + i * 2]; B1.rotation.x = -sin(q) * zwaai; B2.rotation.x = (0.08 * G + Math.max(0, Math.cos(q - 0.25)) ** 1.4 * knie); });
+    const zwaai = lerp(0.42, 0.72, ren) * G * (F.jurk === 1 ? 0.36 : F.jurk || 1), knie = lerp(0.55, 1.15, ren) * G * (F.jurk === 1 ? 0.4 : F.jurk || 1); [0, 1].forEach((i) => { const q = p + (i ? 0 : Math.PI), B1 = R.bot[5 + i * 2], B2 = R.bot[6 + i * 2]; B1.rotation.x = -sin(q) * zwaai; B2.rotation.x = (0.08 * G + Math.max(0, Math.cos(q - 0.25)) ** 1.4 * knie); });
     if (F.jurk) R.bot[0].rotation.y = sin(p) * 0.05 * G;
   };
   return st;
