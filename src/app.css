@@ -201,6 +201,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #8fb8ff;outline-offse
 .optie small{display:block;color:var(--zacht);font-size:15px;line-height:1.25}
 .optie.hoog{flex-direction:column;align-items:stretch}
 .drie{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.drie.twee{grid-template-columns:1fr 1fr}
 .drie button{min-height:46px;border-radius:12px;border:0;background:#2b376f;font-weight:700;font-size:15px;padding:4px 6px;line-height:1.15}
 .drie button[aria-checked=true]{background:var(--vuur);color:#2a1a24}
 .stap{display:flex;gap:6px;align-items:center}

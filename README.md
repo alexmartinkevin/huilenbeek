@@ -68,13 +68,15 @@ De rollen, en de volgorde waarin het spel de nacht uitrekent:
 
 Wie dood is, speelt verder als geest. Een geest mag elke nacht het huis van een levende speler of de sterrentoren in zweven. Hij ziet wie er is en wie daarvan een wolf is. Een geest heeft geen gave meer en hoort niet door wie hij is gedood.
 
-Elke nacht stuurt elke geest een raaf naar wie hij verdenkt. Overslaan kan niet; alleen als de tijd om is, komt er geen raaf. 's Ochtends zit die raaf op het dak, zonder afzender. Raven tellen niet mee bij de stemming. Dode wolven sturen ook raven en mogen misleiden, dus een raaf is nooit zeker bewijs. Overdag zwijgen geesten. Ze stemmen wel mee, maar die stem telt alleen voor de beste speurneus. Het dorp wacht op elke raaf, tot de bedenktijd om is. Bij de andere keuzes wacht het hooguit twee derde van die tijd op geesten.
+Elke nacht stuurt elke geest een raaf naar wie hij verdenkt. Overslaan kan niet: wie te laat kiest, stuurt zijn raaf naar een willekeurig dak. Zo'n raaf telt niet mee voor de slimste geest. 's Ochtends zit die raaf op het dak, zonder afzender. Raven tellen niet mee bij de stemming. Dode wolven sturen ook raven en mogen misleiden, dus een raaf is nooit zeker bewijs. Overdag zwijgen geesten. Ze stemmen wel mee, maar die stem telt alleen voor de beste speurneus. Het dorp wacht bij elke keuze ook op de geesten, tot de bedenktijd om is.
 
 De spelleider kiest hoe het met de raven gaat: **geen** raven, **elke geest één** (zo begint het spel) of **hoogstens één per huis**, ook als meer geesten diegene verdenken. Zonder raven raden geesten ’s nachts nog wel wie een wolf is, alleen voor de prijs van slimste geest. Het dorp ziet daar niets van.
 
+Ook kiest de spelleider of iedereen **elke nacht** op bezoek mag, of **één keer per spel**. Stond je voor een dichte deur, dan houd je je bezoek.
+
 ### Samen verder
 
-Na de filmpjes vooraf, na het grote hart en voor elke nacht tikt iedereen die nog leeft op een knop. Pas dan gaat het dorp verder. De spelleider kan ook voor iedereen doorgaan. Bij elke keuze met een klok komt er een seintje bij 10 seconden, en piepjes bij 3, 2 en 1.
+Na de filmpjes vooraf, na het grote hart en voor elke nacht tikt iedereen die nog leeft op een knop. Pas dan gaat het dorp verder. De spelleider kan op elk moment met iedereen door naar het volgende deel, ook als die zelf dood is. Bij elke keuze met een klok komt er een seintje bij 10 seconden, en piepjes bij 3, 2 en 1.
 
 Computerspelers zijn alleen bedoeld om te testen. Zij praten niet mee.
 

@@ -248,14 +248,14 @@ test('een geest bezoekt een huis of de sterrentoren en ziet iedereen, en wie een
 test('raven zijn openbaar zonder afzender en tellen niet mee met de stemming', () => {
   const g = potje(W, W, D, D, D, D, D, D), { s } = g; sterf(s, 'p1', 'p2', 'p3'); naarKies(g); tijd(g);
   assert.ok(!doe(s, 'p2', { keus: ['p3'] }), 'geen raaf naar een dode'); assert.ok(doe(s, 'p1', { keus: ['p4'] }) && doe(s, 'p2', { keus: ['p4'] }) && !doe(s, 'p3', { niemand: true })); assert.equal(s.openbaar().raven, null, 'pas in de ochtend');
-  tijd(g); film(s); assert.deepEqual(s.openbaar().raven, { p4: 2 }); s.naarStemmen(); assert.ok(s.vraag('p2').geest, 'een geest stemt mee'); stem(g, { p4: 'p0', p5: '-', p6: '-', p7: '-', p0: '-' }); film(s); assert.ok(s.speler('p4').leeft);
+  tijd(g); film(s); const R = s.openbaar().raven, lot = s.s.dossier.at(-1).raafLot; assert.equal(Object.values(R).reduce((a, b) => a + b), 3, 'ook wie te laat is, stuurt een raaf'); assert.ok(R.p4 >= 2 && lot.p3 && !lot.p1 && s.speler(lot.p3).leeft); assert.ok(!s.s.dossier.at(-1).raaf.p3, 'een raaf van het lot telt niet voor de slimste geest'); s.naarStemmen(); assert.ok(s.vraag('p2').geest, 'een geest stemt mee'); stem(g, { p4: 'p0', p5: '-', p6: '-', p7: '-', p0: '-' }); film(s); assert.ok(s.speler('p4').leeft);
 });
 test('een geest kan in de sterrentoren kijken zolang de sterrenkijker leeft', () => {
   const g = potje(W, W, Z, D, D, D, D), { s } = g; sterf(s, 'p3'); naarKies(g); assert.ok(doe(s, 'p3', { wat: 'bezoek', wie: 'toren' })); assert.ok(!doe(s, 'p4', { wat: 'bezoek', wie: 'toren' }), 'een levende niet'); doe(s, 'p2', { wat: 'toren', wie: 'p5' }); doe(s, 'p0', { wat: 'jacht', wie: 'toren' }); tijd(g);
   assert.deepEqual(nota(s, 'p3', 'erbij').wie.sort(), ['p0', 'p2']); assert.deepEqual(nota(s, 'p3', 'ontmaskerd').wie, ['p0']); assert.ok(!nota(s, 'p3', 'weg')); assert.match(zin(nota(s, 'p3', 'erbij'), (x) => s.naam(x)), /in de sterrentoren/); assert.equal(scene({ notities: s.speler('p3').notities, ik: { id: 'p3' }, geest: true }).huis, 'toren');
 });
-test('de nacht wacht hooguit even op een geest, en niet op wie weg is', () => {
-  for (const [online, wacht] of [[true, 41000], [false, 15000]]) { const g = potje(W, D, D, D, D, D), { s, klok } = g; sterf(s, 'p1'); s.speler('p1').online = online; naarKies(g); for (const p of s.levend) { doe(s, p.id, { wat: 'thuis' }); doe(s, p.id, { klaar: true }); } s.tik(); if (online) assert.equal(s.s.fase.naam, 'kies'); klok.t += wacht; s.tik(); assert.equal(s.s.fase.naam, 'brouw'); }
+test('de nacht wacht de hele bedenktijd op een geest, en niet op wie weg is', () => {
+  for (const [online, wacht] of [[true, 61000], [false, 15000]]) { const g = potje(W, D, D, D, D, D), { s, klok } = g; sterf(s, 'p1'); s.speler('p1').online = online; naarKies(g); for (const p of s.levend) { doe(s, p.id, { wat: 'thuis' }); doe(s, p.id, { klaar: true }); } s.tik(); if (online) assert.equal(s.s.fase.naam, 'kies'); klok.t += wacht; s.tik(); assert.equal(s.s.fase.naam, 'brouw'); }
 });
 
 // ---------- stemmen en de burgemeester ----------
@@ -429,4 +429,19 @@ test('de spelleider kiest: geen raven, elke geest één, of hoogstens één per 
 test('een geest moet een raaf sturen, maar mag overdag niemand kiezen; rollen zijn allemaal te zien of geen enkele', () => {
   const g = potje(W, W, D, D, D, D, D), { s } = g; s.speler('p2').leeft = false; s.nieuweNacht(); s.gezien(s.s.fase.id); tijd(g); assert.equal(s.s.fase.naam, 'brouw'); assert.equal(s.vraag('p2').niemand, false); assert.ok(!s.invoer('p2', { fase: s.s.fase.id, niemand: true })); assert.ok(doe(s, 'p2', { keus: ['p0'] })); s.naarStemmen(); assert.equal(s.vraag('p2').niemand, true);
   const h = potje(W, W, D, D, D, D, D); h.s.s.opties.toonRol = false; nacht(h, { kies: { p0: ['jacht', 'p2'] } }); assert.ok(h.s.openbaar().spelers.every((p) => p.rol === null)); assert.ok(!('rol' in h.s.s.kroniek.at(-1).nacht[0]));
+});
+
+test('de spelleider kan in elk deel met iedereen door, ook als die dood is, en nooit twee delen tegelijk', () => {
+  const g = potje(W, W, K, D, D, D, D, D, D), { s } = g; sterf(s, 'p0'); s.speler('p0').rol = D; s.speler('p3').rol = W; const L0 = (o = {}) => s.leiderDoet('p0', { wat: 'verder', fase: s.s.fase.id, ...o });
+  s.nieuweNacht(); assert.equal(s.leider, 'p0'); const gezien = [];
+  for (let i = 0; i < 60 && s.s.fase.naam !== 'einde'; i++) { const oud = s.s.fase.id; gezien.push(s.s.fase.naam); assert.ok(!s.leiderDoet('p4', { wat: 'verder' })?.ok); assert.equal(s.s.fase.id, oud, 'een ander kan dit niet'); L0(); assert.ok(s.s.fase.id > oud, `${gezien.at(-1)} gaat door`); const nu = s.s.fase.id; L0({ fase: oud }); assert.equal(s.s.fase.id, nu, 'dubbel tikken slaat niets over'); if (s.s.ronde > 2) break; }
+  for (const f of ['nacht', 'kies', 'brouw', 'straat', 'ochtend', 'dag', 'stem', 'uitslag']) assert.ok(gezien.includes(f), f);
+});
+test('op bezoek gaan: elke nacht, of één keer per spel', () => {
+  for (const [bezoek, mag] of [['elke', true], ['een', false]]) {
+    const g = potje(W, D, D, D, D, D, D), { s } = g; s.s.opties.bezoek = bezoek; naarKies(g); assert.ok(doe(s, 'p1', { wat: 'bezoek', wie: 'p2' })); tijd(g); while (s.s.fase.naam !== 'kies') { if (s.s.fase.eind) tijd(g); else s.gezien(s.s.fase.id); }
+    assert.equal(s.vraag('p1').knoppen.includes('bezoek'), mag); assert.ok(s.vraag('p3').knoppen.includes('bezoek')); assert.equal(!!doe(s, 'p1', { wat: 'bezoek', wie: 'p2' }), mag);
+  }
+  // Voor een dichte deur staan kost het bezoek niet.
+  const g = potje(W, D, M, D, D, D, D), { s } = g; s.s.opties.bezoek = 'een'; naarKies(g); doe(s, 'p1', { wat: 'bezoek', wie: 'p3' }); doe(s, 'p2', { wat: 'slot', wie: 'p3' }); tijd(g); assert.ok(!s.speler('p1').bezocht);
 });
