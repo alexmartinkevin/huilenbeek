@@ -46,7 +46,7 @@ export const nachtscenes = {
       });
       licht(n > 1 ? 1 : 0, 7);
       this.ui.onder(n === 1 ? '1 mens ging stilletjes de straat op.' : `${n} mensen gingen stilletjes de straat op.`);
-      this.g.speel('deur'); this.g.speel('sluipen'); await s.shot(b, 8, (k) => k);
+      this.g.speel('deur'); const stil = this.passen('sluipen'); await s.shot(b, 8, (k) => k); stil(0.5);
     }
     W.extra.intensity = 0;
   },

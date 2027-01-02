@@ -20,12 +20,13 @@ const potje = (...rollen) => maak(rollen.length, rollen);
 // De tik op 'Ik ga naar bed' heeft een eigen test. In de andere tests gaat iedereen meteen slapen.
 const naarBed = Spel.prototype.naarBed; Spel.prototype.naarBed = function () { this.nieuweNacht(); };
 const FILM = ['hart', 'nacht', 'gekozen', 'straat', 'ochtend', 'uitslag'];
-const film = (s) => { while (FILM.includes(s.s.fase.naam)) s.gezien(s.s.fase.id); };
+const film = (s) => { while (FILM.includes(s.s.fase.naam)) s.s.fase.naam === 'hart' ? gekeken(s) : s.gezien(s.s.fase.id); };
 const tijd = ({ s, klok }) => { klok.t += 90000; s.tik(); };
 const doe = (s, id, m) => s.invoer(id, { fase: s.s.fase.id, ...m });
 // Filmpjes uitkijken, en een opvolger door het lot laten kiezen als dat nodig is.
 const verder = (g) => { film(g.s); if (g.s.s.fase.naam === 'opvolger') { tijd(g); film(g.s); } };
-const naarKies = (g, stel) => { const { s } = g; if (stel) { s.ga('koppel', {}, 45); assert.ok(doe(s, s.metRol(L)[0].id, { keus: stel })); tijd(g); assert.equal(s.s.fase.naam, 'hart'); s.gezien(s.s.fase.id); } else s.nieuweNacht(); s.gezien(s.s.fase.id); assert.equal(s.s.fase.naam, 'kies'); };
+const gekeken = (s) => { const f = s.s.fase; s.gezien(f.id); for (const p of s.levend) s.invoer(p.id, { fase: f.id, klaar: true }); };
+const naarKies = (g, stel) => { const { s } = g; if (stel) { s.ga('koppel', {}, 45); assert.ok(doe(s, s.metRol(L)[0].id, { keus: stel })); tijd(g); assert.equal(s.s.fase.naam, 'hart'); gekeken(s); } else s.nieuweNacht(); s.gezien(s.s.fase.id); assert.equal(s.s.fase.naam, 'kies'); };
 // Speelt één nacht tot de ochtend. kies: { p0: ['jacht', 'p3'], p1: { bed: 'p2' } }, brouw: { p2: { knop, doel } }
 const nacht = (g, { stel, kies = {}, brouw = {} } = {}) => {
   const { s } = g; if (s.s.fase.naam === 'nacht') { s.gezien(s.s.fase.id); } else naarKies(g, stel);
@@ -110,7 +111,8 @@ test('kiezen, wisselen en dan pas Klaar; de nacht begint als iedereen klaar is',
 test('voor de eerste nacht kiest iedereen een koppel, maar alleen de liefdesmaker telt', () => {
   const g = potje(W, L, K, D, D, D, D), { s } = g; s.ga('gekozen', { wie: 'p6', na: 'nacht', eerste: true }); s.gezien(s.s.fase.id); assert.equal(s.s.fase.naam, 'koppel'); assert.equal(s.s.ronde, 0, 'nog overdag');
   for (const p of s.levend) { const v = s.vraag(p.id); assert.equal(v.aantal, 2); assert.equal(v.hoop, p.id !== 'p1'); assert.ok(doe(s, p.id, { keus: p.id === 'p1' ? ['p2', 'p3'] : ['p4', 'p5'] })); }
-  assert.equal(s.s.fase.naam, 'hart'); assert.deepEqual(s.s.geliefden, ['p2', 'p3']); assert.ok(!JSON.stringify(s.openbaar()).includes('geliefd')); s.gezien(s.s.fase.id); assert.equal(s.s.fase.naam, 'nacht'); assert.equal(s.s.ronde, 1);
+  assert.equal(s.s.fase.naam, 'hart'); assert.deepEqual(s.s.geliefden, ['p2', 'p3']); assert.ok(!JSON.stringify(s.openbaar()).includes('geliefd'));
+  { const f = s.s.fase, L = s.levend; for (const p of L.slice(1)) s.invoer(p.id, { fase: f.id, klaar: true }); s.gezien(f.id); assert.equal(s.s.fase.naam, 'hart', 'nog niet iedereen heeft gekeken'); s.invoer(L[0].id, { fase: f.id, klaar: true }); } assert.equal(s.s.fase.naam, 'nacht'); assert.equal(s.s.ronde, 1);
   const h = potje(W, D, D, D, D); h.s.ga('gekozen', { wie: 'p1', na: 'nacht', eerste: true }); h.s.gezien(h.s.s.fase.id); assert.equal(h.s.s.fase.naam, 'nacht', 'zonder liefdesmaker geen koppel');
 });
 test('wie niets te brouwen heeft, krijgt na de nacht een tikopdracht zonder gevolgen', () => {
@@ -419,7 +421,7 @@ test('een verstopte kruidenmenger hoort dat hij niets kan brouwen', () => {
 test('de spelleider kiest: geen raven, elke geest één, of hoogstens één per huis', () => {
   for (const [raven, verwacht] of [['geen', {}], ['alle', { p4: 2 }], ['een', { p4: 1 }]]) {
     const g = potje(W, W, D, D, D, D, D, D), { s } = g; s.s.opties.raven = raven; for (const x of ['p2', 'p3']) s.speler(x).leeft = false; s.nieuweNacht(); s.gezien(s.s.fase.id); tijd(g); assert.equal(s.s.fase.naam, 'brouw');
-    assert.equal(s.vraag('p2').soort, raven === 'geen' ? 'klaar' : 'kies'); for (const x of ['p2', 'p3']) doe(s, x, { keus: ['p4'] }); tijd(g); s.gezien(s.s.fase.id); assert.equal(s.s.fase.naam, 'ochtend'); assert.deepEqual(s.openbaar().raven || {}, verwacht, raven);
+    assert.equal(s.vraag('p2').soort, 'kies'); for (const x of ['p2', 'p3']) doe(s, x, { keus: ['p4'] }); tijd(g); s.gezien(s.s.fase.id); assert.equal(s.s.fase.naam, 'ochtend'); assert.deepEqual(s.openbaar().raven || {}, verwacht, raven); assert.deepEqual(s.s.dossier.at(-1).raaf, { p2: 'p4', p3: 'p4' }, 'telt altijd voor de prijs');
   }
   const s = new Spel(); assert.equal(s.s.opties.raven, 'alle'); s.zetOpties({ raven: 'een' }); s.zetOpties({ raven: 'onzin' }); assert.equal(s.s.opties.raven, 'een');
 });

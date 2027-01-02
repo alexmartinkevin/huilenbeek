@@ -55,8 +55,10 @@ export class Geluid {
   piep(hoog = 880, duur = 0.13, sterk = 0.22) {
     if (!this.c || document.hidden) return; const c = this.c, t = c.currentTime, o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = hoog; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(sterk, t + 0.01); g.gain.setValueAtTime(sterk, t + duur); g.gain.exponentialRampToValueAtTime(0.001, t + duur + 0.12); o.connect(g); g.connect(this.fx); o.start(t); o.stop(t + duur + 0.15);
   }
-  async speel(n) {
+  // Geeft iets terug waarmee je het geluid eerder kunt laten ophouden, zoals voetstappen van iemand die stilstaat.
+  speel(n) { const h = { uit: false, stop: null }; this.laatHoren(n, h); return (d = 0.25) => { if (h.uit) return; h.uit = true; h.stop?.(d); }; }
+  async laatHoren(n, h) {
     if (!this.c || document.hidden) return; if (n === 'huil') n = `huil${(this.huil = (this.huil % 3) + 1)}`; const t = this.c.currentTime;
-    try { const buf = await this.pak(n), c = this.c; if (c.currentTime - t > 1.5) return; const b = c.createBufferSource(), g = c.createGain(); b.buffer = buf; g.gain.value = STERKTE[n] || 1; if (n === 'keus' || n === 'kraai') b.playbackRate.value = 0.94 + Math.random() * 0.14; b.connect(g); g.connect(this.fx); b.start(); } catch (e) { console.warn('geluid', n, e); }
+    try { const buf = await this.pak(n), c = this.c; if (h.uit || c.currentTime - t > 1.5) return; const b = c.createBufferSource(), g = c.createGain(); b.buffer = buf; g.gain.value = STERKTE[n] || 1; if (n === 'keus' || n === 'kraai') b.playbackRate.value = 0.94 + Math.random() * 0.14; b.connect(g); g.connect(this.fx); b.start(); h.stop = (d) => { g.gain.setTargetAtTime(0, c.currentTime, d / 3); b.stop(c.currentTime + d * 2); }; } catch (e) { console.warn('geluid', n, e); }
   }
 }

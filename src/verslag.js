@@ -73,7 +73,7 @@ function stemmen(st) {
     el('div', { class: 'prijzen' },
       prijs('Beste speurneus', W.speurneus, `Stemde ${elk(W.speurneus)}${keer(W.speurneus.n)} op een echte wolf.`, 'Niemand stemde op een echte wolf.'),
       prijs('Beste leugenaar', L, `Overleefde als wolf ${elk(L)}${L.n} ${L.n === 1 ? 'stemming' : 'stemmingen'} en kreeg ${L.kreeg || 'geen'} ${L.kreeg === 1 ? 'stem' : 'stemmen'}.`, 'Geen wolf overleefde een stemming.'),
-      st.opties?.raven === 'geen' ? null : prijs('Slimste geest', W.geest, `Stuurde ${elk(W.geest)}${W.geest.n} ${W.geest.n === 1 ? 'raaf' : 'raven'} naar een echte wolf.`, 'Geen geest stuurde een raaf naar een echte wolf.')),
+      st.opties?.raven === 'geen' ? prijs('Slimste geest', W.geest, `Koos ${elk(W.geest)}${W.geest.n} keer ’s nachts een echte wolf.`, 'Geen geest koos ’s nachts een echte wolf.') : prijs('Slimste geest', W.geest, `Stuurde ${elk(W.geest)}${W.geest.n} ${W.geest.n === 1 ? 'raaf' : 'raven'} naar een echte wolf.`, 'Geen geest stuurde een raaf naar een echte wolf.')),
     D.length ? el('div', { class: 'tabel' }, el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, 'Stemde op'), D.map((v) => el('th', {}, `Dag ${v.ronde}`)), el('th', {}, 'Goed'))),
       el('tbody', {}, st.spelers.map((p) => el('tr', {}, el('th', { k: p.kleur }, el('span', {}, p.naam), el('small', {}, ROLES[p.rol].naam)), D.map((v) => vak(v, p)), el('td', { class: 'goed' }, p.rol === 'wolf' ? '' : String(W.goed[p.id]))))),
       el('tfoot', {}, el('tr', {}, el('th', {}, 'Weggestemd'), D.map((v) => el('td', {}, v.uit.length ? rij(v.uit.map((x) => P(x)?.naam)) : 'niemand')), el('td', {}))))) : null,

@@ -49,8 +49,10 @@ export class Regie {
     const W = this.w; if (!['opvolger', 'gekozen', 'brief', 'dag', 'stem', 'uitslag'].includes(st.fase.naam) || W.raven.length) return; for (const [id, n] of Object.entries(st.raven || {})) for (let i = 0; i < n; i++) W.zetRaaf(id, i);
   }
 
+  // Het geluid van voetstappen houdt op zodra er niemand meer loopt, of als er een nieuwe scène begint.
+  passen(n) { this.stilStaan?.(); return (this.stilStaan = this.g.speel(n) || (() => {})); }
   schoon() {
-    const W = this.w; W.kijkNaar(null); for (const q of W.poppen.values()) { q.gb = (q.gb || 0) + 1; q.pop.doe(null, W.t); } W.bollen.weg(); W.hart.weg(); W.fx.herfst(0); for (const f of [...W.figuranten, ...W.wolven]) { f.g.visible = false; f.loopId = (f.loopId || 0) + 1; f.loop = 0; }
+    const W = this.w; this.stilStaan?.(); W.kijkNaar(null); for (const q of W.poppen.values()) { q.gb = (q.gb || 0) + 1; q.pop.doe(null, W.t); } W.bollen.weg(); W.hart.weg(); W.fx.herfst(0); for (const f of [...W.figuranten, ...W.wolven]) { f.g.visible = false; f.loopId = (f.loopId || 0) + 1; f.loop = 0; }
     W.wolven.forEach((x) => { x.zetHuil(0); x.zetZit(0); x.g.scale.setScalar(1.1); }); W.extra.intensity = 0; W.drift = 1; W.wind = 1; W.zetLampen(1); W.vuurdoel = 1; W.zetPodium(false); if (W.slot) W.slot.visible = false;
     if (W.scherm.dicht > 0) W.zwart(false, 0.5); if (W.scherm.bloed) { const a = W.scherm.bloed; W.tween(1, (k) => (W.scherm.bloed = a * (1 - k))); }
     if (W.tijdNu === 'rood') W.naarTijd('nacht', 1); this.ui.leeg();
@@ -108,7 +110,7 @@ export class Regie {
     const geteld = Object.keys(d.tel || {}).length > 0, P = q.pop.g.position.clone(); W.kijkNaar(d.wie); { const h = Math.max(3.4, BOL.hoog(d.tel?.[d.wie] || 0) + 0.3); s.shot(W.passend([P.x * 0.012, 0.14, 1], [[P.x - 1.6, P.y - 0.9, P.z], [P.x + 1.6, P.y - 0.9, P.z], [P.x, P.y + h * 1.18, P.z]], 38), 1.9); } await s.wacht(0.6); this.g.speel('keus'); await s.wacht(1.2);
     W.gebaar(d.wie, 'schrik', d.lot ? 1.5 : 1); this.g.speel('goed'); W.fx.knal(P.x, 3.2, P.z, ['#ffd766', q.kleur], 40, 4); if (d.lot && !geteld) this.ui.titel(d.eerste ? 'Het stond gelijk' : 'Het lot beslist', 'Het lot wijst de burgemeester aan.', 2.6); await s.wacht(d.lot ? 1.6 : 0.8);
     // naar het verhoogje, met de lichtbollen eromheen
-    this.ui.tellers(null); W.kijkNaar(null); this.g.speel('stappen'); const kant = P.x < 0 ? -1 : 1; s.shot({ p: [kant * 3.4, 3.4, 17], l: [0, 2.3, PODIUM_Z - 1], f: 36 }, 2.6); await s.klaar(W.loop(q, [[P.x, P.z], [kant * 4.4, 2.6], [kant * 3, PODIUM_Z + 2.6], [0, PODIUM_Z + 2.9], [0, PODIUM_Z + 1.6], [0, PODIUM_Z]], 6, 1)); await W.draai(q, 0, 0.35);
+    this.ui.tellers(null); W.kijkNaar(null); const stil = this.passen('stappen'); const kant = P.x < 0 ? -1 : 1; s.shot({ p: [kant * 3.4, 3.4, 17], l: [0, 2.3, PODIUM_Z - 1], f: 36 }, 2.6); await s.klaar(W.loop(q, [[P.x, P.z], [kant * 4.4, 2.6], [kant * 3, PODIUM_Z + 2.6], [0, PODIUM_Z + 2.9], [0, PODIUM_Z + 1.6], [0, PODIUM_Z]], 6, 1)); stil(); await W.draai(q, 0, 0.35);
     // de lichtbollen doven en worden de ketting
     this.g.muziek('dag'); s.shot({ p: [1.4, 2.7, PODIUM_Z + 7.4], l: [0, 2.35, PODIUM_Z], f: 32 }, 2.2); await s.wacht(0.9); W.bollen.laatLos(); await s.wacht(0.8); W.zetKetting(d.wie); W.schud = 0.12; this.g.speel('klok'); W.fx.knal(0, 2.1, PODIUM_Z + 0.4, ['#ffc040', '#ffd766'], 38, 5);
     this.ui.titel(`${naam} is burgemeester`, '', 6); this.ui.onder('Elke ochtend na een stemming ziet de burgemeester de stem van één willekeurige speler.'); W.gebaar(d.wie, 'juich', 2.6); this.levend().forEach((x, i) => x !== q && W.wacht(0.2 + i * 0.06).then(() => s.nu() && W.gebaar(x.id, 'juich', 4.2)));
@@ -130,7 +132,10 @@ export class Regie {
     const W = this.w, l = this.levend(); W.naarTijd('dag', 1); if (!l.every((q) => q.buiten)) this.verzamel(s, true); this.g.muziek('liefde'); this.gezichten();
     s.shot({ p: [0, 5.2, 24], l: [0, 5.6, -2], f: 42 }, 3); W.kijkNaar(V(0, 8, -1)); W.hart.begin(l.length ? l.map((q) => q.pop.g.position.clone()) : [V(0, 0, 0)], W.t); this.g.speel('keus'); await s.wacht(4.2);
     this.g.speel('goed'); this.ui.onder('Twee mensen zijn verliefd. Kijk op je telefoon of jij het bent.'); l.forEach((q, i) => W.wacht(i * 0.05).then(() => s.nu() && W.gebaar(q.id, 'juich', 2.4))); await s.shot({ p: [0, 5.6, 21.5], l: [0, 5.8, -2], f: 42 }, 6, (k) => k);
-    W.hart.laatLos(); this.g.speel('zucht'); await s.wacht(2.6); W.kijkNaar(null); this.gezien();
+    W.hart.laatLos(); this.g.speel('zucht'); await s.wacht(2.6); W.kijkNaar(null); await s.stilte(); this.gezien();
+    // Nog niet iedereen gekeken? Dan wacht het dorp, met in beeld hoeveel mensen klaar zijn.
+    const [kop, tekst] = ['Ben jij verliefd?', 'Kijk op je telefoon en tik daarna op de knop.']; if (!s.nu()) return; this.ui.leeg(); this.ui.titel(kop, tekst, 0);
+    while (s.nu()) { await s.shot('plein', 9); await s.shot({ p: [-6, 5.2, 19], l: [0, 2.2, -2], f: 38 }, 16); await s.shot({ p: [6, 5.2, 19], l: [0, 2.2, -2], f: 38 }, 20); }
   }
 
   // ---------- nacht ----------
@@ -249,7 +254,7 @@ export class Regie {
     W.bollen.laatLos((b) => b.id !== d.weg[0].id); this.ui.onder(`${this.naam(d.weg[0].id)} moet gaan.`);
     const x = d.weg[0], q = this.q(x.id), P = q.pop.g.position.clone(); W.kijkNaar(x.id); W.gebaar(x.id, 'schrik'); this.g.speel('gong'); await s.shot({ p: [P.x * 0.55 + 0.6, 3, P.z + 8.6], l: [P.x, 1.7, P.z], f: 32 }, 1.9); W.gebaar(x.id, 'droef'); await s.wacht(1.2); W.bollen.laatLos(); this.ui.leeg();
     // de lange weg over de brug, door de poort
-    const bz = beekZ(PAD_X), lp = W.loop(q, [[P.x, P.z], [P.x * 0.6 + (P.x < 0 ? -2.4 : 2.4) * (Math.abs(P.x) < 3 ? 1 : 0), 4.2], [1.2, 10.5], [PAD_X, 16], [PAD_X, bz], [PAD_X + 0.3, 26], [PAD_X + 0.6, POORT_Z + 3]], 5.4); this.g.speel('stappen');
+    const bz = beekZ(PAD_X), lp = W.loop(q, [[P.x, P.z], [P.x * 0.6 + (P.x < 0 ? -2.4 : 2.4) * (Math.abs(P.x) < 3 ? 1 : 0), 4.2], [1.2, 10.5], [PAD_X, 16], [PAD_X, bz], [PAD_X + 0.3, 26], [PAD_X + 0.6, POORT_Z + 3]], 5.4), stil = this.passen('stappen'); lp.then(() => stil());
     const T = q.pop.g; let kijk = true, kt = 0; W.tween(14, () => { if (kijk && s.nu()) { const dt = W.t - (kt || W.t); kt = W.t; W.camNu.l.lerp(V(T.position.x, T.position.y + 1.4, T.position.z), 1 - Math.exp(-3.5 * dt)); } }, (k) => k); W.snij(); const c0 = W.camNu.p.clone(), f0 = W.camNu.f; await s.tween(3.2, (k) => { W.camNu.p.lerpVectors(c0, V(-5.5, 4.6, 15.5), k); W.camNu.f = lerp(f0, 40, k); });
     // buiten de poort, met het dorp op de achtergrond
     await s.klaar(W.zwart(true, 0.3)); kijk = false; W.shot({ p: [PAD_X + 3.4, 2.5, POORT_Z + 10.5], l: [PAD_X + 0.6, 2.7, POORT_Z], f: 40 }, 0); W.zwart(false, 0.4); s.shot({ p: [PAD_X + 2.6, 2.2, POORT_Z + 9.2], l: [PAD_X + 0.7, 2.2, POORT_Z + 2], f: 38 }, 6, uit); W.extra.color.set('#ffc08a'); W.extra.position.set(PAD_X + 3.5, 5, POORT_Z + 7); W.extra.intensity = 26; await s.klaar(lp); await s.wacht(0.5); kijk = false;
@@ -270,7 +275,7 @@ export class Regie {
   verslag(licht, raaf = {}) {
     const W = this.w; if (!licht) { if (this.inVerslag) { this.inVerslag = false; W.drift = 1; this.scene(); this.schoon(); this.s_einde(this.scene(), this.st.fase.data); } return; }
     if (!this.inVerslag) { this.inVerslag = true; this.scene(); this.schoon(); W.snij(); W.allesBinnen(); W.fx.leeg?.(); W.naarTijd('schemer', 0.4); W.shot('verslag', 0); W.zwart(false, 0.3); }
-    W.ravenWeg(true); const op = {}; for (const id of Object.values(raaf)) { if (id in op && this.st.opties.raven === 'een') continue; W.zetRaaf(id, (op[id] = (op[id] ?? -1) + 1)); }
+    W.ravenWeg(true); const op = {}; for (const id of Object.values(raaf)) { if (this.st.opties.raven === 'geen' || (id in op && this.st.opties.raven === 'een')) continue; W.zetRaaf(id, (op[id] = (op[id] ?? -1) + 1)); }
     W.drift = 0; for (const [id, q] of W.poppen) q.huis.zetLicht(licht.has(id) ? 1 : 0);
   }
   async s_einde(s, d) {

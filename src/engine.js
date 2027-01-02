@@ -231,7 +231,7 @@ export class Spel {
         }
         // Alle anderen krijgen een tikopdracht. Zo valt niet op wie er iets te brouwen heeft.
         return tik();
-      case 'dag': case 'gereed': return { soort: 'klaar' };
+      case 'dag': case 'gereed': case 'hart': return { soort: 'klaar' };
       case 'brief': return this.burgemeester === id ? { soort: 'klaar' } : null;
       case 'stem': return { soort: 'kies', aantal: 1, uit: zonderMij, niemand: true, rol: null };
     }
@@ -244,7 +244,6 @@ export class Spel {
   geestVraag(p, allen) {
     const f = this.s.fase;
     if (f.naam === 'kies') return this.padVraag(p, allen, allen);
-    if (f.naam === 'brouw' && this.s.opties.raven === 'geen') return { soort: 'klaar' };
     if (['brouw', 'stem'].includes(f.naam)) return { soort: 'kies', aantal: 1, uit: allen, niemand: true, geest: true, rol: null };
     return null;
   }
@@ -339,6 +338,7 @@ export class Spel {
     if (m.wat === 'langer' && f.naam === 'dag') { f.eind = Math.max(f.eind, this.now()) + 60 * SEC; return this.meld(); }
     if (m.wat === 'verder' && f.naam === 'uitleg') return this.volgendeFilm();
     if (m.wat === 'verder' && f.naam === 'gereed') return this.eindeGereed();
+    if (m.wat === 'verder' && f.naam === 'hart') return this.naarBed();
     if (m.wat === 'verder' && f.eind && ['rollen', 'verkiezing', 'koppel', 'stem', 'opvolger', 'brief'].includes(f.naam)) { f.eind = this.now(); return this.tik(); }
     if (m.wat === 'blad') return this.zetBlad(m.blad);
     if (m.wat === 'opnieuw' && f.naam === 'einde') return this.naarLobby();
@@ -371,6 +371,7 @@ export class Spel {
       case 'brief': { const b = this.speler(this.burgemeester); if (op || !b || f.klaar[b.id] || (b.online === false && !b.bot)) this.ga('dag', {}, this.s.opties.praattijd); break; }
       case 'dag': if (iedereen || op) this.naarStemmen(); break;
       case 'gereed': if (iedereen) this.eindeGereed(); break;
+      case 'hart': if (iedereen && f.af) this.naarBed(); break; // pas als het hart op de tv klaar is én iedereen gekeken heeft
       case 'stem': if (op || (iedereen && geest)) this.eindeStem(); break;
     }
   }
@@ -381,7 +382,7 @@ export class Spel {
     if (f.naam === 'uitleg') return this.volgendeFilm();
     if (f.naam === 'straat') return this.naarOchtend();
     if (f.naam === 'nacht') return this.naarKies();
-    if (f.naam === 'hart') return this.naarBed();
+    if (f.naam === 'hart') { f.af = true; return this.tik(); }
     // Vóór de eerste nacht, nog overdag op het plein, kiest de liefdesmaker een koppel.
     if (f.naam === 'gekozen' && f.data.eerste && this.inSpel('speelman')) return this.ga('koppel', {}, this.s.opties.denktijd);
     if (f.naam === 'gekozen') return f.data.na === 'nacht' ? this.naarBed() : this.naarDag();
@@ -569,7 +570,7 @@ export class Spel {
     const km = this.levend.find((p) => p.rol === 'kruidenmenger'), k = km && !this.isWakker(km.id) ? keuzes[km.id] : null;
     // Elke geest stuurt hooguit één raaf. Het dorp ziet op welk dak hij zit, niet van wie hij komt.
     const raven = {}; v.raaf = {};
-    for (const p of this.geesten) { const op = keuzes[p.id]?.[0]; if (op && op !== '-') { v.raaf[p.id] = op; raven[op] = this.s.opties.raven === 'een' ? 1 : (raven[op] || 0) + 1; } }
+    for (const p of this.geesten) { const op = keuzes[p.id]?.[0]; if (op && op !== '-') { v.raaf[p.id] = op; if (this.s.opties.raven !== 'geen') raven[op] = this.s.opties.raven === 'een' ? 1 : (raven[op] || 0) + 1; } }
     if (['red', 'gif'].includes(k?.[0])) v.brouw = { van: km.id, wat: k[0], wie: k[1] };
     let red = null, gif = null;
     if (k?.[0] === 'red') { red = k[1]; s.drank.red = false; this.speler(red).notities.push({ k: 'eigenfles', ronde: s.ronde }); this.noteer('kruidenmenger', `${km.naam} redde ${this.naam(red)}.`); }
