@@ -40,7 +40,7 @@ export class Nachtbeeld {
   // Zet het huis van iemand op de mooiste plek van het dorp, met de maan erboven. Geeft de plek van de deur.
   zetHuis(id, licht) {
     const w = this.w, q = this.pop(id) || [...w.poppen.values()][0], een = [...w.poppen.values()].find((x) => x.plek === 0), G = q.huis.groep, P = PLEKKEN[q.plek]; if (een && een !== q) { een.huis.groep.position.set(P.x, P.y - 0.1, P.z); een.huis.groep.rotation.y = P.draai; }
-    G.position.set(0, PLEK.y - 0.1, PLEK.z); G.rotation.y = 0; q.huis.zetLicht(licht * 0.55, true); const d = q.deur, x = d.x, z = PLEK.z + d.z; this.maan.set(zij0(x) * -0.05, 0.47, -1).normalize(); return { q, x, z, zij: x > 0 ? 1 : -1 };
+    G.position.set(PLEK.x, PLEK.y - 0.1, PLEK.z); G.rotation.y = 0; q.huis.zetLicht(licht * 0.55, true); const d = q.deur, x = PLEK.x + d.x, z = PLEK.z + d.z; this.maan.set(zij0(d.x) * -0.05, 0.47, -1).normalize(); return { q, x, z, zij: d.x > 0 ? 1 : -1 };
   }
   cam(p, l, f) { const c = this.w.camNu; c.p.set(...p); c.l.set(...l); c.f = f; }
   rijd(a, b, k, f) { const m = (x, y) => x.map((v, i) => lerp(v, y[i], k)); this.cam(m(a[0], b[0]), m(a[1], b[1]), lerp(f[0], f[1] ?? f[0], k)); }

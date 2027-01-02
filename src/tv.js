@@ -68,7 +68,11 @@ export class Tv {
   gezien(id) { this.spel.gezien(id); }
   leeg() { clearTimeout(this.tt); clearTimeout(this.lt); this.verteller.wis(); this.titelEl.classList.remove('aan'); this.onderEl.classList.remove('aan'); this.kaart(null); this.toestel(null); this.tel = null; }
   // Eén stap van het uitlegfilmpje: een korte kop, één of twee zinnen en soms een nagemaakte telefoon.
-  uitleg(a, b, toestel) { this.titelEl.classList.toggle('lang', a.length > 30); this.titelEl.children[0].textContent = a; this.titelEl.children[1].textContent = ''; this.titelEl.classList.add('aan'); this.onderEl.textContent = b; this.onderEl.classList.remove('aan'); this.later(`${a}. ${b}`, () => this.onderEl.classList.add('aan')); clearTimeout(this.tt); this.toestel(toestel); this.zeg(`${a}. ${b}`); }
+  uitleg(a, b, toestel) { this.titelEl.classList.toggle('lang', a.length > 30); this.titelEl.children[0].textContent = a; this.titelEl.children[1].textContent = ''; this.titelEl.classList.add('aan'); this.onderEl.classList.remove('aan');
+    // Een lange uitleg komt in stukjes in beeld, gelijk met de verteller.
+    const D = []; for (const z of b.split(/(?<=[.?!]) /)) { if (D.length && (D.at(-1) + ' ' + z).length < 95) D[D.length - 1] += ' ' + z; else D.push(z); } const heel = `${a}. ${b}`, sp = this.spreektijd(heel), van = sp ? tweedeVan(zinBij(heel)) : 0.9, duur = sp ? sp - van : b.split(' ').length * 0.34;
+    clearTimeout(this.lt); const toon = (i) => { this.onderEl.textContent = D[i]; this.onderEl.classList.add('aan'); if (i + 1 < D.length) this.lt = setTimeout(() => toon(i + 1), (duur * D[i].length) / b.length * 1000 / (window.__snel || 1)); }; this.lt = setTimeout(() => toon(0), van * 1000 / (window.__snel || 1));
+    clearTimeout(this.tt); this.toestel(toestel); this.zeg(`${a}. ${b}`); }
   toestel(soort) {
     this.toestelEl.classList.toggle('aan', !!soort); if (!soort) return; const L = this.st.spelers.slice(0, 6), kn = (t, x) => el('div', { class: `tk${x ? ' gekozen' : ''}` }, t), raster = (x) => el('div', { class: 'traster' }, L.map((p, i) => el('div', { class: i === x ? 'gekozen' : null }, pop(p), el('span', {}, p.naam))));
     if (soort.rol) { const R = ROLES[soort.rol]; this.toestelEl.replaceChildren(el('img', { class: 'groot', src: `img/rol-${soort.rol}.webp`, alt: '' }), el('b', {}, R.naam), el('span', {}, R.kant === 'wolven' ? 'Wint met de wolven' : 'Wint met het dorp'), el('span', { class: soort.mee ? 'mee' : 'niet' }, soort.mee ? 'Doet mee in dit potje' : 'Doet nu niet mee')); return; }
@@ -91,7 +95,7 @@ export class Tv {
   // Een kaart met een naam en één regel: waar iemand gevonden is, of welke rol diegene had.
   kaart(k) {
     if (!k) return this.kaartEl.classList.remove('aan');
-    this.kaartEl.replaceChildren(el('i', { k: k.kleur }), el('h2', {}, k.naam), el('p', {}, k.tekst)); this.kaartEl.classList.add('aan'); this.titelEl.classList.remove('aan'); this.zeg(`${k.naam}. ${k.tekst}`);
+    this.kaartEl.replaceChildren(el('i', { k: k.kleur }), el('h2', {}, k.naam), k.rol ? el('p', { class: 'wat' }, ROLES[k.rol].naam) : '', el('p', {}, k.tekst)); this.kaartEl.classList.add('aan'); this.titelEl.classList.remove('aan'); this.zeg(`${k.naam}. ${k.tekst}`);
   }
   tellers(t) { this.tel = t; }
 

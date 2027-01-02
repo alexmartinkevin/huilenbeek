@@ -62,13 +62,13 @@ De rollen, en de volgorde waarin het spel de nacht uitrekent:
 6. **Sterrenkijker**: kiest één speler en ziet diens rol. Die nacht is hij vanzelf in de sterrentoren.
 7. **Kruidenmenger**: ziet wie er door de wolven is gebeten, zonder rol. Kan één keer één van hen redden (het drankje helpt alleen tegen een wolvenbeet), en één keer iemand vergiftigen.
 
-'s Ochtends hoort iedereen wie er dood is en waar diegene gevonden is. Hoe het kwam en welke rol het was, blijft geheim tot het einde. Alleen bij wegstemmen kan de rol te zien zijn, als de spelleider dat aan laat staan. De wolven winnen als ze met meer zijn dan de rest, als er nog één wolf en één ander over zijn, of als er niemand meer leeft.
+'s Ochtends hoort iedereen wie er dood is en waar diegene gevonden is. Hoe het kwam, blijft geheim tot het einde. De spelleider kiest vooraf of rollen te zien zijn: van iedereen die sterft of wordt weggestemd, of van niemand. De wolven winnen als ze met meer zijn dan de rest, als er nog één wolf en één ander over zijn, of als er niemand meer leeft.
 
 ### Geesten en raven
 
 Wie dood is, speelt verder als geest. Een geest mag elke nacht het huis van een levende speler of de sterrentoren in zweven. Hij ziet wie er is en wie daarvan een wolf is. Een geest heeft geen gave meer en hoort niet door wie hij is gedood.
 
-Elke nacht mag een geest een raaf sturen naar wie hij verdenkt. 's Ochtends zit die raaf op het dak, zonder afzender. Raven tellen niet mee bij de stemming. Dode wolven sturen ook raven en mogen misleiden, dus een raaf is nooit zeker bewijs. Overdag zwijgen geesten. Ze stemmen wel mee, maar die stem telt alleen voor de beste speurneus. Het dorp wacht hooguit twee derde van de bedenktijd op geesten.
+Elke nacht stuurt elke geest een raaf naar wie hij verdenkt. Overslaan kan niet; alleen als de tijd om is, komt er geen raaf. 's Ochtends zit die raaf op het dak, zonder afzender. Raven tellen niet mee bij de stemming. Dode wolven sturen ook raven en mogen misleiden, dus een raaf is nooit zeker bewijs. Overdag zwijgen geesten. Ze stemmen wel mee, maar die stem telt alleen voor de beste speurneus. Het dorp wacht op elke raaf, tot de bedenktijd om is. Bij de andere keuzes wacht het hooguit twee derde van die tijd op geesten.
 
 De spelleider kiest hoe het met de raven gaat: **geen** raven, **elke geest één** (zo begint het spel) of **hoogstens één per huis**, ook als meer geesten diegene verdenken. Zonder raven raden geesten ’s nachts nog wel wie een wolf is, alleen voor de prijs van slimste geest. Het dorp ziet daar niets van.
 

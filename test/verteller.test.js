@@ -2,7 +2,7 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import fs
 import { ZINNEN, zinBij } from '../src/verteller.js';
 
 test('elke zin van de verteller heeft een geluidsbestand en wordt herkend', () => {
-  assert.equal(ZINNEN.length, 92); assert.equal(fs.readdirSync('geluid/verteller').length, 92);
+  assert.equal(ZINNEN.length, 94); assert.equal(fs.readdirSync('geluid/verteller').length, 94);
   ZINNEN.forEach(([t], i) => assert.equal(zinBij(t), i + 1, t));
 });
 test('teksten met namen en getallen krijgen de goede zin', () => {

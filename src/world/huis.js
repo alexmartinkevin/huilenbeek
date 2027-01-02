@@ -8,6 +8,7 @@ import { hoogte } from './land.js';
 export const PLEKKEN = (() => {
   const g = Math.PI / 180, rij = (l, ring, rx, rz, z0) => l.map((a) => ({ x: Math.sin((180 + a) * g) * rx, z: Math.cos((180 + a) * g) * rz + z0, ring, a: 180 + a }));
   return [...rij([-10.5, 10.5, -31.5, 31.5, -52.5, 52.5, -73.5, 73.5], 0, 15.4, 14.6, -0.4), ...rij([0, -21, 21, -42, 42, -63, 63, 82], 1, 22.6, 21.6, -0.6)].map((p) => {
+    if (Math.abs(p.a - 180) === 73.5) { p.x *= 1.09; p.z += 1.5; } // de buitenste twee staan iets verder weg, zodat ze hun buren niet raken
     p.y = hoogte(p.x, p.z); p.draai = Math.atan2(-p.x * 0.6, 24 - p.z); return p;
   });
 })();

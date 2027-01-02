@@ -244,7 +244,7 @@ export class Spel {
   geestVraag(p, allen) {
     const f = this.s.fase;
     if (f.naam === 'kies') return this.padVraag(p, allen, allen);
-    if (['brouw', 'stem'].includes(f.naam)) return { soort: 'kies', aantal: 1, uit: allen, niemand: true, geest: true, rol: null };
+    if (['brouw', 'stem'].includes(f.naam)) return { soort: 'kies', aantal: 1, uit: allen, niemand: f.naam === 'stem', geest: true, rol: null }; // een raaf overslaan kan niet
     return null;
   }
   // Deel 1 van de nacht. Iedereen kiest tegelijk wat hij gaat doen en tikt daarna op Klaar.
@@ -267,7 +267,7 @@ export class Spel {
   }
   // Kent iedereen de rol van wie weg is? Alleen na wegstemmen, en als de spelleider dat aan heeft staan.
   // Van wie 's nachts sterft, blijft de rol tot het einde geheim.
-  openRol(p) { return !p.leeft && this.s.opties.toonRol && p.weg?.oorzaak === 'stem'; }
+  openRol(p) { return !p.leeft && this.s.opties.toonRol; }
   // Heeft het zin om naar de toren te sluipen? Zolang niemand zeker weet dat de sterrenkijker weg is.
   kanToren() { return this.metRol('sterrenkijker').some((p) => p.leeft || !this.openRol(p)); }
   // De roedel overlegt door te tikken. Pas als iedereen koos en alle jagers dezelfde plek hebben, mag er iemand op Klaar.
@@ -360,14 +360,15 @@ export class Spel {
   tik() {
     const f = this.s.fase, t = this.now();
     const iedereen = this.levend.every((p) => f.klaar?.[p.id] || (p.online === false && !p.bot));
-    const op = f.eind != null && t >= f.eind, geest = t >= f.begin + this.s.opties.denktijd * SEC * GEEST_DEEL || this.geesten.every((p) => f.klaar?.[p.id] || (p.online === false && !p.bot));
+    const op = f.eind != null && t >= f.eind, geestKlaar = this.geesten.every((p) => f.klaar?.[p.id] || (p.online === false && !p.bot)), geest = geestKlaar || t >= f.begin + this.s.opties.denktijd * SEC * GEEST_DEEL;
     switch (f.naam) {
       case 'rollen': if (iedereen || op) this.kiesBurgemeester('nacht'); break;
       case 'verkiezing': if (iedereen || op) this.eindeVerkiezing(); break;
       case 'opvolger': if (f.klaar[f.data.oud] || op) this.eindeOpvolger(); break;
       case 'koppel': if (iedereen || op) this.eindeKoppel(); break;
       case 'kies': if (op || (iedereen && geest)) this.eindeKies(); break; // de tv toont dan alleen het slapende dorp
-      case 'brouw': if (op || (iedereen && geest)) this.eindeBrouw(); break;
+      case 'brouw': if (op || (iedereen && geestKlaar)) // op een raaf wacht het dorp de hele bedenktijd
+        this.eindeBrouw(); break;
       case 'brief': { const b = this.speler(this.burgemeester); if (op || !b || f.klaar[b.id] || (b.online === false && !b.bot)) this.ga('dag', {}, this.s.opties.praattijd); break; }
       case 'dag': if (iedereen || op) this.naarStemmen(); break;
       case 'gereed': if (iedereen) this.eindeGereed(); break;
@@ -568,7 +569,7 @@ export class Spel {
   naarOchtend() {
     const s = this.s, f = s.fase, { dood, mee, keuzes } = f.data, v = this.blad();
     const km = this.levend.find((p) => p.rol === 'kruidenmenger'), k = km && !this.isWakker(km.id) ? keuzes[km.id] : null;
-    // Elke geest stuurt hooguit één raaf. Het dorp ziet op welk dak hij zit, niet van wie hij komt.
+    // Elke geest stuurt één raaf; alleen als de tijd om is, komt er geen. Het dorp ziet op welk dak hij zit, niet van wie hij komt.
     const raven = {}; v.raaf = {};
     for (const p of this.geesten) { const op = keuzes[p.id]?.[0]; if (op && op !== '-') { v.raaf[p.id] = op; if (this.s.opties.raven !== 'geen') raven[op] = this.s.opties.raven === 'een' ? 1 : (raven[op] || 0) + 1; } }
     if (['red', 'gif'].includes(k?.[0])) v.brouw = { van: km.id, wat: k[0], wie: k[1] };
@@ -578,9 +579,9 @@ export class Spel {
     const weg = dood.filter((id) => id !== red).map((id) => ({ id, oorzaak: id === mee ? 'stroper' : 'wolf' }));
     // De beschermer helpt alleen tegen een wolvenbeet, dus niet tegen gif, de stroper of liefdesverdriet.
     if (gif && !weg.some((d) => d.id === gif)) weg.push({ id: gif, oorzaak: 'gif' });
-    // Het dorp hoort alleen wie er dood is en waar. Hoe het kwam en welke rol het was, blijft geheim.
+    // Het dorp hoort wie er dood is en waar, en welke rol het was als de spelleider dat aan heeft staan. Hoe het kwam, blijft geheim.
     const gaan = this.laatGaan(weg); v.dood = gaan.map(({ id, oorzaak }) => ({ id, oorzaak }));
-    const uit = gaan.map(({ id }) => ({ id, plek: s.waar[id] }));
+    const uit = gaan.map(({ id, rol }) => ({ id, plek: s.waar[id], ...(rol && { rol }) }));
     this.boek().nacht = uit;
     if (Object.keys(raven).length) { this.boek().raven = raven; this.noteer('geesten', `Raven op het dak van ${Object.entries(raven).map(([x, n]) => this.naam(x) + (n > 1 ? ` (${n})` : '')).join(', ')}.`); }
     this.ga('ochtend', { weg: uit, raven });

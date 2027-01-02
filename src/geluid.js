@@ -15,14 +15,17 @@ export class Geluid {
   start() {
     if (this.c) return this.c.resume(); const c = (this.c = new (window.AudioContext || window.webkitAudioContext)()), bus = (v, naar) => { const g = c.createGain(); g.gain.value = v; g.connect(naar); return g; };
     const rem = c.createDynamicsCompressor(); rem.threshold.value = -10; rem.ratio.value = 5; rem.attack.value = 0.005; rem.connect(c.destination);
-    this.uit = bus(this.aan ? 1 : 0, rem); this.demper = bus(1, this.uit); this.muz = bus(0.75, this.demper); this.lucht = bus(1, this.demper); this.fx = bus(0.85, this.uit); this.spreker = bus(1.35, this.uit);
+    this.uit = bus(this.aan ? 1 : 0, rem); this.demper = bus(1, this.uit); this.muz = bus(this.praat ? 0.22 : 0.75, this.demper); this.lucht = bus(1, this.demper); this.fx = bus(0.85, this.uit); this.spreker = bus(1.35, this.uit);
     this.achter = {}; this.zetAchter('vuur', 0.5); const w = this.wil; this.nu = 'stil'; if (w) this.muziek(w);
     // De rest vast ophalen, zodat elk geluid straks op tijd is.
-    (async () => { for (const n of LOS) await this.pak(n).catch(() => {}); for (const n of Object.keys(LUS)) await this.haal(n).catch(() => {}); await this.stemmenKlaar(92); })();
+    (async () => { for (const n of LOS) await this.pak(n).catch(() => {}); for (const n of Object.keys(LUS)) await this.haal(n).catch(() => {}); await this.stemmenKlaar(94); })();
   }
   zetAan(v) { this.aan = v; if (this.uit) this.uit.gain.setTargetAtTime(v ? 1 : 0, this.c.currentTime, 0.1); }
   // Muziek zachter zolang er iemand voorleest.
   demp(aan) { this.demper?.gain.setTargetAtTime(aan ? 0.4 : 1, this.c.currentTime, aan ? 0.15 : 0.6); }
+
+  // Tijdens het gesprek overdag klinkt de muziek veel zachter, zodat iedereen elkaar verstaat.
+  praten(aan) { this.praat = aan; this.muz?.gain.setTargetAtTime(aan ? 0.22 : 0.75, this.c.currentTime, 0.9); }
 
   haal(n) { let p = this.rauw.get(n); if (!p) { p = fetch(`geluid/${n}.mp3`).then((r) => { if (!r.ok) throw new Error(`${n} ${r.status}`); return r.arrayBuffer(); }); p.catch(() => this.rauw.delete(n)); this.rauw.set(n, p); } return p; }
   // Uitgepakt en klaar om te spelen. Muziekstukken zijn groot, dus alleen de laatste blijven staan.

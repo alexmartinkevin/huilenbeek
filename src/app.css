@@ -235,6 +235,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #8fb8ff;outline-offse
 .kaart{padding:calc(var(--u)*2.4) calc(var(--u)*2) calc(var(--u)*2.2)}
 .kaart i{display:block;width:calc(var(--u)*3);height:calc(var(--u)*3);margin:0 auto calc(var(--u)*1);border-radius:50%;background:var(--k);box-shadow:0 0 0 calc(var(--u)*.3) #fff6}
 .kaart h2{font-size:calc(var(--u)*4.6)}
+.kaart .wat{font-weight:700;color:#8a2f1c}
 .kaart p{font-size:calc(var(--u)*2.3);line-height:1.25;margin:calc(var(--u)*.6) 0 0;text-wrap:balance}
 /* Overdag is de lucht licht: een donkere rand houdt de tekst leesbaar */
 .tv .titel span,.tv .onder{text-shadow:0 0 3px #0a1030,0 1px 6px #0a1030,0 0 18px #0a1030;font-weight:700}

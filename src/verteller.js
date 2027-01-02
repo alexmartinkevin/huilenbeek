@@ -1,32 +1,32 @@
-// De verteller: 92 ingesproken zinnen in geluid/verteller/01.mp3 tot en met 92.mp3.
+// De verteller: 94 ingesproken zinnen in geluid/verteller/01.mp3 tot en met 94.mp3.
 // Namen van spelers zijn elke keer anders en zitten er dus niet in; die staan alleen op de tv.
 // Per zin: de tekst, hoeveel seconden hij duurt, en na hoeveel seconden de tweede zin erin begint.
 // De adempauzes zijn achteraf langer gemaakt met tools/adempauze.py.
 export const ZINNEN = [
   ["Welkom in Huilenbeek. Een gezellig dorp. Maar een paar bewoners zijn stiekem weerwolven.", 6.83, 2.52],
   ["Jij krijgt een geheime rol. Je ziet hem op je telefoon. Laat hem aan niemand zien.", 5.88, 2.62],
-  ["Kies samen een burgemeester. Die leest elke ochtend één geheime stem van de dag ervoor.", 5.66, 2.47],
-  ["Kies wat je ’s nachts doet. Slaap je, verstop je je, of ga je op bezoek? Na verstoppen of bezoek telt je stem niet.", 7.86, 2.2],
-  ["De wolven gaan samen op jacht. Ze kiezen één huis. Iedereen die daar is, kan sterven.", 6.55, 2.76],
+  ["Kies samen een burgemeester. Die ziet elke ochtend één anonieme stem van de dag ervoor.", 5.88, 2.67],
+  ["Kies wat je ’s nachts doet. Slaap je, verstop je je, of ga je op bezoek? Zodra je je verstopt zie je wie er die nacht in jouw huis komen, zij zien jou niet. Dit kan maar één keer. Als je op bezoek gaat zie je iedereen die in de nacht in dat huis is. Let op: na verstoppen of op bezoek gaan telt je stem de volgende dag niet mee.", 21.53, 2.18],
+  ["De wolven gaan samen op jacht. Ze kiezen samen één huis. Iedereen die daar is, kan sterven.", 6.75, 2.65],
   ["Kijk daarna wat jij zag. Je ziet wie er in hetzelfde huis was als jij. Laat niemand meekijken.", 6.66, 2.42],
-  ["De zon komt op. Het dorp hoort wie er dood is, en waar die gevonden is.", 4.81, 1.85],
-  ["Praat met elkaar. Wat zag je vannacht? Vertel de waarheid, of juist niet. Wolven liegen ook.", 7.67, 1.87],
-  ["Stem wie er weg moet. Wie de meeste stemmen krijgt, verlaat het dorp. Is het gelijk, dan blijft iedereen.", 6.84, 2.2],
-  ["Dood? Dan speel je door als geest. Je zweeft ’s nachts overal binnen en stuurt een raaf naar wie je verdenkt.", 7.4, 1.59],
+  ["De zon komt op. Het dorp hoort wie er dood is, en waar diegene gevonden is.", 4.81, 1.85],
+  ["Praat met elkaar. Wat zag je vannacht? Wie is volgens jullie de wolf?", 4.84, 1.88],
+  ["Stem wie er weg moet. Wie de meeste stemmen krijgt, verlaat het dorp. Is het gelijk, dan blijft iedereen. De stemmen zijn anoniem.", 9.03, 2.3],
+  ["Dood? Dan speel je door als geest. Je zweeft ’s nachts overal binnen en stuurt de volgende ochtend een raaf naar het huis van degene die je verdenkt.", 9.45, 1.56],
   ["Wie wint er? Het dorp wint als alle wolven weg zijn. De wolven winnen als zij de meerderheid hebben.", 6.87, 1.72],
   ["Pak je telefoon. Nu krijg je jouw geheime rol. Veel plezier!", 5.18, 1.89],
   ["Wie is wie in Huilenbeek? Er zijn acht rollen. Wat kan iedereen?", 5.35, 2.64],
-  ["De dorpeling. Heeft geen gave. Slaap thuis, verstop je één keer, of ga kijken bij een ander.", 6.87, 1.83],
-  ["De weerwolf. De roedel kiest elke nacht samen één huis. Wie daar is, kan sterven.", 6.67, 1.88],
-  ["De sterrenkijker. Zit ’s nachts in de sterrentoren en ziet de rol van één speler.", 5.13, 1.98],
-  ["De kruidenmenger. Heeft één drankje tegen een wolvenbeet en één gif. Elk werkt één keer.", 6.75, 1.96],
-  ["De beschermer. Kiest elke nacht één ander. Een wolvenbeet kan die niet doden.", 5.87, 1.78],
-  ["De stroper. Komen de wolven bij hem thuis, dan sleept hij één wolf mee.", 4.71, 1.8],
-  ["De slotenmaker. Doet elke nacht één huis op slot. Niemand kan erin of eruit, ook de wolven niet.", 7.39, 2.04],
-  ["De liefdesmaker. Maakt voor de eerste nacht twee spelers verliefd. Sterft de één, dan sterft de ander ook.", 7.29, 2.09],
+  ["De dorpeling. Heeft geen gave. Slaap thuis, verstop je één keer, of ga kijken bij een ander.", 7.02, 1.8],
+  ["De weerwolf. Blijf thuis of ga op jacht. De roedel kiest elke nacht samen één huis. Wie daar is, kan sterven.", 9.07, 1.76],
+  ["De sterrenkijker. Kan ’s nachts in de sterrentoren de rol van één willekeurige speler zien.", 5.59, 1.95],
+  ["De kruidenmenger. Heeft één drankje tegen een wolvenbeet en één gif. Elk werkt één keer.", 6.73, 1.91],
+  ["De beschermer. Kiest elke nacht één ander om te beschermen tegen een wolvenbeet.", 5.13, 1.82],
+  ["De stroper. Komen de wolven bij hem thuis, dan neemt hij één wolf mee in zijn graf. Dit gebeurt alleen als er nog meer dan één wolf is.", 8.52, 1.78],
+  ["De slotenmaker. Doet elke nacht één ander huis op slot. Niemand kan erin of eruit, ook de wolven niet.", 7.67, 1.99],
+  ["De liefdesmaker. Maakt voor de eerste nacht twee spelers verliefd. Zij kiezen vervolgens elke nacht bij wie van de twee zij slapen. De eerste wolvenaanval overleven ze als ze samen slapen. Daarna sterven ze beiden als een van de twee wordt gebeten of eruit gestemd.", 17.19, 2.0],
   ["Welke rol krijg jij? Je ziet het zo op je telefoon. Verklap het niet!", 5.33, 2.21],
   ["Kijk wie je bent. Je rol staat op je telefoon. Laat hem aan niemand zien.", 5.44, 1.96],
-  ["Kies een burgemeester. Die ziet elke ochtend één geheime stem van de dag ervoor. Kies op je telefoon wie je vertrouwt.", 7.64, 2.09],
+  ["Kies een burgemeester. Die ziet elke ochtend één anonieme stem van de dag ervoor. Kies op je telefoon wie je vertrouwt.", 7.89, 2.23],
   ["Het dorp heeft gekozen.", 1.29],
   ["Het stond gelijk. Het lot wijst de burgemeester aan.", 3.76, 1.95],
   ["Huilenbeek heeft een burgemeester!", 2.06],
@@ -95,6 +95,8 @@ export const ZINNEN = [
   ["Het was de liefdesmaker.", 1.44],
   ["Het dorp is veilig.", 1.33],
   ["De wolven winnen.", 1.26],
+  ["Klaar om te beginnen? Tik op je telefoon als alles duidelijk is.", 4.19, 1.98],
+  ["Klaar voor de nacht? Tik op je telefoon als je naar bed wilt.", 3.68, 1.85],
 ];
 const kaal = (t) => t.toLowerCase().replace(/[^a-zà-ÿ0-9 ]/g, '').replace(/ +/g, ' ').trim(), VAST = new Map(ZINNEN.map(([t], i) => [kaal(t), i + 1]));
 // Teksten die op de tv net anders staan, omdat er een naam of een getal in zit. De eerste die past, telt.

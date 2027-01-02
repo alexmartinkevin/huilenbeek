@@ -14,7 +14,7 @@ for i, z in enumerate(Z, 1):
             if k > 20 and j < len(stil) - 25: P.append((j - k, k, j))
             k = j
         else: k += 1
-    P = sorted(sorted(P, reverse=True)[:n], key=lambda p: p[1])
+    een = [p for p in P if p[0] >= 20][:1]; P = sorted(een + sorted([p for p in P if p not in een], reverse=True)[:n - len(een)], key=lambda p: p[1]) if n else []
     if len(P) < n: print('LET OP', f, t, len(P), n)
     delen = []; vorig = 0; tweede = 0
     for q, (d, a, b) in enumerate(P):
