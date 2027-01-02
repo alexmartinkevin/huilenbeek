@@ -52,7 +52,7 @@ export class Regie {
   // Het geluid van voetstappen houdt op zodra er niemand meer loopt, of als er een nieuwe scène begint.
   passen(n) { this.stilStaan?.(); return (this.stilStaan = this.g.speel(n) || (() => {})); }
   schoon() {
-    const W = this.w; this.stilStaan?.(); W.kijkNaar(null); for (const q of W.poppen.values()) { q.gb = (q.gb || 0) + 1; q.pop.doe(null, W.t); } W.bollen.weg(); W.hart.weg(); W.fx.herfst(0); for (const f of [...W.figuranten, ...W.wolven]) { f.g.visible = false; f.loopId = (f.loopId || 0) + 1; f.loop = 0; }
+    const W = this.w; this.stilStaan?.(); W.kijkNaar(null); for (const q of W.poppen.values()) { q.gb = (q.gb || 0) + 1; q.pop.doe(null, W.t); } W.gastenWeg(); W.fx.vliegjes(true); W.bollen.weg(); W.hart.weg(); W.fx.herfst(0); for (const f of [...W.figuranten, ...W.wolven]) { f.g.visible = false; f.loopId = (f.loopId || 0) + 1; f.loop = 0; }
     W.wolven.forEach((x) => { x.zetHuil(0); x.zetZit(0); x.g.scale.setScalar(1.1); }); W.extra.intensity = 0; W.drift = 1; W.wind = 1; W.zetLampen(1); W.vuurdoel = 1; W.zetPodium(false); if (W.slot) W.slot.visible = false;
     if (W.scherm.dicht > 0) W.zwart(false, 0.5); if (W.scherm.bloed) { const a = W.scherm.bloed; W.tween(1, (k) => (W.scherm.bloed = a * (1 - k))); }
     if (W.tijdNu === 'rood') W.naarTijd('nacht', 1); this.ui.leeg();
