@@ -18,7 +18,7 @@ export class Geluid {
     this.uit = bus(this.aan ? 1 : 0, rem); this.demper = bus(1, this.uit); this.muz = bus(this.praat ? 0.22 : 0.75, this.demper); this.lucht = bus(1, this.demper); this.fx = bus(0.85, this.uit); this.spreker = bus(1.35, this.uit);
     this.achter = {}; this.zetAchter('vuur', 0.5); const w = this.wil; this.nu = 'stil'; if (w) this.muziek(w);
     // De rest vast ophalen, zodat elk geluid straks op tijd is.
-    (async () => { for (const n of LOS) await this.pak(n).catch(() => {}); for (const n of Object.keys(LUS)) await this.haal(n).catch(() => {}); await this.stemmenKlaar(94); })();
+    (async () => { for (const n of LOS) await this.pak(n).catch(() => {}); for (const n of Object.keys(LUS)) await this.haal(n).catch(() => {}); await this.stemmenKlaar(95); })();
   }
   zetAan(v) { this.aan = v; if (this.uit) this.uit.gain.setTargetAtTime(v ? 1 : 0, this.c.currentTime, 0.1); }
   // Muziek zachter zolang er iemand voorleest.

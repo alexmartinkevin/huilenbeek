@@ -1,4 +1,4 @@
-// De verteller: 94 ingesproken zinnen in geluid/verteller/01.mp3 tot en met 94.mp3.
+// De verteller: 95 ingesproken zinnen in geluid/verteller/01.mp3 tot en met 95.mp3.
 // Namen van spelers zijn elke keer anders en zitten er dus niet in; die staan alleen op de tv.
 // Per zin: de tekst, hoeveel seconden hij duurt, en na hoeveel seconden de tweede zin erin begint.
 // De adempauzes zijn achteraf langer gemaakt met tools/adempauze.py.
@@ -9,10 +9,10 @@ export const ZINNEN = [
   ["Kies wat je ’s nachts doet. Slaap je, verstop je je, of ga je op bezoek? Zodra je je verstopt zie je wie er die nacht in jouw huis komen, zij zien jou niet. Dit kan maar één keer. Als je op bezoek gaat zie je iedereen die in de nacht in dat huis is. Let op: na verstoppen of op bezoek gaan telt je stem de volgende dag niet mee.", 21.53, 2.18],
   ["De wolven gaan samen op jacht. Ze kiezen samen één huis. Iedereen die daar is, kan sterven.", 6.75, 2.65],
   ["Kijk daarna wat jij zag. Je ziet wie er in hetzelfde huis was als jij. Laat niemand meekijken.", 6.66, 2.42],
-  ["De zon komt op. Het dorp hoort wie er dood is, en waar diegene gevonden is.", 4.81, 1.85],
+  ["De zon komt op. Het dorp hoort wie er dood is, en waar diegene gevonden is.", 4.27, 1.97],
   ["Praat met elkaar. Wat zag je vannacht? Wie is volgens jullie de wolf?", 4.84, 1.88],
   ["Stem wie er weg moet. Wie de meeste stemmen krijgt, verlaat het dorp. Is het gelijk, dan blijft iedereen. De stemmen zijn anoniem.", 9.03, 2.3],
-  ["Dood? Dan speel je door als geest. Je zweeft ’s nachts overal binnen en stuurt de volgende ochtend een raaf naar het huis van degene die je verdenkt.", 9.45, 1.56],
+  ["Dood of weggestemd? Dan speel je door als geest. Je zweeft ’s nachts binnen waar je wil en stuurt de volgende ochtend een raaf naar het huis van degene die je verdenkt.", 10.18, 2.46],
   ["Wie wint er? Het dorp wint als alle wolven weg zijn. De wolven winnen als zij de meerderheid hebben.", 6.87, 1.72],
   ["Pak je telefoon. Nu krijg je jouw geheime rol. Veel plezier!", 5.18, 1.89],
   ["Wie is wie in Huilenbeek? Er zijn acht rollen. Wat kan iedereen?", 5.35, 2.64],
@@ -97,6 +97,7 @@ export const ZINNEN = [
   ["De wolven winnen.", 1.26],
   ["Klaar om te beginnen? Tik op je telefoon als alles duidelijk is.", 4.19, 1.98],
   ["Klaar voor de nacht? Tik op je telefoon als je naar bed wilt.", 3.68, 1.85],
+  ["Ben jij verliefd? Kijk op je telefoon en tik daarna op de knop.", 5.14, 1.91],
 ];
 const kaal = (t) => t.toLowerCase().replace(/[^a-zà-ÿ0-9 ]/g, '').replace(/ +/g, ' ').trim(), VAST = new Map(ZINNEN.map(([t], i) => [kaal(t), i + 1]));
 // Teksten die op de tv net anders staan, omdat er een naam of een getal in zit. De eerste die past, telt.

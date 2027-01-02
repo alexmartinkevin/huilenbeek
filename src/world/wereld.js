@@ -11,6 +11,7 @@ import { maakHuis, PLEKKEN } from './huis.js';
 import * as G from './gebouwen.js';
 import { maakWolf, maakRaaf, maakPodium } from './figuren.js';
 import { maakPop, maakSchim } from './pop.js';
+import { KLEUREN } from '../roles.js';
 import { maakLucht, MAAN, OCHTENDZON } from './lucht.js';
 import { maakAankleding, AANKLEED_PLEK } from './aankleding.js';
 import { maakFx } from './fx.js';
@@ -64,7 +65,7 @@ export class Wereld {
     this.vuurlicht = new THREE.PointLight('#ff8a3c', 0, 34, 1.5); this.vuurlicht.position.set(0, 2.4, 0); s.add(this.vuurlicht);
     this.extra = new THREE.PointLight('#fff', 0, 30, 1.4); s.add(this.extra);
     this.fx = maakFx(s); this.vogels = maakVogels(s);
-    this.huizen = PLEKKEN.map((_, i) => null); this.poppen = new Map(); this.figuren = new Set();
+    this.huizen = PLEKKEN.map((_, i) => null); this.poppen = new Map(); this.gasten = new Map(); this.figuren = new Set();
     // vaste nachtfiguranten
     this.wolven = [1.2, 1.12, 1.05, 1.1, 1.08, 1.15].map((k) => maakWolf(k)); this.wolven.forEach((w) => { w.g.visible = false; s.add(w.g); });
     this.schimmen = []; this.bollen = new Bollen(s); this.hart = new Hart(s); this.zonY = 0.12; this.maanY = MAAN.y;
@@ -167,7 +168,13 @@ export class Wereld {
   draai(f, naar, duur = 0.4) { const g = f.pop ? f.pop.g : f.g, a = g.rotation.y, v = Math.atan2(Math.sin(naar - a), Math.cos(naar - a)); return this.tween(duur, (k) => (g.rotation.y = a + v * k)); }
   async naarBuiten(q, plek, snel = 4.6) { const mijn = this.beurt; q.buiten = true; q.huis.zetDeur(true); await this.wacht(0.25); if (this.beurt !== mijn || q.weg) return; q.pop.g.visible = true; this.zetPop(q, q.huis.binnen.x, q.huis.binnen.z, q.huis.groep.rotation.y); const w = this.pad(q.huis); await this.loop(q, [[q.huis.binnen.x, q.huis.binnen.z], ...w, plek], snel); if (this.beurt !== mijn) return; q.huis.zetDeur(false); this.draai(q, plek[2]); }
   async naarHuis(q, snel = 5) { if (!q.pop.g.visible) return; const mijn = this.beurt, w = this.pad(q.huis).reverse(); await this.loop(q, [[q.pop.g.position.x, q.pop.g.position.z], ...w], snel); if (this.beurt !== mijn) return; q.huis.zetDeur(true); await this.loop(q, [w[w.length - 1], [q.huis.binnen.x, q.huis.binnen.z]], snel); if (this.beurt !== mijn) return; q.pop.g.visible = false; q.buiten = false; q.huis.zetDeur(false); }
-  allesBinnen() { this.beurt = (this.beurt || 0) + 1; for (const q of this.poppen.values()) { q.loopId = (q.loopId || 0) + 1; q.loop = 0; q.pop.g.visible = false; q.buiten = false; q.huis.zetDeur(false); } }
+  allesBinnen() { this.beurt = (this.beurt || 0) + 1; for (const q of this.poppen.values()) { q.loopId = (q.loopId || 0) + 1; q.loop = 0; q.pop.g.visible = false; q.buiten = false; q.huis.zetDeur(false); } this.gastenWeg(); }
+  // Een dorpeling die niemand als karakter heeft, voor in de filmpjes. Nummer 0 en 1 zijn altijd twee verschillende.
+  gast(nr) {
+    const bezet = new Set([...this.poppen.values()].map((q) => q.fig ?? q.plek)), vrij = KLEUREN.map((k, i) => i).filter((i) => !bezet.has(i)), fig = vrij[nr % vrij.length];
+    let q = this.gasten.get(fig); if (!q) { q = { fig, pop: maakPop(KLEUREN[fig], fig), loop: 0 }; q.pop.g.visible = false; this.scene.add(q.pop.g); this.gasten.set(fig, q); } return q;
+  }
+  gastenWeg() { for (const q of this.gasten.values()) { q.loopId = (q.loopId || 0) + 1; q.loop = 0; q.pop.g.visible = false; q.pop.doe(null, this.t); } }
   // ---------- raven op de daken ----------
   // Zoekt een plekje op de voorgevel, zodat je de raven vanaf het plein ziet zitten.
   dakplek(q, i) {
@@ -211,6 +218,7 @@ export class Wereld {
     this.lantaarns.forEach((l, i) => { const q = this.lampen * n * (1 + 0.06 * Math.sin(t * 6 + i * 2)); l.mat.userData.licht.value = 0.1 + q; l.gloed.material.opacity = q * 0.75; l.plas.material.opacity = q * 0.5; });
     // figuren
     for (const q of this.poppen.values()) { if (q.pop.g.visible) q.pop.tik(t, q.loop); }
+    for (const q of this.gasten.values()) if (q.pop.g.visible) q.pop.tik(t, q.loop);
     for (const f of this.figuranten) if (f.g.visible) f.tik(t, f.loop);
     this.blikken(t); this.vogels.tik(t, n);
     this.wolven.forEach((w, i) => { if (!w.g.visible) return; w.tik(dt, t + i * 0.37, w.loop || 0); const P = w.g.position, r = w.g.rotation.y, s = w.g.scale.x;
