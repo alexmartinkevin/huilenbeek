@@ -12,7 +12,7 @@ export const ZINNEN = [
   ["De zon komt op. Het dorp hoort wie er dood is, en waar diegene gevonden is.", 4.27, 1.97],
   ["Praat met elkaar. Wat zag je vannacht? Wie is volgens jullie de wolf?", 4.84, 1.88],
   ["Stem wie er weg moet. Wie de meeste stemmen krijgt, verlaat het dorp. Is het gelijk, dan blijft iedereen. De stemmen zijn anoniem.", 9.03, 2.3],
-  ["Dood? Dan speel je door als geest. Je zweeft ’s nachts overal binnen en stuurt de volgende ochtend een raaf naar het huis van degene die je verdenkt.", 10.18, 2.46],
+  ["Dood of weggestemd? Dan speel je door als geest. Je zweeft ’s nachts overal binnen en stuurt de volgende ochtend een raaf naar het huis van degene die je verdenkt.", 10.18, 2.46],
   ["Wie wint er? Het dorp wint als alle wolven weg zijn. De wolven winnen als zij de meerderheid hebben.", 6.87, 1.72],
   ["Pak je telefoon. Nu krijg je jouw geheime rol. Veel plezier!", 5.18, 1.89],
   ["Wie is wie in Huilenbeek? Er zijn acht rollen. Wat kan iedereen?", 5.35, 2.64],

@@ -167,7 +167,7 @@ export class Wereld {
   draai(f, naar, duur = 0.4) { const g = f.pop ? f.pop.g : f.g, a = g.rotation.y, v = Math.atan2(Math.sin(naar - a), Math.cos(naar - a)); return this.tween(duur, (k) => (g.rotation.y = a + v * k)); }
   async naarBuiten(q, plek, snel = 4.6) { const mijn = this.beurt; q.buiten = true; q.huis.zetDeur(true); await this.wacht(0.25); if (this.beurt !== mijn || q.weg) return; q.pop.g.visible = true; this.zetPop(q, q.huis.binnen.x, q.huis.binnen.z, q.huis.groep.rotation.y); const w = this.pad(q.huis); await this.loop(q, [[q.huis.binnen.x, q.huis.binnen.z], ...w, plek], snel); if (this.beurt !== mijn) return; q.huis.zetDeur(false); this.draai(q, plek[2]); }
   async naarHuis(q, snel = 5) { if (!q.pop.g.visible) return; const mijn = this.beurt, w = this.pad(q.huis).reverse(); await this.loop(q, [[q.pop.g.position.x, q.pop.g.position.z], ...w], snel); if (this.beurt !== mijn) return; q.huis.zetDeur(true); await this.loop(q, [w[w.length - 1], [q.huis.binnen.x, q.huis.binnen.z]], snel); if (this.beurt !== mijn) return; q.pop.g.visible = false; q.buiten = false; q.huis.zetDeur(false); }
-  allesBinnen() { this.beurt = (this.beurt || 0) + 1; for (const q of this.poppen.values()) { q.loopId = (q.loopId || 0) + 1; q.loop = 0; q.pop.g.visible = false; q.buiten = false; q.huis.zetDeur(false); } }
+  allesBinnen() { this.beurt = (this.beurt || 0) + 1; for (const q of this.poppen.values()) { q.loopId = (q.loopId || 0) + 1; q.loop = 0; q.pop.g.visible = false; q.buiten = false; q.anoniem = false; q.huis.zetDeur(false); } }
   // ---------- raven op de daken ----------
   // Zoekt een plekje op de voorgevel, zodat je de raven vanaf het plein ziet zitten.
   dakplek(q, i) {
