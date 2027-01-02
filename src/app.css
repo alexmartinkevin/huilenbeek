@@ -48,6 +48,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #8fb8ff;outline-offse
 .klok{position:absolute;right:3%;top:5%;text-align:right;opacity:0;transition:opacity .5s}
 .klok.aan{opacity:1}
 .klok b{display:block;font:600 calc(var(--u)*5.4)/.9 Gotisch,serif;font-variant-numeric:tabular-nums;text-shadow:0 0 calc(var(--u)*1.5) #060a22,0 2px calc(var(--u)*.5) #060a22}
+.klok.telt b{font-size:calc(var(--u)*3)}
 .klok.haast b{color:#ff8d6e;font-size:calc(var(--u)*8)}
 .tv .tien{position:absolute;right:3%;top:23%;padding:calc(var(--u)*.7) calc(var(--u)*1.6);border-radius:calc(var(--u)*1.2);background:#f4e4bf;color:#2a1a24;font-size:calc(var(--u)*2.2);font-weight:700;opacity:0;transform:translateY(calc(var(--u)*-1));transition:opacity .4s,transform .4s}
 .tv .tien.aan{opacity:1;transform:none}
